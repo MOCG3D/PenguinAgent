@@ -8,3 +8,10 @@
 @keyframes mg-whale-swim{0%{transform:translate(0,0) rotate(-4deg)}50%{transform:translate(-38px,10px) rotate(5deg)}100%{transform:translate(0,0) rotate(-4deg)}}
 .mg-sea-card{position:relative;z-index:2;background:rgba(255,255,255,.92)}
 @media (prefers-reduced-motion:reduce){.mg-sea-bg,.mg-whale{animation:none}}
+
+/* 整页深海背景：仅记忆库名为彩蛋名时 */
+.mg-sea-page{background:#0a1f38 !important}
+.mg-sea-page .mg-content,.mg-sea-page .mg-header{position:relative;z-index:2}
+.mg-sea-page::before{content:'';position:fixed;inset:0;z-index:0;background:url('/management/sea-bg.png') center/cover no-repeat;opacity:.30;animation:mg-sea-drift 30s ease-in-out infinite alternate;pointer-events:none}
+.mg-sea-page.mg-noimg::before{background:linear-gradient(180deg,#0b2a4a 0%,#123f6d 45%,#0a1f38 100%);opacity:1}
+@media (prefers-reduced-motion:reduce){.mg-sea-page::before{animation:none}}

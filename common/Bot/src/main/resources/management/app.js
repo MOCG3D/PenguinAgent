@@ -172,6 +172,7 @@ const boot=()=>{
   };
   content.append(form);
  }
+ function setSeaPage(on){root.classList.toggle('mg-sea-page',on);}
  async function memory(){
   heading('记忆库','蜘蛛网式记忆：节点之间可建立命名连接。AI 可通过工具读写；此处为只读视图。');if(unavailable('ai.config.read'))return;
   const bank=(await rpc('ai.config.read').catch(()=>({values:{}}))).values?.['agent.memory-graph.bank']||'default';
@@ -180,8 +181,10 @@ const boot=()=>{
   const isSea=(data.bank||bank)===sea||bank===sea;
   const wrap=el('div');
   if(isSea){
+   setSeaPage(true);
    wrap.className='mg-sea';
-   const img=document.createElement('img');img.src='assets/internal/sea-bg.png';img.alt='';img.className='mg-sea-bg';img.onerror=()=>{img.remove();wrap.classList.add('mg-sea-fallback');};
+   // 本地 WebUI 由插件直发该图；公共服务站点侧暂以 CSS 鲸鱼动画兜底
+   const img=document.createElement('img');img.src=local?'/management/sea-bg.png':'assets/internal/sea-bg.png';img.alt='';img.className='mg-sea-bg';img.onerror=()=>{img.remove();wrap.classList.add('mg-sea-fallback');};
    const whale=document.createElement('div');whale.className='mg-whale';whale.textContent='\ud83d\udc33';
    wrap.append(img,whale);
    wrap.append(el('p','正在深海中遨游……（'+(data.nodes?.length||0)+' 段记忆沉眠于此）'));
@@ -196,7 +199,7 @@ const boot=()=>{
   content.append(wrap);
  }
  async function audit(){heading('操作记录','这里只显示操作类型与确认结果，不保存指令和配置密钥。');if(local){content.append(el('p','本地操作请结合服务端日志核对。'));return;}const d=await api('/audit');for(const entry of d.entries||[])content.append(el('p',new Date(entry.created_at).toLocaleString()+' · '+entry.operation+' · '+entry.outcome));}
- async function render(){const version=++state.renderGeneration;content.replaceChildren();const f={overview,config,aicfg,memory,players,logs:()=>textQuery('logs.read','服务器日志'),chat:()=>textQuery('chat.read','聊天记录'),commands,qq,backups,storage,feedback,audit}[state.tab];root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===state.tab?'page':'false'));try{await f();}catch(e){if(version===state.renderGeneration)content.append(el('p',e.message,'mg-error'));}}
+ async function render(){const version=++state.renderGeneration;setSeaPage(false);content.replaceChildren();const f={overview,config,aicfg,memory,players,logs:()=>textQuery('logs.read','服务器日志'),chat:()=>textQuery('chat.read','聊天记录'),commands,qq,backups,storage,feedback,audit}[state.tab];root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===state.tab?'page':'false'));try{await f();}catch(e){if(version===state.renderGeneration)content.append(el('p',e.message,'mg-error'));}}
  for(const[key,label]of Object.entries(names)){const b=button(label,async()=>{state.tab=key;await render();});b.dataset.tab=key;b.dataset.navigation='true';b.disabled=false;root.querySelector('#mg-nav').append(b);}
  async function refresh(){try{const next=await api('/state');Object.assign(state,next);root.querySelector('#mg-name').textContent=next.server?.name||'服务器管理';root.querySelector('#mg-connection').textContent=next.connected?'已连接到服务器':'未连接到服务器'+(next.lastSeen?' · 上次连接 '+new Date(next.lastSeen).toLocaleString():'');root.classList.toggle('mg-offline',!next.connected);message(next.connected?'读取、写入和同步权限由服务器本地配置决定。':'未连接：所有分类仍可打开，但实时操作不可用。');await render();}catch(e){state.connected=false;message(e.status===401?'登录已失效，请返回登录页面。':e.message,true);}}
  root.querySelector('#mg-refresh').onclick=refresh;refresh();
