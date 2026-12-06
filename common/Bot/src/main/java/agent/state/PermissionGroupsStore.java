@@ -54,7 +54,7 @@ public final class PermissionGroupsStore {
         } catch (Throwable error) {
             groups = Collections.emptyList();
             try {
-                agent.HuHoBot plugin = BotShared.INSTANCE.getPluginOrNull();
+                agent.HuHoBot plugin = BotShared.getPluginOrNull();
                 if (plugin != null) plugin.log_error("权限组配置加载失败: " + error.getMessage());
             } catch (Throwable ignored) { }
         }

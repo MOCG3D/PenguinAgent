@@ -36,7 +36,7 @@ public final class GroupDirectory {
     private static File getDataFile() {
         agent.HuHoBot plugin;
         try {
-            plugin = BotShared.INSTANCE.getPlugin();
+            plugin = BotShared.getPlugin();
         } catch (Exception e) {
             return null;
         }

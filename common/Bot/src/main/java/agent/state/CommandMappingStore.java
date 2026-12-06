@@ -21,7 +21,7 @@ public final class CommandMappingStore {
 
     /** 从配置刷新缓存（插件启用/重载时调用一次）。 */
     public static void refresh() {
-        agent.HuHoBot plugin = BotShared.INSTANCE.getPluginOrNull();
+        agent.HuHoBot plugin = BotShared.getPluginOrNull();
         if (plugin == null) return;
         Map<String, String> alias = new LinkedHashMap<>();
         for (Map.Entry<String, String> e : plugin.getCommandAliasMap().entrySet()) {
