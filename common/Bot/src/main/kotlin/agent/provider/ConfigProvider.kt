@@ -1,7 +1,7 @@
 package agent.provider
 
 import agent.tools.MiniMessageSupport
-import agent.tools.filterTextByRegex
+import agent.tools.Utilities
 import java.io.File
 
 class ChatFormat(
@@ -143,7 +143,7 @@ interface ConfigProvider {
     }
 
     fun filterText(text: String): String {
-        return filterTextByRegex(text, getFilterRegexList())
+        return Utilities.filterTextByRegex(text, getFilterRegexList())
     }
 
     fun formatGroupMessage(name: String, message: String): String {
