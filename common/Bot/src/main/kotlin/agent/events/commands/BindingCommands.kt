@@ -380,7 +380,7 @@ class BindingCommands : CommandSupport() {
             return
         }
 
-        CommandRepositories.bindings.updateSettings(userId, qqMode = null, mcMode = mode)
+        CommandRepositories.bindings.updateSettings(userId, null, mode)
         val modeDesc = if (mode == "MC") "游戏ID" else "QQ昵称"
         reply(plugin, event, "QQ→游戏 方向的发送者名称已切换为：$modeDesc")
     }
@@ -400,7 +400,7 @@ class BindingCommands : CommandSupport() {
             return
         }
 
-        CommandRepositories.bindings.updateSettings(userId, qqMode = mode, mcMode = null)
+        CommandRepositories.bindings.updateSettings(userId, mode, null)
         val modeDesc = if (mode == "MC") "游戏ID" else "QQ昵称"
         reply(plugin, event, "游戏→QQ 方向的发送者名称已切换为：$modeDesc")
     }
@@ -494,10 +494,10 @@ class BindingCommands : CommandSupport() {
             maxBindings: Int
         ): BindResult {
             val result = CommandRepositories.bindings.addBinding(
-                openId = openId,
-                playerName = playerName,
-                qqUsername = qqUsername,
-                maxBindings = maxBindings
+                openId,
+                playerName,
+                qqUsername,
+                maxBindings
             )
             if (result != BindResult.SUCCESS) return result
 
