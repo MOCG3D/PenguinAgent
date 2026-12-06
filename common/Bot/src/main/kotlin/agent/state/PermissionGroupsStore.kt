@@ -57,7 +57,7 @@ object PermissionGroupsStore {
             // 首次生成示例文件
             SimpleYaml.write(
                 f,
-                linkedMapOf("groups" to mutableListOf<Any?>()),
+                linkedMapOf<String, Any?>("groups" to mutableListOf<Any?>()),
                 listOf(
                     "HuHoBot 权限组配置",
                     "groups 下新增权限组；members 填 member_openid（成员标识，不是群标识）；commands 空列表继承全局。",

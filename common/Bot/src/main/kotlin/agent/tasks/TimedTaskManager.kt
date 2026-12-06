@@ -84,7 +84,7 @@ object TimedTaskManager {
         if (!f.isFile) {
             SimpleYaml.write(
                 f,
-                linkedMapOf("tasks" to mutableListOf<Any?>()),
+                linkedMapOf<String, Any?>("tasks" to mutableListOf<Any?>()),
                 listOf(
                     "HuHoBot 定时任务配置",
                     "调度：cron(\"分 时 日 月 周\"，支持 * , - */n) 或 interval-seconds(每 N 秒)，二选一",
