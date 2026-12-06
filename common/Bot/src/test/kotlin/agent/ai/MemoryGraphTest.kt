@@ -26,10 +26,10 @@ class MemoryGraphTest {
     @Test
     fun updateRemoveAndLinkValidation() {
         val g=MemoryGraph(File(newStore(),"memory.json"))
-        val n1=g.create("甲","内容一")
-        val n2=g.create("乙","内容二")
-        assertNull(g.update("不存在",body="x"))
-        assertEquals("内容一改",g.update(n1.id,body="内容一改")?.body)
+        val n1=g.create("甲","内容一",listOf())
+        val n2=g.create("乙","内容二",listOf())
+        assertNull(g.update("不存在","x",null,null))
+        assertEquals("内容一改",g.update(n1.id,"内容一改",null,null)?.body)
         assertTrue(g.connect(n1.id,n2.id,"关联"))
         assertTrue(g.connect(n1.id,n2.id,"关联"),"重复连接幂等")
         assertFalse(g.connect(n1.id,"m999","幽灵"))
@@ -43,7 +43,7 @@ class MemoryGraphTest {
         val g=MemoryGraph(File(newStore(),"memory.json"))
         g.create("蛋糕配方","做蛋糕需要鸡蛋和面粉。",listOf("烘焙"))
         g.create("服务器规则","不要在群里发广告。",listOf("规则"))
-        g.create("无关记忆","今天天气不错。")
+        g.create("无关记忆","今天天气不错。",listOf())
         val hit=g.relevant("蛋糕怎么做好吃",2)
         assertEquals("蛋糕配方",hit.first().title)
         // 标签命中权重更高
@@ -60,7 +60,7 @@ class MemoryGraphTest {
         File(dir,"memory.json").writeText("{ 这不是 JSON ")
         val g=MemoryGraph(File(dir,"memory.json"))
         assertEquals(0,g.all().size,"损坏文件按空库处理")
-        val n=g.create("重建","损坏后第一条新记忆")
+        val n=g.create("重建","损坏后第一条新记忆",listOf())
         assertEquals(1,g.all().size)
         assertTrue(File(dir,"memory.json").readText().contains(n.id),"写回后文件恢复可用")
     }
