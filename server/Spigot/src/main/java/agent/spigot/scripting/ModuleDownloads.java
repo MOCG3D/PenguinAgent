@@ -37,7 +37,7 @@ public final class ModuleDownloads {
         File pending=new File(data,"modules/pending");pending.mkdirs();File temporary=File.createTempFile(id+"-",".part",pending);
         try{
             Exception last=new IOException("没有可用下载源");boolean success=false;
-            outer:for(String source:sources)for(String route:FetchRoutes.INSTANCE.candidates(source)){
+            outer:for(String source:sources)for(String route:FetchRoutes.candidates(source)){
                 if(stopped||token!=epoch.get()||Thread.currentThread().isInterrupted())throw new InterruptedIOException("模块下载已取消");
                 try{
                     download(route,temporary,sha,id.startsWith("font-")?48L*1024*1024:256L*1024*1024,token);
@@ -56,7 +56,7 @@ public final class ModuleDownloads {
         long token=epoch.get();
         // 展开全部 (源 × 镜像) 候选，并发 HEAD 测延迟后按最快优先逐个下载
         List<String> candidates=new java.util.ArrayList<>();
-        for(String source:sources)for(String route:FetchRoutes.INSTANCE.candidates(source))candidates.add(route);
+        for(String source:sources)for(String route:FetchRoutes.candidates(source))candidates.add(route);
         if(candidates.isEmpty())throw new IOException("无可用下载源");
         List<String> ordered=rankByLatency(candidates,token);
         Exception last=new IOException("所有下载源均失败");

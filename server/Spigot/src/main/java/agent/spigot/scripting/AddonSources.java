@@ -22,7 +22,7 @@ public final class AddonSources {
         try{
             for(String original:addresses){
                 if(!original.startsWith("https://"))continue;
-                for(String url:FetchRoutes.INSTANCE.candidates(original)){
+                for(String url:FetchRoutes.candidates(original)){
                     byte[] data=client.fetchUrl(url,32*1024*1024);
                     if(data!=null&&digest(data).equalsIgnoreCase(expected))return data;
                 }
