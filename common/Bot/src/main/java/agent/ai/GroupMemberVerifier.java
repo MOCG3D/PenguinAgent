@@ -70,7 +70,7 @@ public final class GroupMemberVerifier {
                 com.alibaba.fastjson.JSONObject response;
                 try {
                     String query = cursor.trim().isEmpty() ? "?limit=100" : "?limit=100&cursor=" + cursor;
-                    response = GroupManagementApi.INSTANCE.request(starter, "GET",
+                    response = GroupManagementApi.request(starter, "GET",
                         "/v2/groups/" + groupOpenId + "/members" + query, null);
                 } catch (Throwable t) {
                     return -1;

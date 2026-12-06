@@ -184,7 +184,7 @@ class AdministrationCommands : CommandSupport() {
             return
         }
         val error = agent.ai.GroupManagementApi.removeMember(
-            starter, groupId(event), target, rejectAddRequest = true
+            starter, groupId(event), target, true
         )
         if (error == null) {
             reply(plugin, event, "已移除该成员，并拒绝其后续加群申请")

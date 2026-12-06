@@ -109,8 +109,8 @@ object JoinApproveManager {
             try {
                 GroupManagementApi.approveJoinRequest(
                     starter, groupOpenId, applicant, requestId, approve,
-                    rejectReason = strategy.getString("reject-reason").orEmpty(),
-                    blacklist = false
+                    strategy.getString("reject-reason").orEmpty(),
+                    false
                 )
                 plugin.log_info(
                     "入群申请已自动${if (approve) "通过" else "拒绝"}: $applicant（策略 ${strategy.getString("name")}）"

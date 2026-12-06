@@ -752,7 +752,7 @@ public final class QClient {
                 plugin.log_warning("QQ SDK 未就绪，无法撤回已缓存的入站消息");
                 return;
             }
-            String error = GroupManagementApi.INSTANCE.recallMessage(current, groupOpenId, messageId);
+            String error = GroupManagementApi.recallMessage(current, groupOpenId, messageId);
             if (error != null) plugin.log_warning("撤回QQ群消息失败：" + error + "（机器人需为群管理员，消息不能超过2分钟）");
         } catch (Exception error) {
             plugin.log_warning("撤回QQ群消息异常：" + error.getMessage());
@@ -767,7 +767,7 @@ public final class QClient {
             try {
                 Starter starter0 = getStarter();
                 if (starter0 == null) return;
-                String error = GroupManagementApi.INSTANCE.recallMessage(starter0, groupOpenId, messageId);
+                String error = GroupManagementApi.recallMessage(starter0, groupOpenId, messageId);
                 if (error != null) BotShared.getPlugin().log_warning("自动撤回失败（" + reason + "）：" + error);
                 else BotShared.getPlugin().log_info("已自动撤回群消息（原因：" + reason + "）");
             } catch (Throwable t) {
@@ -868,7 +868,7 @@ public final class QClient {
             GROUP_NAME_ATTEMPTS.put(openId, now);
             JSONObject response = null;
             try {
-                response = GroupManagementApi.INSTANCE.getGroupInfo(current, openId);
+                response = GroupManagementApi.getGroupInfo(current, openId);
             } catch (Exception error) {
                 plugin.log_warning("群名刷新失败 group=" + openId + " 错误="
                     + error.getClass().getSimpleName() + ": " + error.getMessage());
