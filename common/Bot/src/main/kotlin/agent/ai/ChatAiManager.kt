@@ -194,12 +194,12 @@ object ChatAiManager {
         val provider = plugin.getChatAiSearchProvider().trim()
         val search = if (provider.isNotEmpty() && provider != "none") {
             SearchProvider.Config(
-                provider = provider,
-                apiUrl = plugin.getChatAiSearchApiUrl(),
-                apiKey = plugin.getChatAiSearchApiKey(),
-                resultCount = plugin.getSearchResultCount().coerceIn(1, 10),
-                fetchPages = plugin.getSearchFetchPages(),
-                jsCode = plugin.getSearchJsCode()
+                provider,
+                plugin.getChatAiSearchApiUrl(),
+                plugin.getChatAiSearchApiKey(),
+                plugin.getSearchResultCount().coerceIn(1, 10),
+                plugin.getSearchFetchPages(),
+                plugin.getSearchJsCode()
             )
         } else null
         return ChatAiConfig(

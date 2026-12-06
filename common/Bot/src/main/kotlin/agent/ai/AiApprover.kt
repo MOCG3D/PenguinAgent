@@ -124,12 +124,12 @@ object AiApprover {
 
     private fun currentSearchConfig(config: AgentConfig): SearchProvider.Config =
         SearchProvider.Config(
-            provider = config.searchProvider.ifBlank { "none" },
-            apiUrl = config.searchApiUrl,
-            apiKey = config.searchApiKey,
-            resultCount = 5,
-            fetchPages = config.searchFetchPages,
-            jsCode = config.searchJsCode
+            config.searchProvider.ifBlank { "none" },
+            config.searchApiUrl,
+            config.searchApiKey,
+            5,
+            config.searchFetchPages,
+            config.searchJsCode
         )
 
     // ── 消息构造（与 AgentManager 保持同构，但独立持有，便于未来差异演化） ──

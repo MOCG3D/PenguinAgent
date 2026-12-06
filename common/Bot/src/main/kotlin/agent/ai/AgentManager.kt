@@ -418,12 +418,12 @@ object AgentManager {
                         } else {
                             val results = SearchProvider.search(
                                 SearchProvider.Config(
-                                    provider = config.searchProvider,
-                                    apiUrl = config.searchApiUrl,
-                                    apiKey = config.searchApiKey,
-                                    resultCount = 5,
-                                    fetchPages = config.searchFetchPages,
-                                    jsCode = config.searchJsCode
+                                    config.searchProvider,
+                                    config.searchApiUrl,
+                                    config.searchApiKey,
+                                    5,
+                                    config.searchFetchPages,
+                                    config.searchJsCode
                                 ),
                                 query0
                             )
