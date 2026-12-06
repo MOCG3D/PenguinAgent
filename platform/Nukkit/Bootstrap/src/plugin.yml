@@ -1,0 +1,7 @@
+name: HuHoBotPenguinRD
+main: agent.bootstrap.NukkitRuntimeDownloadBootstrap
+version: "2.2.0"
+api: "3.0.0"
+author: MOCG3D
+description: HuHoBot Penguin Nukkit 运行时下载版引导器
+load: POSTWORLD

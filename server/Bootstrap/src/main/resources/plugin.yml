@@ -1,0 +1,7 @@
+name: HuHoBotPenguinRD
+version: '2.2.0'
+main: agent.bootstrap.RuntimeDownloadBootstrap
+api-version: '1.18'
+load: POSTWORLD
+description: HuHoBot Penguin 运行时下载版引导器：首次启动下载完整插件并校验 SHA-256 后由宿主加载
+authors: [MOCG3D]
