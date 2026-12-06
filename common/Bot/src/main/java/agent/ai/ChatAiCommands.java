@@ -40,7 +40,7 @@ public final class ChatAiCommands extends CommandSupport {
         reply(plugin, event, statusText(enabled, plugin.getLanguage(), countOf(event)));
     }
 
-    static String statusText(boolean enabled, String language, int count) {
+    public static String statusText(boolean enabled, String language, int count) {
         String state = Messages.INSTANCE.t(enabled ? "chat-ai.enabled-on" : "chat-ai.enabled-off");
         // Accept both bundled named placeholders and older custom numbered translations.
         Map<String, Object> params = new java.util.LinkedHashMap<>();
