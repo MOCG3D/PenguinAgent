@@ -12,7 +12,7 @@ class MemoryGraphTest {
         val dir=newStore()
         val a=MemoryGraph(File(dir,"memory.json"))
         val root=a.create("服务器风格","本群偏好简洁中文回复。",listOf("风格"))
-        val child=a.create("禁用词","不要使用军事化比喻。",listOf("风格"),links=listOf(root.id to "延伸"))
+        val child=a.create("禁用词","不要使用军事化比喻。",listOf("风格"),listOf(root.id to "延伸"))
         val neighbors=a.neighbors(root.id).second
         assertEquals(1,neighbors.size)
         assertEquals("延伸",neighbors[0].second)

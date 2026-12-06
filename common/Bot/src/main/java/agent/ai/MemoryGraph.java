@@ -92,6 +92,8 @@ public final class MemoryGraph {
         public Node getCenter() { return center; }
         public String getLabel() { return label; }
         public Node getNode() { return node; }
+        public String getSecond() { return label; }
+        public Node getThird() { return node; }
     }
 
     /** 节点及其一跳邻居（支持 Kotlin 解构 center, neighbors）。 */
@@ -108,6 +110,7 @@ public final class MemoryGraph {
         public List<NeighborLink> component2() { return links; }
         public Node getCenter() { return center; }
         public List<NeighborLink> getLinks() { return links; }
+        public List<NeighborLink> getSecond() { return links; }
     }
 
     private static final class Graph {
@@ -205,6 +208,10 @@ public final class MemoryGraph {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    public Node create(String title, String body, List<String> tags) {
+        return create(title, body, tags, null);
     }
 
     public Node create(String title, String body, List<String> tags, List<Pair<String, String>> links) {
