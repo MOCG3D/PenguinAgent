@@ -192,6 +192,10 @@ public final class OnlineHistoryStore {
         POINTS.addAll(out);
     }
 
+    public static synchronized List<kotlin.Pair<Long, Integer>> recent() {
+        return recent(48);
+    }
+
     /** 返回 (时间戳, 在线人数) 的 kotlin.Pair 列表，保持与 Kotlin 调用方属性访问兼容。 */
     public static synchronized List<kotlin.Pair<Long, Integer>> recent(int hours) {
         long cutoff = System.currentTimeMillis() - Math.min(Math.max(hours, 1), 72) * 3600000L;
