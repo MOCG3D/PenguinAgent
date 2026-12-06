@@ -392,6 +392,10 @@ public final class RemoteDataStore {
         }
     }
 
+    public JSONObject feedback() {
+        return feedback(new JSONObject());
+    }
+
     public JSONObject feedback(JSONObject query) {
         synchronized (lock) {
             JSONArray all = readInstanceFile(active).getJSONArray("feedback");
