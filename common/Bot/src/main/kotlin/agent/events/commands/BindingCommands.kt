@@ -418,7 +418,7 @@ class BindingCommands : CommandSupport() {
             return
         }
         plugin.submitAsync {
-            val state = UpdateChecker.check(plugin, force = true)
+            val state = UpdateChecker.check(plugin, true)
             reply(plugin, event, versionText(current, latestLine(state)))
         }
     }
