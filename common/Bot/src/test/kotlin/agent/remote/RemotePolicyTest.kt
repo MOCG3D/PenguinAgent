@@ -5,10 +5,10 @@ import java.io.File
 class RemotePolicyTest {
     private fun service(extra: Map<String,Any?> = emptyMap()): RemoteService {
         val value=mapOf("enabled" to true,"base-url" to "https://site.example","server-key" to ("hk_"+"ab".repeat(24)),"permissions" to mapOf("read" to listOf("status"),"write" to listOf("config","commands"),"sync" to emptyList<String>()),"config-paths" to listOf("bot.name","agent.*","remote-management.*"),"command-allowlist" to listOf("say","list","execute","stop"))+extra
-        return RemotePolicy.fromMap(mapOf("enabled" to true,"services" to mapOf("primary" to value))).single()
+        return RemotePolicy.fromMap(mapOf<String, Any>("enabled" to true,"services" to mapOf("primary" to value))).single()
     }
     @Test fun ownerIsAuthority(){
-        assertTrue(RemotePolicy.fromMap(emptyMap<Any,Any>()).isEmpty())
+        assertTrue(RemotePolicy.fromMap(emptyMap<String, Any>()).isEmpty())
         val s=service();assertTrue(s.allows("status.read"));assertFalse(s.allows("status.sync"));assertFalse(s.allows("inventory.read"));assertFalse(s.allows("unknown.read"))
     }
     @Test fun noSelfElevation(){
