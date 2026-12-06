@@ -58,3 +58,4 @@ bin/
 
 # Local verification logs and temporary source generators
 .work/
+err.txt
