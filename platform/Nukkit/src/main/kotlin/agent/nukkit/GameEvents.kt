@@ -44,8 +44,8 @@ object GameEvents {
             QClient.broadcastPlayerDeath(
                 playerName,
                 message,
-                killerName = null,
-                pluginDeathMessage = null
+                null,
+                null
             )
         }
     }

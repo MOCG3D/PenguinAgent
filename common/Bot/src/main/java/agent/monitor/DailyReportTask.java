@@ -50,7 +50,7 @@ public final class DailyReportTask {
             if (state.isFile() && new String(Files.readAllBytes(state.toPath()), StandardCharsets.UTF_8).trim().equals(today)) return;
             String text = buildReport(plugin, today);
             if (text == null) return;
-            agent.QClient.INSTANCE.sendTextToGroups(text, "发送每日群报");
+            agent.QClient.sendTextToGroups(text, "发送每日群报");
             try {
                 Files.write(state.toPath(), today.getBytes(StandardCharsets.UTF_8));
             } catch (Exception ignored) { }

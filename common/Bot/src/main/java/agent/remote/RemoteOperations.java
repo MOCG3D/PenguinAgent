@@ -213,7 +213,7 @@ public final class RemoteOperations {
             }
             case "qq.read": {
                 JSONObject out = new JSONObject();
-                out.put("connected", agent.QClient.INSTANCE.getStarter() != null);
+                out.put("connected", agent.QClient.getStarter() != null);
                 out.put("groups", plugin.getGroupOpenIdList());
                 out.put("qr", plugin.getQrAuthState());
                 return out;
