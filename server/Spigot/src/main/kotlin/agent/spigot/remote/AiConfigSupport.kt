@@ -84,8 +84,8 @@ fun handleMemoryGraphWrite(plugin:HuHoBotSpigot,args:JSONObject):JSONObject{
             JSONObject().apply{put("ok",true);put("id",node.id);put("title",node.title)}
         }
         "update"->{
-            val node=graph.update(args.getString("id")?:"",body=args.getString("body"),title=args.getString("title"),
-                tags=args.getJSONArray("tags")?.map{it.toString()})?:throw RemoteDenied(404,"记忆不存在")
+            val node=graph.update(args.getString("id")?:"",args.getString("body"),args.getString("title"),
+                args.getJSONArray("tags")?.map{it.toString()})?:throw RemoteDenied(404,"记忆不存在")
             JSONObject().apply{put("ok",true);put("id",node.id)}
         }
         "delete"->JSONObject().apply{put("ok",graph.remove(args.getString("id")?:""))}

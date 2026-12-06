@@ -85,7 +85,7 @@ object MemoryTools {
                 val body = args.getString("body")?.trim().orEmpty()
                 require(title.length in 1..100 && body.length in 1..4000) { "标题需 1-100 字，正文需 1-4000 字" }
                 val tags = args.getJSONArray("tags")?.map { it.toString() } ?: emptyList()
-                val node = if (id.isNotEmpty()) g.update(id, body = body, title = title, tags = tags)
+                val node = if (id.isNotEmpty()) g.update(id, body, title, tags)
                     ?: return AgentTools.ToolResult("要更新的记忆 $id 不存在。")
                 else {
                     val links = args.getJSONArray("links")?.mapNotNull { row ->
