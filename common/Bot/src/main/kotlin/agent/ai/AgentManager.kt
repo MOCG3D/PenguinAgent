@@ -210,12 +210,10 @@ object AgentManager {
         // 深度思考与思考引导互斥，开启思考引导后深度思考相关设置一律不生效
         val client = if (config.effectiveThink) {
             AgentApiClient(config.baseUrl, config.apiKey, config.model, config.thinkLevel, config.thinkParam,
-                maxTokens = config.maxTokens, timeoutSeconds = config.timeoutSeconds, extraHeaders = config.extraHeaders,
-                chain = config.endpointChain())
+                config.maxTokens, config.timeoutSeconds, config.extraHeaders, config.endpointChain(), null)
         } else {
-            AgentApiClient(config.baseUrl, config.apiKey, config.model,
-                maxTokens = config.maxTokens, timeoutSeconds = config.timeoutSeconds, extraHeaders = config.extraHeaders,
-                chain = config.endpointChain())
+            AgentApiClient(config.baseUrl, config.apiKey, config.model, "", "",
+                config.maxTokens, config.timeoutSeconds, config.extraHeaders, config.endpointChain(), null)
         }
         val mediaConfig = MediaPipeline.fromProvider(plugin)
         val tools = filterAllowedTools(AgentTools.buildTools().apply {

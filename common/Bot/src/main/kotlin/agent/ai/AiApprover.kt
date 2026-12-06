@@ -32,10 +32,10 @@ object AiApprover {
     ): Verdict {
         val client = if (config.effectiveThink) {
             AgentApiClient(config.baseUrl, config.apiKey, config.model, config.thinkLevel, config.thinkParam,
-                maxTokens = config.maxTokens, timeoutSeconds = config.timeoutSeconds)
+                config.maxTokens, config.timeoutSeconds)
         } else {
-            AgentApiClient(config.baseUrl, config.apiKey, config.model,
-                maxTokens = config.maxTokens, timeoutSeconds = config.timeoutSeconds)
+            AgentApiClient(config.baseUrl, config.apiKey, config.model, "", "",
+                config.maxTokens, config.timeoutSeconds)
         }
 
         val tools = JSONArray().apply {

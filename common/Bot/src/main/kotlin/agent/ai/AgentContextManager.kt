@@ -174,8 +174,8 @@ object AgentContextManager {
 
         val target = config.context.compressTarget.coerceAtLeast(200)
         val beforeTokens = estimateTokens(before)
-        val client = AgentApiClient(config.baseUrl, config.apiKey, config.model,
-            maxTokens = config.maxTokens, timeoutSeconds = config.timeoutSeconds, chain = config.endpointChain())
+        val client = AgentApiClient(config.baseUrl, config.apiKey, config.model, "", "",
+            config.maxTokens, config.timeoutSeconds, null, config.endpointChain(), null)
         val systemPrompt = JSONObject()
         systemPrompt.put("role", "system")
         systemPrompt.put("content", config.effectiveCompressPrompt())

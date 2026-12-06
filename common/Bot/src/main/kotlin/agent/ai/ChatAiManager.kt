@@ -177,9 +177,9 @@ object ChatAiManager {
             val primary = AiEndpoint(baseUrl, keys, models)
             val backupBase = backupBaseUrl?.trim().orEmpty()
             val backup = if (backupBase.isBlank()) null else AiEndpoint(
-                baseUrl = backupBase,
-                keys = (backupApiKeys.map { it.trim() }.filter(String::isNotEmpty)).ifEmpty { keys },
-                models = listOfNotNull(backupModel?.trim()?.takeIf(String::isNotEmpty)).ifEmpty { models }
+                backupBase,
+                (backupApiKeys.map { it.trim() }.filter(String::isNotEmpty)).ifEmpty { keys },
+                listOfNotNull(backupModel?.trim()?.takeIf(String::isNotEmpty)).ifEmpty { models }
             )
             return if (backup == null) AiEndpointChain(listOf(primary)) else AiEndpointChain(listOf(primary, backup))
         }
@@ -219,8 +219,8 @@ object ChatAiManager {
     }
 
     private fun buildClient(config: ChatAiConfig): AgentApiClient =
-        if (config.think) AgentApiClient(config.baseUrl, config.apiKey, config.model, config.thinkLevel, config.thinkParam, chain = config.endpointChain())
-        else AgentApiClient(config.baseUrl, config.apiKey, config.model, chain = config.endpointChain())
+        if (config.think) AgentApiClient(config.baseUrl, config.apiKey, config.model, config.thinkLevel, config.thinkParam, null, 120, null, config.endpointChain(), null)
+        else AgentApiClient(config.baseUrl, config.apiKey, config.model, "", "", null, 120, null, config.endpointChain(), null)
 
     private fun buildTools(plugin: HuHoBot, config: ChatAiConfig): JSONArray? {
         val allowed = config.allowedTools
