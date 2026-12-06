@@ -24,7 +24,7 @@ public final class ForgeRuntimeDownloadInstaller {
         try {
             File modsDir = new File(System.getProperty("user.dir"), "mods");
             File[] existing = modsDir.listFiles((d, n) ->
-                n.startsWith("HuHoBot-Penguin-Forge-") && n.endsWith(".jar") && !n.contains("RuntimeDownload"));
+                n.startsWith("HuHoBot-Penguin-Forge-") && n.endsWith(".jar") && !n.contains("-RD-") && !n.contains("RuntimeDownload"));
             if (existing != null && existing.length > 0) {
                 System.out.println("[HuHoBotPenguinRD] 检测到完整版已安装，安装器跳过");
                 return;

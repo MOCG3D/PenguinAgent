@@ -35,7 +35,7 @@ public final class FabricRuntimeDownloadInstaller implements net.fabricmc.api.De
             String rel = table.getProperty("release", "v2.2.0");
             if (!sha.matches("[0-9a-f]{64}")) { System.out.println("[HuHoBotPenguinRD] SHA 配置无效"); return; }
             File modsDir = new File(System.getProperty("user.dir"), "mods");
-            File[] existing = modsDir.listFiles((d, n) -> n.startsWith("HuHoBot-Penguin-Fabric-") && n.endsWith(".jar"));
+            File[] existing = modsDir.listFiles((d, n) -> n.startsWith("HuHoBot-Penguin-Fabric-") && n.endsWith(".jar") && !n.contains("RuntimeDownload"));
             if (existing != null && existing.length > 0) {
                 System.out.println("[HuHoBotPenguinRD] 检测到完整版已安装，安装器跳过");
                 return;

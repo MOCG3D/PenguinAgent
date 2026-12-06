@@ -16,15 +16,15 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod("huhobotpenguinrd")
 public final class ForgeRuntimeDownloadInstaller {
-    public static final String MC_VERSION = "1.21.1";
-    public static final String ASSET = "HuHoBot-Penguin-Forge-2.2.0.jar";
-    public static final String SHA256 = "d8884718091ec1f3c4362fa82bcfdba5fddd06b3b4be6f6a845537cb184f69eb";
+    public static final String MC_VERSION = "1.21.4";
+    public static final String ASSET = "HuHoBot-Penguin-Forge-1.21.4-1.0.0.jar";
+    public static final String SHA256 = "f8b8d4b9585db5d59ebbbab1806ce1c57ca8fba52ffcfeebda8a459ca1032ed1";
 
     public ForgeRuntimeDownloadInstaller() {
         try {
             File modsDir = new File(System.getProperty("user.dir"), "mods");
             File[] existing = modsDir.listFiles((d, n) ->
-                n.startsWith("HuHoBot-Penguin-Forge-") && n.endsWith(".jar") && !n.contains("RuntimeDownload"));
+                n.startsWith("HuHoBot-Penguin-Forge-") && n.endsWith(".jar") && !n.contains("-RD-") && !n.contains("RuntimeDownload"));
             if (existing != null && existing.length > 0) {
                 System.out.println("[HuHoBotPenguinRD] 检测到完整版已安装，安装器跳过");
                 return;
