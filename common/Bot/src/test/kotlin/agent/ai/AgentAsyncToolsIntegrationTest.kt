@@ -88,7 +88,7 @@ class AgentAsyncToolsIntegrationTest {
         }
         server.start()
         val config = AgentConfig(true,"http://127.0.0.1:${server.address.port}/v1","local-fixture","fixture",AgentCommandMode.AUTO,
-            false,"","",AgentThinkVisibility.LOG,false,"",AgentContextConfig(4000,20,"",10),maxSteps=maxSteps,maxWaitSeconds=3600)
+            false,"","",AgentThinkVisibility.LOG,false,"",AgentContextConfig(4000,20,"",10),null,120,maxSteps,3600)
         f.plugin = Proxy.newProxyInstance(javaClass.classLoader,arrayOf(HuHoBot::class.java)) { _, method, args ->
             when (method.name) {
                 "getAgentConfig" -> config

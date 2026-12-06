@@ -122,6 +122,19 @@ public final class AgentConfig {
     public String getMemoryGraphBank() { return memoryGraphBank; }
     public int getMemoryGraphInject() { return memoryGraphInject; }
 
+    /** 精简构造：跳过搜索/备用/记忆库等高级配置（测试与简单场景用）。 */
+    public AgentConfig(boolean enabled, String baseUrl, String apiKey, String model,
+                       AgentCommandMode commandMode, boolean think, String thinkLevel, String thinkParam,
+                       AgentThinkVisibility thinkVisibility, boolean thinkGuide, String thinkGuidePrompt,
+                       AgentContextConfig context, Integer maxTokens, int timeoutSeconds, int maxSteps,
+                       int maxWaitSeconds) {
+        this(enabled, baseUrl, apiKey, model, commandMode, think, thinkLevel, thinkParam,
+            thinkVisibility, thinkGuide, thinkGuidePrompt, context, maxTokens, timeoutSeconds,
+            maxSteps, maxWaitSeconds, "", null, "", null, null, false, "",
+            java.util.Collections.<String, String>emptyMap(), null, null, null, null, null, null,
+            false, "default", 0);
+    }
+
     /** 是否具备调用 AI 的前提条件（已启用且配置了接口地址与密钥）。 */
     public boolean getUsable() {
         return enabled && !baseUrl.trim().isEmpty() && !apiKey.trim().isEmpty() && !model.trim().isEmpty();
