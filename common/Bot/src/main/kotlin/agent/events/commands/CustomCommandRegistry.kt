@@ -55,9 +55,9 @@ object CustomCommandRegistry {
     fun resolve(raw: String): ResolvedCommand {
         val parts = raw.trim().split(Regex("\\s+"), limit = 6)
         if (parts.size < 2 || parts[0] != "huhobot" || parts[1] !in setOf("run", "adminrun")) {
-            return ResolvedCommand(command = raw)
+            return ResolvedCommand(raw, null)
         }
-        if (parts.size < 5) return ResolvedCommand(error = "自定义命令参数不正确")
+        if (parts.size < 5) return ResolvedCommand(null, "自定义命令参数不正确")
 
         val isAdmin = parts[1] == "adminrun"
         val groupId = parts[2]
@@ -66,10 +66,10 @@ object CustomCommandRegistry {
         val invocationParts = invocation.split(Regex("\\s+"), limit = 2)
         val key = invocationParts[0]
         val params = invocationParts.getOrElse(1) { "" }
-        val detail = find(key) ?: return ResolvedCommand(error = "未找到自定义命令：$key")
+        val detail = find(key) ?: return ResolvedCommand(null, "未找到自定义命令：$key")
 
         if (detail.permission > 0 && !isAdmin) {
-            return ResolvedCommand(error = "此自定义命令仅管理员可执行")
+            return ResolvedCommand(null, "此自定义命令仅管理员可执行")
         }
 
         var command = detail.command
@@ -91,6 +91,6 @@ object CustomCommandRegistry {
                 .replace("{$index}", value)
                 .replace("&${index + 1}", value)
         }
-        return ResolvedCommand(command = command)
+        return ResolvedCommand(command, null)
     }
 }

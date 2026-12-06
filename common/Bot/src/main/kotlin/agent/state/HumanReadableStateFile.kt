@@ -69,20 +69,20 @@ internal class HumanReadableStateFile {
         val bindings = SqliteStateStore.readBindings()
         if (!SqliteStateStore.hasState()) return null
         return StoredCommandSettings(
-            administrators = readSectionAsUsers("administrators"),
-            authenticatedUsers = readSectionAsUsers("authenticated-users"),
-            administratorModes = readSectionAsModes("administrator-modes"),
-            fullForwarding = readSectionAsBooleans("full-forwarding"),
-            bindings = bindings.mapValues { (_, row) ->
+            readSectionAsUsers("administrators"),
+            readSectionAsUsers("authenticated-users"),
+            readSectionAsModes("administrator-modes"),
+            readSectionAsBooleans("full-forwarding"),
+            bindings.mapValues { (_, row) ->
                 agent.datapack.BindingInfo(
-                    playerNames = row.playerNames,
-                    qqDisplayNameMode = row.qqMode,
-                    mcDisplayNameMode = row.mcMode,
-                    qqUsername = row.qqUsername,
-                    lockedPlayerNames = row.lockedNames
+                    row.playerNames,
+                    row.qqMode,
+                    row.mcMode,
+                    row.qqUsername,
+                    row.lockedNames
                 )
             },
-            memberRoles = SqliteStateStore.readSection("member-roles")
+            SqliteStateStore.readSection("member-roles")
         )
     }
 
@@ -198,10 +198,11 @@ internal class HumanReadableStateFile {
                             .filter { it.isNotEmpty() }
                         if (playerNames.isNotEmpty()) {
                             bindings[key.trim()] = BindingInfo(
-                                playerNames = playerNames,
-                                qqDisplayNameMode = parts[1].trim(),
-                                mcDisplayNameMode = parts[2].trim(),
-                                qqUsername = if (parts.size == 4) parts[3].trim() else ""
+                                playerNames,
+                                parts[1].trim(),
+                                parts[2].trim(),
+                                if (parts.size == 4) parts[3].trim() else "",
+                                java.util.Collections.emptyList()
                             )
                         }
                     }
@@ -221,8 +222,8 @@ internal class HumanReadableStateFile {
                         if (parts.size >= 2) {
                             val qqUsername = if (parts.size == 3) parts[2].trim() else ""
                             groupBindings[parts[0].trim()] = BindingInfo(
-                                playerNames = listOf(parts[1].trim()),
-                                qqUsername = qqUsername
+                                listOf(parts[1].trim()), "QQ", "QQ", qqUsername,
+                                java.util.Collections.emptyList()
                             )
                         }
                     }
@@ -244,9 +245,9 @@ internal class HumanReadableStateFile {
         legacySettings.values.forEach { settings ->
             settings.forEach { (openId, modes) ->
                 val info = legacyBindings.values.firstNotNullOfOrNull { it[openId] } ?: return@forEach
-                val updated = info.copy(
-                    qqDisplayNameMode = modes.first,
-                    mcDisplayNameMode = modes.second
+                val updated = agent.datapack.BindingInfo(
+                    info.playerNames, modes.first, modes.second,
+                    info.qqUsername, info.lockedPlayerNames
                 )
                 legacyBindings.values.forEach { group ->
                     if (group[openId] != null) group[openId] = updated
@@ -283,7 +284,10 @@ internal class HumanReadableStateFile {
             val valid = info.playerNames.filter { name ->
                 lockedNames.any { it.equals(name, ignoreCase = true) }
             }
-            if (valid.isNotEmpty()) bindings[openId] = info.copy(lockedPlayerNames = valid)
+            if (valid.isNotEmpty()) bindings[openId] = agent.datapack.BindingInfo(
+                    info.playerNames, info.qqDisplayNameMode, info.mcDisplayNameMode,
+                    info.qqUsername, valid
+                )
         }
 
         val accountCount = bindings.values.sumOf { it.playerNames.size }
@@ -310,7 +314,7 @@ internal class HumanReadableStateFile {
                 key.startsWith("full.") -> fullForwarding[key.removePrefix("full.")] = value.toBoolean()
             }
         }
-        return StoredCommandSettings(administrators, authenticatedUsers, administratorModes, fullForwarding)
+        return StoredCommandSettings(administrators, authenticatedUsers, administratorModes, fullForwarding, java.util.Collections.emptyMap(), java.util.Collections.emptyMap())
     }
 
     private fun legacyMode(value: String): AdministratorAccessMode? = when (value) {

@@ -31,11 +31,12 @@ object CommandRepositories {
     private fun save() {
         stateFile.save(
             StoredCommandSettings(
-                administrators = administrators.snapshot(),
-                administratorModes = groupSettings.administratorModeSnapshot(),
-                fullForwarding = groupSettings.fullForwardingSnapshot(),
-                bindings = bindings.snapshot(),
-                memberRoles = memberRoles.snapshot()
+                administrators.snapshot(),
+                java.util.Collections.emptyMap(),
+                groupSettings.administratorModeSnapshot(),
+                groupSettings.fullForwardingSnapshot(),
+                bindings.snapshot(),
+                memberRoles.snapshot()
             )
         )
     }
