@@ -16,10 +16,10 @@ class GameChat : Listener {
         val meta = agent.spigot.onlinelist.NameMeta.read(event.player)
         agent.chatlog.ChatLogStore.record(
             agent.chatlog.ChatLogStore.Entry(
-                name = event.player.name,
-                display = (meta.prefix + event.player.name + meta.suffix).trim(),
-                message = event.message,
-                at = System.currentTimeMillis()
+                event.player.name,
+                (meta.prefix + event.player.name + meta.suffix).trim(),
+                event.message,
+                System.currentTimeMillis()
             )
         )
         QClient.broadcastGameMessage(event.player.name, event.message)

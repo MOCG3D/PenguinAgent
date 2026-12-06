@@ -1312,9 +1312,10 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
     private fun buildInfoPrepared(playerName: String, headerTitle: String): agent.render.PlayerInfoCardRenderer.Prepared {
         val onlinePlayer = runCatching { org.bukkit.Bukkit.getPlayerExact(playerName) }.getOrNull()
         return agent.render.PlayerInfoCardRenderer.Prepared(
-                playerName = playerName,
-                online = onlinePlayer != null,
-                headImage = runCatching {
+                playerName,
+                null,
+            onlinePlayer != null,
+                runCatching {
                     val skin = agent.spigot.inventory.SkinFetcher.fetchSkin(playerName = playerName) ?: return@runCatching null
                     val head = skin.image.getSubimage(8, 8, 8, 8)
                     val img = java.awt.image.BufferedImage(54, 54, java.awt.image.BufferedImage.TYPE_INT_ARGB)
@@ -1322,7 +1323,7 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
                     g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR)
                     g.drawImage(head, 0, 0, 54, 54, null); g.dispose(); img
                 }.getOrNull(),
-                modelImage = runCatching {
+                runCatching {
                     val skin = agent.spigot.inventory.SkinFetcher.fetchSkin(playerName = playerName) ?: return@runCatching null
                     val renderer = agent.render.PlayerModelRenderer(220, 372)
                     if (onlinePlayer != null) {
@@ -1331,12 +1332,12 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
                         runCatching { renderer.render(skin, equipment, assets) }.getOrNull() ?: runCatching { renderer.render(skin) }.getOrNull()
                     } else runCatching { renderer.render(skin) }.getOrNull()
                 }.getOrNull(),
-                worldName = onlinePlayer?.world?.name.orEmpty(),
-                pingMs = runCatching { onlinePlayer?.ping ?: -1 }.getOrDefault(-1),
-                permGroup = runCatching { org.bukkit.Bukkit.getScoreboardManager()?.mainScoreboard?.getEntryTeam(playerName)?.name.orEmpty() }.getOrDefault(""),
-                fontFamily = runCatching { agent.spigot.manager.FontManager.chooseFont("") }.getOrNull(),
-                headerTitle = headerTitle,
-                firstPlayedMs = runCatching { org.bukkit.Bukkit.getOfflinePlayer(playerName).firstPlayed.takeIf { it > 0 } ?: -1L }.getOrDefault(-1L),
+                onlinePlayer?.world?.name.orEmpty(),
+                runCatching { agent.spigot.manager.FontManager.chooseFont("") }.getOrNull(),
+                runCatching { onlinePlayer?.ping ?: -1 }.getOrDefault(-1),
+                runCatching { org.bukkit.Bukkit.getScoreboardManager()?.mainScoreboard?.getEntryTeam(playerName)?.name.orEmpty() }.getOrDefault(""),
+                headerTitle,
+                runCatching { org.bukkit.Bukkit.getOfflinePlayer(playerName).firstPlayed.takeIf { it > 0 } ?: -1L }.getOrDefault(-1L),
             )
     }
 

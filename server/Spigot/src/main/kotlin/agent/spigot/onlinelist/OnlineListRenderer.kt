@@ -378,7 +378,7 @@ class OnlineListRenderer(
             return segments.mapNotNull { segment ->
                 val from=maxOf(start-offset,0);val to=minOf(end-offset,segment.text.length)
                 offset+=segment.text.length
-                if(from<to)segment.copy(text=segment.text.substring(from,to))else null
+                if(from<to)segment.withText(segment.text.substring(from,to))else null
             }
         }
         // IDs are atomic identities, not ordinary words. Never wrap one around a long title.

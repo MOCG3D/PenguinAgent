@@ -146,12 +146,12 @@ class HuHoBotAllay : Plugin(), HuHoBot {
             }.getOrNull()
         }
         agent.render.PlayerInfoCardRenderer.render(store, agent.render.PlayerInfoCardRenderer.Prepared(
-            playerName = playerName,
-            online = online != null,
-            headImage = head,
-            modelImage = model,
-            worldName = "",
-            fontFamily = null,
+            playerName,
+            online != null,
+            head,
+            model,
+            "",
+            null,
         ))
     }.getOrNull()
 

@@ -52,7 +52,7 @@ public final class HuHoBotForgeMod implements HuHoBot {
         // ── 全端通用：玩家统计 / 聊天记录 / 每日群报 / 在线历史 ──
         activityStore = new agent.render.ActivityStore(new java.io.File(configManager.dataDirectory(), "activity.db"));
         activityStore.start();
-        agent.chatlog.ChatLogStore.INSTANCE.configure(configManager.chatlogKeep());
+        agent.chatlog.ChatLogStore.configure(configManager.chatlogKeep());
         agent.monitor.DailyReportTask.INSTANCE.start(this);
         agent.monitor.OnlineHistoryStore.INSTANCE.configure(configManager.dataDirectory().getParentFile());
         log_info("HuHoBot Penguin（Forge 原生版）核心 v" + CORE_VERSION + " · 适配 v" + ADAPTER_VERSION + " 正在加载…");

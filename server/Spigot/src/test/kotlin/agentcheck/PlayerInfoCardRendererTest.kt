@@ -68,8 +68,7 @@ class PlayerInfoCardRendererTest {
 
             // 「我的绑定」同款逻辑：仅左上标题不同
             val bind = PlayerInfoCardRenderer.render(store, PlayerInfoCardRenderer.Prepared(
-                playerName = "Steve", uuid = "u-1", online = false, headImage = null, modelImage = null,
-                headerTitle = "我的绑定"))
+                "Steve", "u-1", false, null, null, "", null, -1, "", "我的绑定", -1L))
             assertNotNull(bind)
             File(dir, "bind-card.png").writeBytes(bind)
         } finally {

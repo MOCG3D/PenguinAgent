@@ -235,12 +235,12 @@ class HuHoBotNukkit : PluginBase(), HuHoBot, Listener {
             }.getOrNull()
         }
         agent.render.PlayerInfoCardRenderer.render(store, agent.render.PlayerInfoCardRenderer.Prepared(
-            playerName = playerName,
-            online = online != null,
-            headImage = head,
-            modelImage = model,
-            worldName = online?.getLevel()?.getFolderName().orEmpty(),
-            fontFamily = null,
+            playerName,
+            online != null,
+            head,
+            model,
+            online?.getLevel()?.getFolderName().orEmpty(),
+            null,
         ))
     }.getOrNull()
 
