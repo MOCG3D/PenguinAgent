@@ -1,0 +1,8 @@
+{
+  "name": "HuHoBotPenguinRD",
+  "entrance": "agent.bootstrap.AllayRuntimeDownloadInstaller",
+  "version": "1.0.0",
+  "apiVersion": "1.0.0",
+  "description": "HuHoBot Penguin 运行时下载版安装器：首启下载完整插件，重启生效",
+  "authors": ["MOCG3D"]
+}

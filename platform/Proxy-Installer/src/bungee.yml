@@ -1,0 +1,5 @@
+name: HuHoBotPenguinRD
+version: '2.2.0'
+main: agent.bootstrap.BungeeRuntimeDownloadInstaller
+author: MOCG3D
+description: HuHoBot Penguin 运行时下载版安装器
