@@ -93,7 +93,7 @@ class AgentAsyncToolsIntegrationTest {
             when (method.name) {
                 "getAgentConfig" -> config
                 "getPlatform", "getServerVersion", "getPluginVersion" -> "fixture"
-                "submitAsync" -> { val future = worker.submit(args!![0] as Runnable); object : Cancelable { override fun cancel() { future.cancel(true) } } }
+                "submitAsync" -> { val future = worker.submit(args!![0] as Runnable); object : Cancelable() { override fun cancel() { future.cancel(true) } } }
                 "sendMarkdownToGroup" -> {
                     val text = args!![1].toString(); f.output.add(text)
                     if (text.contains("fixture-finished") || text.contains("步上限")) f.finished.countDown()
