@@ -189,19 +189,24 @@ class BindingCommands : CommandSupport() {
         if (!requireAdmin(plugin, event)) return
 
         val bindings = CommandRepositories.bindings
-        val candidates = resolveTargetCandidates(params)
+        val candidates = UnbindConfirmation.resolveTargetCandidates(params)
         if (candidates.isEmpty()) {
             reply(plugin, event, "用法: /强制解绑 <MC玩家名 | @某人 | openid | QQ昵称>")
             return
         }
 
-        val entry = candidates.firstNotNullOfOrNull { bindings.find(it) }
+        var entry: Map.Entry<String, agent.datapack.BindingInfo>? = null
+        for (candidate in candidates) {
+            val found = bindings.find(candidate)
+            if (found != null) { entry = found; break }
+        }
         if (entry == null) {
             reply(plugin, event, "未找到「${params.trim()}」的绑定记录")
             return
         }
 
-        val (openId, info) = entry
+        val openId = entry.key
+        val info = entry.value
         val specific = info.playerNames.firstOrNull { name ->
             candidates.any { it.equals(name, ignoreCase = true) }
         }

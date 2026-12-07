@@ -46,7 +46,7 @@ public class AgentInteractionListener extends ListenerHost {
                     if (interaction.getGroupMemberOpenid() != null) memberOpenId = interaction.getGroupMemberOpenid();
                 }
             } catch (Throwable ignored) { }
-            boolean handled = UnbindConfirmation.INSTANCE.onInteraction(
+            boolean handled = UnbindConfirmation.onInteraction(
                 groupOpenId, memberOpenId, buttonData, respondOnce) != null;
             if (!handled) {
                 AgentManager.onInteraction(BotShared.getPlugin(), buttonData,
