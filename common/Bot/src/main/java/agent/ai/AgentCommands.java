@@ -50,10 +50,10 @@ public final class AgentCommands extends CommandSupport {
             return;
         }
         long beforeTokens = Math.max(session.lastPromptTokens,
-            AgentContextManager.INSTANCE.estimateTokens(session.messages));
+            AgentContextManager.estimateTokens(session.messages));
         reply(plugin, event, "⏳ 正在压缩上下文（当前约 " + beforeTokens + " token）…");
         plugin.submitAsync(() -> {
-            AgentContextManager.INSTANCE.compress(plugin, session, config, message -> {
+            AgentContextManager.compress(plugin, session, config, message -> {
                 plugin.replyMarkdown(event, message.startsWith("✅") ? message : "⚠️ " + message, null);
                 return kotlin.Unit.INSTANCE;
             });
@@ -61,7 +61,7 @@ public final class AgentCommands extends CommandSupport {
             String summary = index < session.messages.size() && session.messages.get(index).getString("content") != null
                 ? session.messages.get(index).getString("content") : "";
             if (summary.startsWith(AgentContextManager.SUMMARY_MARK)) {
-                plugin.replyMarkdown(event, AgentContextManager.INSTANCE.summaryCard(summary), null);
+                plugin.replyMarkdown(event, AgentContextManager.summaryCard(summary), null);
             }
         });
     }
@@ -121,14 +121,14 @@ public final class AgentCommands extends CommandSupport {
         }
         int before = session.messages.size();
         long beforeTokens = Math.max(session.lastPromptTokens,
-            AgentContextManager.INSTANCE.estimateTokens(session.messages));
-        int removed = AgentContextManager.INSTANCE.dropOldest(session.messages, drop);
+            AgentContextManager.estimateTokens(session.messages));
+        int removed = AgentContextManager.dropOldest(session.messages, drop);
         if (removed <= 0) {
             reply(plugin, event, "上下文里已经没有可删除的消息了");
             return;
         }
         session.lastPromptTokens = 0;
-        long afterTokens = AgentContextManager.INSTANCE.estimateTokens(session.messages);
+        long afterTokens = AgentContextManager.estimateTokens(session.messages);
         reply(plugin, event, "🗑️ 已删除最早的 " + removed + " 条消息\n"
             + "- 消息条数：" + before + " → " + session.messages.size() + "\n"
             + "- 估算 token：" + beforeTokens + " → " + afterTokens);
