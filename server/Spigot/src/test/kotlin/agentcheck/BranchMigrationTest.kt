@@ -56,7 +56,7 @@ class BranchMigrationTest {
         // 本分支已有最小配置（模拟已装但未迁移）
         ourConfig.writeText("bot:\n  app-id: ''\n  secret: ''\n")
 
-        BranchMigration.flatYamlLoader = ::yamlLoader
+        BranchMigration.setFlatYamlLoader(::yamlLoader)
         val migrated = BranchMigration.run(ourDir, ourConfig) { }
 
         assertTrue(migrated, "应检测到官方发行版并执行迁移")
@@ -92,7 +92,7 @@ class BranchMigrationTest {
         val ourConfig = File(ourDir, "config.yml")
         ourConfig.writeText("chat-format:\n  from-game: \"[游戏] {name}: {message}\"\nagent:\n  enabled: true\n")
 
-        BranchMigration.flatYamlLoader = ::yamlLoader
+        BranchMigration.setFlatYamlLoader(::yamlLoader)
         val migrated = BranchMigration.run(ourDir, ourConfig) { }
         assertTrue(migrated, "旧版本安装应被识别并写分支标记")
         assertTrue(ourConfig.readText().contains("id: agent"), "应写入 agent 分支标识")
@@ -105,7 +105,7 @@ class BranchMigrationTest {
         val ourDir = File(root, "HuHoBotPenguin").apply { mkdirs() }
         val ourConfig = File(ourDir, "config.yml")
         ourConfig.writeText("branch:\n  id: agent\n  migrated-from: 'fresh-install'\n")
-        BranchMigration.flatYamlLoader = ::yamlLoader
+        BranchMigration.setFlatYamlLoader(::yamlLoader)
         assertEquals(false, BranchMigration.run(ourDir, ourConfig) { }, "已标记本分支的安装不得重复迁移")
     }
 }
