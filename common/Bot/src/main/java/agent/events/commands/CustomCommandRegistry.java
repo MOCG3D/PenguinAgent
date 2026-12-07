@@ -97,7 +97,7 @@ public final class CustomCommandRegistry {
             .replace("{group}", groupId)
             .replace("{user}", userId);
         // {name} = 绑定的 MC 玩家名，未绑定则返回 QQ 用户名
-        agent.datapack.BindingInfo binding = CommandRepositories.INSTANCE.getBindings().getBinding(userId);
+        agent.datapack.BindingInfo binding = CommandRepositories.getBindings().getBinding(userId);
         String mcName = binding != null && binding.getPlayerName() != null
             ? binding.getPlayerName() : NicknameManager.getNickname(userId);
         if (mcName == null) mcName = userId;

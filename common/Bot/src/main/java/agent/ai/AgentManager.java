@@ -865,8 +865,8 @@ public final class AgentManager {
         }
         if (memberOpenId.equals(session.requestUserId)) return true;
         if (plugin.getAdminList().contains(memberOpenId)) return true;
-        if (CommandRepositories.INSTANCE.getAdministrators().contains(groupId, memberOpenId)) return true;
-        if (CommandRepositories.INSTANCE.getMemberRoles().isGroupAdmin(groupId, memberOpenId)) {
+        if (CommandRepositories.getAdministrators().contains(groupId, memberOpenId)) return true;
+        if (CommandRepositories.getMemberRoles().isGroupAdmin(groupId, memberOpenId)) {
             plugin.log_info("Agent 审批: " + memberOpenId + " 命中被动角色缓存，放行");
             return true;
         }

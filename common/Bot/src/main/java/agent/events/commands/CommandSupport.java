@@ -63,10 +63,10 @@ public abstract class CommandSupport extends BaseCommand {
         String role = memberRole(event);
         boolean qqAdmin = "owner".equals(role) || "admin".equals(role);
         boolean manualAdmin = plugin.getAdminList().contains(userId)
-            || CommandRepositories.INSTANCE.getAdministrators().contains(groupId, userId);
+            || CommandRepositories.getAdministrators().contains(groupId, userId);
         AdministratorAccessMode defaultMode = AdministratorAccessMode.fromConfig(plugin.getAdminMode());
         AdministratorAccessMode configuredMode =
-            CommandRepositories.INSTANCE.getGroupSettings().administratorMode(groupId, defaultMode);
+            CommandRepositories.getGroupSettings().administratorMode(groupId, defaultMode);
         switch (configuredMode) {
             case QQ: return qqAdmin;
             case MANUAL: return manualAdmin;
@@ -81,10 +81,10 @@ public abstract class CommandSupport extends BaseCommand {
         String role = memberRole(event);
         boolean qqAdmin = "owner".equals(role) || "admin".equals(role);
         boolean manualAdmin = plugin.getAdminList().contains(userId)
-            || CommandRepositories.INSTANCE.getAdministrators().contains(groupId, userId);
+            || CommandRepositories.getAdministrators().contains(groupId, userId);
         AdministratorAccessMode defaultMode = AdministratorAccessMode.fromConfig(plugin.getAdminMode());
         AdministratorAccessMode configuredMode =
-            CommandRepositories.INSTANCE.getGroupSettings().administratorMode(groupId, defaultMode);
+            CommandRepositories.getGroupSettings().administratorMode(groupId, defaultMode);
         boolean allowed;
         switch (configuredMode) {
             case QQ: allowed = qqAdmin; break;
@@ -162,11 +162,11 @@ public abstract class CommandSupport extends BaseCommand {
         } catch (Exception ignored) { }
         boolean qqAdmin = "owner".equals(role) || "admin".equals(role);
         boolean manualAdmin = plugin.getAdminList().contains(userId)
-            || CommandRepositories.INSTANCE.getAdministrators().contains(groupId, userId);
+            || CommandRepositories.getAdministrators().contains(groupId, userId);
         boolean permissionGroupAdmin = PermissionGroupsStore.isAdminByGroup(userId);
         AdministratorAccessMode defaultMode = AdministratorAccessMode.fromConfig(plugin.getAdminMode());
         AdministratorAccessMode configuredMode =
-            CommandRepositories.INSTANCE.getGroupSettings().administratorMode(groupId, defaultMode);
+            CommandRepositories.getGroupSettings().administratorMode(groupId, defaultMode);
         switch (configuredMode) {
             case QQ: return qqAdmin || permissionGroupAdmin;
             case MANUAL: return manualAdmin || permissionGroupAdmin;

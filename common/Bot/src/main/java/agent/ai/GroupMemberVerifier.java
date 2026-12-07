@@ -105,11 +105,11 @@ public final class GroupMemberVerifier {
 
         int[] unbound = {0};
         for (Map.Entry<String, agent.datapack.BindingInfo> entry
-                : CommandRepositories.INSTANCE.getBindings().snapshot().entrySet()) {
+                : CommandRepositories.getBindings().snapshot().entrySet()) {
             String openId = entry.getKey();
             if (present.contains(openId)) continue;
             agent.datapack.BindingInfo info = entry.getValue();
-            if (CommandRepositories.INSTANCE.getBindings().removeBinding(openId)) {
+            if (CommandRepositories.getBindings().removeBinding(openId)) {
                 unbound[0]++;
                 String displayName = info.getQqUsername().isEmpty() ? openId : info.getQqUsername();
                 plugin.log_info("退群解绑: " + displayName + " 已不在任何群，绑定已解除");

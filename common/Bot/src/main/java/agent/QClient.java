@@ -349,7 +349,7 @@ public final class QClient {
 
     /** 根据 Minecraft 玩家名查找绑定信息（绑定全局共享，无需逐群搜索）。 */
     private static BindingLookupResult findBindingByPlayerName(String playerName) {
-        Map.Entry<String, BindingInfo> entry = CommandRepositories.INSTANCE.getBindings().findByPlayerName(playerName);
+        Map.Entry<String, BindingInfo> entry = CommandRepositories.getBindings().findByPlayerName(playerName);
         if (entry == null) return null;
         String qqName = entry.getValue().getQqUsername().isEmpty()
             ? (NicknameManager.getNickname(entry.getKey()) != null
@@ -390,7 +390,7 @@ public final class QClient {
             }
         }
         // 匹配绑定的 MC 玩家名：@PlayerName 或 PlayerName → <@openid>（绑定全局共享）
-        for (Map.Entry<String, BindingInfo> e : CommandRepositories.INSTANCE.getBindings().allBindings().entrySet()) {
+        for (Map.Entry<String, BindingInfo> e : CommandRepositories.getBindings().allBindings().entrySet()) {
             for (String mcName : e.getValue().getPlayerNames()) {
                 Pattern pattern = Pattern.compile("(?<![<a-zA-Z0-9])@?"
                     + java.util.regex.Matcher.quoteReplacement(mcName) + "(?![>a-zA-Z0-9])");
