@@ -150,9 +150,9 @@ public final class PlayerInfoCardRenderer {
             try {
                 PlayerSkin skin;
                 try {
-                    skin = DefaultPlayerSkinProvider.INSTANCE.defaultSkin(uuid, "1.21");
+                    skin = DefaultPlayerSkinProvider.defaultSkin(uuid, "1.21");
                 } catch (Throwable t) {
-                    skin = DefaultPlayerSkinProvider.INSTANCE.defaultSkin();
+                    skin = DefaultPlayerSkinProvider.defaultSkin();
                 }
                 if (model == null) {
                     model = new PlayerModelRenderer(210, 340).render(skin);
