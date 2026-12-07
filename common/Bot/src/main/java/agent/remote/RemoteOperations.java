@@ -83,7 +83,7 @@ public final class RemoteOperations {
                 return status(plugin);
             case "config.read": {
                 JSONObject out = new JSONObject();
-                JSONArray schema = JSON.parseArray(agent.web.WebUiSchema.INSTANCE.toJson());
+                JSONArray schema = JSON.parseArray(agent.web.WebUiSchema.toJson());
                 JSONArray filtered = new JSONArray();
                 for (Object o : schema) {
                     if (o instanceof JSONObject && !"remote-management".equals(((JSONObject) o).getString("key"))) {
@@ -291,7 +291,7 @@ public final class RemoteOperations {
             case "bridge.read": {
                 JSONObject out = new JSONObject();
                 out.put("bridge", JSON.toJSON(agent.bridge.BridgeServer.INSTANCE.snapshot()));
-                out.put("cmdResults", JSON.toJSON(agent.web.BridgeEvents.INSTANCE.snapshot()));
+                out.put("cmdResults", JSON.toJSON(agent.web.BridgeEvents.snapshot()));
                 return out;
             }
             case "bridge.cmd.write": {

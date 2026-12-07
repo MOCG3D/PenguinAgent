@@ -70,22 +70,22 @@ object QrLoginManager {
     fun state(): QrAuthState {
         val active = session
             ?: return QrAuthState(
-                supported = true,
-                state = State.IDLE.name.lowercase(),
-                qrUrl = "",
-                qrImageBase64 = "",
-                message = "尚未开始扫码授权",
-                refreshCount = 0,
-                appId = ""
+                true,
+                State.IDLE.name.lowercase(),
+                "",
+                "",
+                "尚未开始扫码授权",
+                0,
+                ""
             )
         return QrAuthState(
-            supported = true,
-            state = active.state.name.lowercase(),
-            qrUrl = active.qrUrl,
-            qrImageBase64 = active.qrImageBase64,
-            message = active.message,
-            refreshCount = active.refreshCount,
-            appId = active.appId
+            true,
+            active.state.name.lowercase(),
+            active.qrUrl,
+            active.qrImageBase64,
+            active.message,
+            active.refreshCount,
+            active.appId
         )
     }
 
