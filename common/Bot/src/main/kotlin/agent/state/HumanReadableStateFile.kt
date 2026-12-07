@@ -43,7 +43,7 @@ internal class HumanReadableStateFile {
             agent.provider.BotShared.getPluginOrNull()
                 ?.getStorageType()?.equals("sqlite", ignoreCase = true) == true
         }.getOrDefault(false)
-        if (sqliteEnabled && SqliteStateStore.open(dataDirectory)) {
+        if (sqliteEnabled && SqliteStateStore.open(dataDirectory, { msg -> log(msg) }, { msg -> log(msg) })) {
             val fromDb = loadFromSqlite()
             val snapshot = fromDb ?: (if (target!!.isFile) readIni(target!!, log) else StoredCommandSettings())
             writeSqlite(snapshot)

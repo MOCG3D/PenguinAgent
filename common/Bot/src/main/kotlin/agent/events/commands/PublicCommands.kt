@@ -306,7 +306,7 @@ class PublicCommands : CommandSupport() {
             sendMessage(event, "参数不正确")
             return
         }
-        executeCustomCommand(plugin, event, params, admin = isAdmin(plugin, event))
+        executeCustomCommand(plugin, event, params, isAdmin(plugin, event))
     }
 
     @Commands(command = "addons", describe = "查看已安装的扩展")

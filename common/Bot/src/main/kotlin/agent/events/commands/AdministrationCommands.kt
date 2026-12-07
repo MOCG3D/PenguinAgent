@@ -83,7 +83,7 @@ class AdministrationCommands : CommandSupport() {
             return
         }
         val command = plugin.applyPlaceholders(params, plugin.getWhiteList().addCommand.replace("{name}", params))
-        executeGameCommand(plugin, event, command, direct = true)
+        executeGameCommand(plugin, event, command, true)
     }
 
     @Commands(command = "删除白名单", describe = "删除玩家白名单", onlyAdmin = true)
@@ -94,14 +94,14 @@ class AdministrationCommands : CommandSupport() {
             return
         }
         val command = plugin.applyPlaceholders(params, plugin.getWhiteList().delCommand.replace("{name}", params))
-        executeGameCommand(plugin, event, command, direct = true)
+        executeGameCommand(plugin, event, command, true)
     }
 
     @Commands(command = "查白名单", describe = "查看白名单列表", onlyAdmin = true)
     fun queryWhitelist(plugin: HuHoBot, event: GroupMessageEvent, params: String) {
         if (!requireAdmin(plugin, event)) return
         val suffix = params.trim().takeIf { it.isNotEmpty() }?.let { " $it" }.orEmpty()
-        executeGameCommand(plugin, event, "whitelist list$suffix", direct = true)
+        executeGameCommand(plugin, event, "whitelist list$suffix", true)
     }
 
     @Commands(command = "执行命令", describe = "执行服务器命令", onlyAdmin = true)
@@ -111,7 +111,7 @@ class AdministrationCommands : CommandSupport() {
             sendMessage(event, "参数不正确")
             return
         }
-        executeGameCommand(plugin, event, params, direct = true)
+        executeGameCommand(plugin, event, params, true)
     }
 
     @Commands(command = "管理员执行", describe = "管理员执行自定义命令", onlyAdmin = true)
@@ -121,7 +121,7 @@ class AdministrationCommands : CommandSupport() {
             sendMessage(event, "参数不正确")
             return
         }
-        executeCustomCommand(plugin, event, params, admin = true)
+        executeCustomCommand(plugin, event, params, true)
     }
 
     @Commands(command = "全量", describe = "切换全量聊天转发", onlyAdmin = true)
