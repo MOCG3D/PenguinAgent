@@ -290,7 +290,7 @@ public final class RemoteOperations {
             }
             case "bridge.read": {
                 JSONObject out = new JSONObject();
-                out.put("bridge", JSON.toJSON(agent.bridge.BridgeServer.INSTANCE.snapshot()));
+                out.put("bridge", JSON.toJSON(agent.bridge.BridgeServer.snapshot()));
                 out.put("cmdResults", JSON.toJSON(agent.web.BridgeEvents.snapshot()));
                 return out;
             }
@@ -303,7 +303,7 @@ public final class RemoteOperations {
                     if (c == '\n' || c == '\r' || c == '\u0000') throw new RemoteDenied(400, "命令格式不正确");
                 }
                 String target = trimOrEmpty(args.getString("server"));
-                Map<String, Object> snap = agent.bridge.BridgeServer.INSTANCE.snapshot();
+                Map<String, Object> snap = agent.bridge.BridgeServer.snapshot();
                 Object serversObj = snap.get("servers");
                 List<Map<String, Object>> servers = new ArrayList<>();
                 if (serversObj instanceof List) {
@@ -321,7 +321,7 @@ public final class RemoteOperations {
                     throw new RemoteDenied(404, "没有已连接的桥客户端" + (target.isEmpty() ? "" : "（" + target + "）"));
                 }
                 String id = "w" + System.nanoTime();
-                agent.bridge.BridgeServer.INSTANCE.sendCommand(names, id, command);
+                agent.bridge.BridgeServer.sendCommand(names, id, command);
                 JSONObject out = new JSONObject();
                 out.put("sent", names);
                 out.put("id", id);

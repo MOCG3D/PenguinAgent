@@ -419,7 +419,7 @@ public final class WebUiServer {
         payload.put("appId", plugin.getBotAppId());
         payload.put("qqConnected", QClient.getStarter() != null);
         payload.put("online", plugin.getOnlineList());
-        payload.put("bridge", JSON.toJSON(agent.bridge.BridgeServer.INSTANCE.snapshot()));
+        payload.put("bridge", JSON.toJSON(agent.bridge.BridgeServer.snapshot()));
         payload.put("bridgeCmdResults", JSON.toJSON(BridgeEvents.snapshot()));
         List<String> groupOpenIds = plugin.getGroupOpenIdList();
         scheduleGroupNameRefresh(plugin);

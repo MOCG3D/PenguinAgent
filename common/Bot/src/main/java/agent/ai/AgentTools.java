@@ -403,7 +403,7 @@ public final class AgentTools {
         switch (name) {
             case TOOL_CREATE_TIMED_TASK: return createTimedTask(args);
             case TOOL_DELETE_TIMED_TASK: {
-                boolean ok = agent.tasks.TimedTaskManager.INSTANCE.remove(orEmpty(args.getString("name")).trim());
+                boolean ok = agent.tasks.TimedTaskManager.remove(orEmpty(args.getString("name")).trim());
                 return ok ? "定时任务已删除" : "未找到该名称的定时任务";
             }
             default: return "未知定时任务操作";
@@ -427,7 +427,7 @@ public final class AgentTools {
         }
         agent.tasks.TimedTaskManager.Task task = new agent.tasks.TimedTaskManager.Task(
             taskName, cron, interval, orEmpty(args.getString("group")).trim(), message, command);
-        boolean ok = agent.tasks.TimedTaskManager.INSTANCE.upsert(task);
+        boolean ok = agent.tasks.TimedTaskManager.upsert(task);
         return ok ? "定时任务「" + taskName + "」已创建并生效。" : "创建失败";
     }
 
