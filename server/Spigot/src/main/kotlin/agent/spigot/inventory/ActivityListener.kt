@@ -29,12 +29,10 @@ class ActivityListener(private val store: ActivityStore) : Listener {
         val player = runCatching { event.player }.getOrNull() ?: return
         runCatching {
             val team = org.bukkit.Bukkit.getScoreboardManager()?.mainScoreboard?.getEntryTeam(player.name)
-            store.recordJoin(
-                uuid = player.uniqueId.toString(), name = player.name,
-                expLevel = player.level, expProgress = player.exp.toDouble(),
-                title = team?.prefix?.toString()?.replace('§', '&').orEmpty(),
-                suffix = team?.suffix?.toString()?.replace('§', '&').orEmpty()
-            )
+            store.recordJoin(player.uniqueId.toString(), player.name,
+                player.level, player.exp.toDouble(),
+                team?.prefix?.toString()?.replace('§', '&').orEmpty(),
+                team?.suffix?.toString()?.replace('§', '&').orEmpty())
             store.sessionBegin(player.uniqueId.toString())
             runCatching {
                 // 血量上限：兼容 1.20.x(GENERIC_MAX_HEALTH) 与 1.21.2+(MAX_HEALTH) 枚举名
@@ -56,12 +54,10 @@ class ActivityListener(private val store: ActivityStore) : Listener {
         val player = runCatching { event.player }.getOrNull() ?: return
         runCatching {
             val team = org.bukkit.Bukkit.getScoreboardManager()?.mainScoreboard?.getEntryTeam(player.name)
-            store.recordProfile(
-                uuid = player.uniqueId.toString(), name = player.name,
-                expLevel = player.level, expProgress = player.exp.toDouble(),
-                title = team?.prefix?.toString()?.replace('§', '&').orEmpty(),
-                suffix = team?.suffix?.toString()?.replace('§', '&').orEmpty()
-            )
+            store.recordProfile(player.uniqueId.toString(), player.name,
+                player.level, player.exp.toDouble(),
+                team?.prefix?.toString()?.replace('§', '&').orEmpty(),
+                team?.suffix?.toString()?.replace('§', '&').orEmpty())
             store.sessionEnd(player.uniqueId.toString())
         }
     }
