@@ -681,10 +681,10 @@ object AgentManager {
                 )
                 val verdict = AiApprover.review(
                     config,
-                    userTask = session.task.ifBlank { "（未记录）" },
-                    contextSummary = contextSummary,
-                    pendingAction = "执行服务器命令：$command",
-                    searchEnabled = config.searchProvider.isNotBlank() && config.searchProvider != "none"
+                    session.task.ifBlank { "（未记录）" },
+                    contextSummary,
+                    "执行服务器命令：$command",
+                    config.searchProvider.isNotBlank() && config.searchProvider != "none"
                 )
                 if (verdict.approved) {
                     val output = executeCommand(plugin, command)
