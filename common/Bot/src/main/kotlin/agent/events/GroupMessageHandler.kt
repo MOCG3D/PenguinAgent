@@ -217,7 +217,7 @@ class GroupMessageHandler(
                     if (command.handleMessage(
                             plugin,
                             event,
-                            allowCustomFallback = false
+                            false
                         ) != BaseCommand.DispatchResult.NOT_HANDLED
                     ) {
                         return BaseCommand.DispatchResult.HANDLED
