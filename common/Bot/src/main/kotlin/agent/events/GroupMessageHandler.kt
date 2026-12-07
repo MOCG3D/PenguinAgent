@@ -58,7 +58,7 @@ class GroupMessageHandler(
             if (index >= 0) {
                 val old = snapshot[index]
                 if (old.source == null) {
-                    mutableList[index] = old.copy(source = source)
+                    mutableList[index] = RegisteredCommand(old.command, old.describe, old.onlyAdmin, source)
                 }
             }
         }

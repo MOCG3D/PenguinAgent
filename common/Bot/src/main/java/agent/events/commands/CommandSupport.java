@@ -103,7 +103,7 @@ public abstract class CommandSupport extends BaseCommand {
             ? command
             : "huhobot run " + groupId(event) + " " + userId(event) + " " + command;
 
-        if (CommandBlacklistGuard.INSTANCE.isBlocked(plugin, outgoingCommand)) {
+        if (CommandBlacklistGuard.isBlocked(plugin, outgoingCommand)) {
             sendMessage(event, "此命令已被管理员禁止执行");
             return;
         }

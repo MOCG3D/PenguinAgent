@@ -421,7 +421,7 @@ public final class AgentTools {
         if (message.trim().isEmpty() && command.trim().isEmpty()) return "message 与 command 至少提供一个";
         if (!command.trim().isEmpty()) {
             agent.HuHoBot plugin = BotShared.getPluginOrNull();
-            if (plugin != null && CommandBlacklistGuard.INSTANCE.isBlocked(plugin, command)) {
+            if (plugin != null && CommandBlacklistGuard.isBlocked(plugin, command)) {
                 return "此命令已被管理员禁止执行（黑名单）：" + command;
             }
         }

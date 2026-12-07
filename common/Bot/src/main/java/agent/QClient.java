@@ -129,7 +129,7 @@ public final class QClient {
         for (RegisteredCommand it : command.registeredCommands()) {
             addonCommands.add(new RegisteredCommand(it.getCommand(), it.getDescribe(), it.getOnlyAdmin(), addon.getName()));
         }
-        AddonManager.INSTANCE.register(addon, addonCommands);
+        AddonManager.register(addon, addonCommands);
     }
 
     /** QQ HTTP panel synchronization must never execute in the server tick thread. */
@@ -220,7 +220,7 @@ public final class QClient {
 
     private static List<RegisteredCommand> panelCustomCommands() {
         List<RegisteredCommand> out = new ArrayList<>();
-        for (agent.provider.CustomCommandDetail it : CustomCommandRegistry.INSTANCE.snapshot()) {
+        for (agent.provider.CustomCommandDetail it : CustomCommandRegistry.snapshot()) {
             if (!it.getPushMenu()) continue;
             out.add(new RegisteredCommand(it.getKey(), "自定义命令", it.getPermission() > 0, null));
         }

@@ -52,9 +52,9 @@ abstract class BaseCommand {
             require(command.isNotEmpty()) { "指令方法 ${method.name} 的 command 不能为空" }
             commandMap[command] = CommandHandler(
                 metadata = RegisteredCommand(
-                    command = command,
-                    describe = annotation.describe.trim(),
-                    onlyAdmin = annotation.onlyAdmin
+                    command,
+                    annotation.describe.trim(),
+                    annotation.onlyAdmin
                 ),
                 method = method
             )

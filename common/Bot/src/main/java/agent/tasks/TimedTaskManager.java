@@ -236,7 +236,7 @@ public final class TimedTaskManager {
         if (plugin == null) return;
         try {
             if (!task.command.trim().isEmpty()) {
-                if (CommandBlacklistGuard.INSTANCE.isBlocked(plugin, task.command)) {
+                if (CommandBlacklistGuard.isBlocked(plugin, task.command)) {
                     plugin.log_warning("定时任务「" + task.name + "」命令被黑名单拦截: " + task.command);
                 } else {
                     plugin.log_info("定时任务「" + task.name + "」执行命令: " + task.command);

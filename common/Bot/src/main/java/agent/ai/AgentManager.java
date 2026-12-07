@@ -388,7 +388,7 @@ public final class AgentManager {
                             session.messages.add(toolMessage(toolCallId, "命令为空，无法执行。"));
                             continue;
                         }
-                        if (CommandBlacklistGuard.INSTANCE.isBlocked(plugin, command)) {
+                        if (CommandBlacklistGuard.isBlocked(plugin, command)) {
                             session.messages.add(toolMessage(toolCallId, "此命令已被管理员禁止执行（黑名单）：" + command));
                             sendToGroup(plugin, session, AgentMessageFormatter.error("命令 " + command + " 在黑名单中，无法执行"));
                             continue;

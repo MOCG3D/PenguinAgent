@@ -732,7 +732,7 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
         permission: Int = 0,
         pushMenu: Boolean = true
     ): Boolean {
-        if (addonName !in AddonManager) {
+        if (!AddonManager.contains(addonName)) {
             log_error("registerBotCommand 失败：扩展 '$addonName' 未注册，请先调用 registerAddon")
             return false
         }
@@ -743,10 +743,10 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
         AddonManager.addCommand(
             addonName,
             RegisteredCommand(
-                command = key,
-                describe = command,
-                onlyAdmin = permission > 0,
-                source = addonName
+                key,
+                command,
+                permission > 0,
+                addonName
             )
         )
         submitAsync { QClient.syncGroupPanels() }
@@ -780,7 +780,7 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
 
     /** 卸载扩展登记。QQ 命令要另外调用 [unregisterBotCommand]。 */
     fun unregisterAddon(name: String) {
-        if (name.isBlank() || name !in AddonManager) return
+        if (name.isBlank() || !AddonManager.contains(name)) return
         AddonManager.unregister(name)
     }
 

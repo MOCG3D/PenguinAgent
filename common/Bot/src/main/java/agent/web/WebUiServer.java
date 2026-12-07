@@ -475,10 +475,10 @@ public final class WebUiServer {
         if (!authorize(exchange)) return;
         Map<String, String> query = parseQuery(exchange);
         String search = query.get("search");
-        List<AddonCenterClient.AddonEntry> addons = AddonCenterClient.INSTANCE.listAddons(search);
+        List<AddonCenterClient.AddonEntry> addons = AddonCenterClient.listAddons(search);
         List<String> loaded = new ArrayList<>(BotShared.getPlugin().getServerPluginList());
-        List<String> installedFiles = new ArrayList<>(InstalledAddonStore.INSTANCE.files());
-        List<InstalledAddonStore.Record> records = new ArrayList<>(InstalledAddonStore.INSTANCE.all());
+        List<String> installedFiles = new ArrayList<>(InstalledAddonStore.files());
+        List<InstalledAddonStore.Record> records = new ArrayList<>(InstalledAddonStore.all());
         for (InstalledAddonStore.Record record : records) {
             if (!record.getFile().trim().isEmpty() && !installedFiles.contains(record.getFile())) installedFiles.add(record.getFile());
             if (!record.getName().trim().isEmpty() && !loaded.contains(record.getName())) loaded.add(record.getName());
@@ -564,8 +564,8 @@ public final class WebUiServer {
             return;
         }
         HuHoBot plugin = BotShared.getPlugin();
-        AddonCenterClient.AddonEntry detail = AddonCenterClient.INSTANCE.detail(id);
-        AddonCenterClient.DownloadedAddon downloaded = AddonCenterClient.INSTANCE.download(id);
+        AddonCenterClient.AddonEntry detail = AddonCenterClient.detail(id);
+        AddonCenterClient.DownloadedAddon downloaded = AddonCenterClient.download(id);
         if (downloaded == null) {
             respond(exchange, 502, "{\"error\":\"下载失败，请稍后重试\"}");
             return;
@@ -575,7 +575,7 @@ public final class WebUiServer {
             respond(exchange, 500, "{\"error\":\"写入插件目录失败\"}");
             return;
         }
-        InstalledAddonStore.INSTANCE.record(id,
+        InstalledAddonStore.record(id,
             detail != null && detail.getName() != null ? detail.getName() : "",
             detail != null && detail.getVersion() != null ? detail.getVersion() : "",
             target);
@@ -601,14 +601,14 @@ public final class WebUiServer {
             respond(exchange, 400, "{\"error\":\"缺少文件名\"}");
             return;
         }
-        InstalledAddonStore.Record record = InstalledAddonStore.INSTANCE.removeByFile(file);
+        InstalledAddonStore.Record record = InstalledAddonStore.removeByFile(file);
         if (record == null) {
             respond(exchange, 404, "{\"error\":\"未找到该插件的安装记录\"}");
             return;
         }
         boolean deleted = BotShared.getPlugin().removeAddon(record.getFile());
         if (!deleted) {
-            InstalledAddonStore.INSTANCE.record(record.getId(), record.getName(), record.getVersion(), record.getFile());
+            InstalledAddonStore.record(record.getId(), record.getName(), record.getVersion(), record.getFile());
             respond(exchange, 500, "{\"error\":\"删除文件失败\"}");
             return;
         }
