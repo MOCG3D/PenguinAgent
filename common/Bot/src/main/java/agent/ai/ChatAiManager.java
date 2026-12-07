@@ -72,7 +72,7 @@ public final class ChatAiManager {
                     if (function == null) continue;
                     String name = function.getString("name");
                     if (name == null) continue;
-                    JSONObject args = AgentTools.INSTANCE.parseArguments(function.getString("arguments"));
+                    JSONObject args = AgentTools.parseArguments(function.getString("arguments"));
                     String output = executeChatTool(plugin, config, name, args, groupOpenId);
                     messages.add(toolMsg(call.getString("id") != null ? call.getString("id") : "call_" + i, output));
                 }
