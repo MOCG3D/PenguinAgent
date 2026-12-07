@@ -307,13 +307,13 @@ object ChatAiManager {
             }
             TtsManager.TOOL_SPEAK_TTS -> {
                 val result = TtsManager.speak(
-                    sessionKey = groupOpenId,
-                    mode = args.getString("mode").orEmpty(),
-                    text = args.getString("text").orEmpty(),
-                    voice = args.getString("voice"),
-                    description = args.getString("description"),
-                    voiceFile = args.getString("voice_file"),
-                    style = args.getString("style")
+                    groupOpenId,
+                    args.getString("mode").orEmpty(),
+                    args.getString("text").orEmpty(),
+                    args.getString("voice"),
+                    args.getString("description"),
+                    args.getString("voice_file"),
+                    args.getString("style")
                 )
                 if (!result.ok) result.message
                 else if (QClient.sendGroupVoice(groupOpenId, result.url)) "语音已发送到 QQ 群"

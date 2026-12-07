@@ -454,13 +454,13 @@ object AgentManager {
 
                     TtsManager.TOOL_SPEAK_TTS -> {
                         val result = TtsManager.speak(
-                            sessionKey = session.groupOpenId,
-                            mode = query.getString("mode").orEmpty(),
-                            text = query.getString("text").orEmpty(),
-                            voice = query.getString("voice"),
-                            description = query.getString("description"),
-                            voiceFile = query.getString("voice_file"),
-                            style = query.getString("style")
+                            session.groupOpenId,
+                            query.getString("mode").orEmpty(),
+                            query.getString("text").orEmpty(),
+                            query.getString("voice"),
+                            query.getString("description"),
+                            query.getString("voice_file"),
+                            query.getString("style")
                         )
                         val text = if (!result.ok) result.message
                         else if (QClient.sendGroupVoice(session.groupOpenId, result.url)) "语音已发送到 QQ 群"
