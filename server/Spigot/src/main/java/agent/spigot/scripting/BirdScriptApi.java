@@ -314,7 +314,7 @@ public class BirdScriptApi {
         int id=nextTask.incrementAndGet();Runnable body=wrap(task);
         java.util.concurrent.atomic.AtomicReference<Cancelable> bound=new java.util.concurrent.atomic.AtomicReference<>();
         java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean();
-        Cancelable slot=()->{cancelled.set(true);Cancelable handle=bound.get();if(handle!=null)handle.cancel();};
+        Cancelable slot=new Cancelable(){@Override public void cancel(){cancelled.set(true);Cancelable handle=bound.get();if(handle!=null)handle.cancel();}};
         tasks.put(id,slot);
         Runnable safe=()->{try{if(!closed&&!cancelled.get())body.run();}finally{if(period<=0)tasks.remove(id,slot);}};
         try{
