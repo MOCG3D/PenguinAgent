@@ -284,7 +284,7 @@ public final class QClient {
             });
             syncGroupPanels();
             // 加载本地昵称缓存
-            NicknameManager.INSTANCE.load();
+            NicknameManager.load();
             GroupDirectory.load();
             for (String openId : GroupDirectory.knownOpenIds()) {
                 if (plugin.getGroupOpenIdList().contains(openId) && GroupDirectory.isStale(openId)) {
@@ -309,8 +309,8 @@ public final class QClient {
 
         String messageWithoutPrefix = message.startsWith(format.getStartWith())
             ? message.substring(format.getStartWith().length()) : message;
-        agent.events.commands.SensitiveAuditResult moderation = plugin.audit(messageWithoutPrefix);
-        if (moderation.getBlocked()) {
+        agent.events.commands.SensitiveFilter.SensitiveAuditResult moderation = plugin.audit(messageWithoutPrefix);
+        if (moderation.isBlocked()) {
             plugin.log_warning("已拦截玩家 " + playerName + " 的游戏→QQ违规消息（命中="
                 + moderation.getMatchedWords().size() + " 条" + (moderation.getAiBlocked() ? "，AI复核" : "") + "）");
             plugin.sendPlayerWarning(playerName, "你的消息包含违规内容，未转发到 QQ 群。");
@@ -352,15 +352,15 @@ public final class QClient {
         Map.Entry<String, BindingInfo> entry = CommandRepositories.INSTANCE.getBindings().findByPlayerName(playerName);
         if (entry == null) return null;
         String qqName = entry.getValue().getQqUsername().isEmpty()
-            ? (NicknameManager.INSTANCE.getNickname(entry.getKey()) != null
-                ? NicknameManager.INSTANCE.getNickname(entry.getKey())
+            ? (NicknameManager.getNickname(entry.getKey()) != null
+                ? NicknameManager.getNickname(entry.getKey())
                 : firstNicknameFor(entry.getKey()))
             : entry.getValue().getQqUsername();
         return new BindingLookupResult(entry.getValue(), qqName);
     }
 
     private static String firstNicknameFor(String openId) {
-        for (Pair<String, String> p : NicknameManager.INSTANCE.all()) {
+        for (Pair<String, String> p : NicknameManager.all()) {
             if (p.getSecond().equals(openId)) return p.getFirst();
         }
         return "QQ用户";
@@ -379,7 +379,7 @@ public final class QClient {
     /** 将消息中的 @昵称 转换为 QQ 的 <@openid> 格式。 */
     private static String resolveAtMentions(String text) {
         String result = text;
-        List<Pair<String, String>> allMembers = NicknameManager.INSTANCE.all();
+        List<Pair<String, String>> allMembers = NicknameManager.all();
         if (!allMembers.isEmpty()) {
             List<Pair<String, String>> sorted = new ArrayList<>(allMembers);
             sorted.sort((a, b) -> Integer.compare(b.getFirst().length(), a.getFirst().length()));
@@ -401,7 +401,7 @@ public final class QClient {
         java.util.regex.Matcher m = Pattern.compile("@([0-9A-Fa-f]{20,})(?=\\s|$)").matcher(result);
         StringBuffer out = new StringBuffer();
         while (m.find()) {
-            String nick = NicknameManager.INSTANCE.getNickname(m.group(1));
+            String nick = NicknameManager.getNickname(m.group(1));
             m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(nick != null ? "@" + nick : ""));
         }
         m.appendTail(out);
@@ -825,8 +825,8 @@ public final class QClient {
         agent.HuHoBot plugin = BotShared.getPlugin();
         agent.provider.ChatFormat format = plugin.getChatFormat();
         if (!format.getPostChat()) return;
-        agent.events.commands.SensitiveAuditResult moderation = plugin.audit(message);
-        if (moderation.getBlocked()) {
+        agent.events.commands.SensitiveFilter.SensitiveAuditResult moderation = plugin.audit(message);
+        if (moderation.isBlocked()) {
             plugin.log_warning("已拦截玩家 " + playerName + " 的 /at 违规消息（命中="
                 + moderation.getMatchedWords().size() + " 条）");
             plugin.sendPlayerWarning(playerName, "你的消息包含违规内容，未发送到 QQ 群。");

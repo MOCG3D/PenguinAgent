@@ -68,7 +68,7 @@ public final class AgentSession {
     public String displayName(String openId) {
         String name = memberNames.get(openId);
         if (name != null) return name;
-        String nick = NicknameManager.INSTANCE.getNickname(openId);
+        String nick = NicknameManager.getNickname(openId);
         return nick != null ? nick : openId;
     }
 

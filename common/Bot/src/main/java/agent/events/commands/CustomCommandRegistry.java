@@ -99,11 +99,11 @@ public final class CustomCommandRegistry {
         // {name} = 绑定的 MC 玩家名，未绑定则返回 QQ 用户名
         agent.datapack.BindingInfo binding = CommandRepositories.INSTANCE.getBindings().getBinding(userId);
         String mcName = binding != null && binding.getPlayerName() != null
-            ? binding.getPlayerName() : NicknameManager.INSTANCE.getNickname(userId);
+            ? binding.getPlayerName() : NicknameManager.getNickname(userId);
         if (mcName == null) mcName = userId;
         command = command.replace("{name}", mcName);
         // {nickname} = 使用者的 QQ 用户名
-        String qqNickname = NicknameManager.INSTANCE.getNickname(userId);
+        String qqNickname = NicknameManager.getNickname(userId);
         if (qqNickname == null) qqNickname = userId;
         command = command.replace("{nickname}", qqNickname);
         String[] arguments = params.split("\\s+");

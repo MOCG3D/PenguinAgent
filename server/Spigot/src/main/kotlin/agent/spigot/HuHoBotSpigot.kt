@@ -2,7 +2,7 @@ package agent.spigot
 
 import agent.render.ArmorEquipmentSet
 import agent.render.PlayerInfoCardRenderer
-import agent.spigot.inventory.fromItems
+import agent.spigot.inventory.armorEquipmentSetFromItems
 
 import agent.spigot.onlinelist.SkinDiskCache
 
@@ -1327,7 +1327,7 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
                     val skin = agent.spigot.inventory.SkinFetcher.fetchSkin(playerName = playerName) ?: return@runCatching null
                     val renderer = agent.render.PlayerModelRenderer(220, 372)
                     if (onlinePlayer != null) {
-                        val equipment = ArmorEquipmentSet.fromItems(onlinePlayer.equipment?.armorContents?.toList() ?: emptyList())
+                        val equipment = armorEquipmentSetFromItems(onlinePlayer.equipment?.armorContents?.toList() ?: emptyList())
                         val assets = agent.render.EquipmentAssetResolver()
                         runCatching { renderer.render(skin, equipment, assets) }.getOrNull() ?: runCatching { renderer.render(skin) }.getOrNull()
                     } else runCatching { renderer.render(skin) }.getOrNull()

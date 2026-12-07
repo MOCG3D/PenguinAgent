@@ -35,12 +35,12 @@ object ArmorVisualResolver {
             meta.javaClass.getMethod("getEnchantmentGlintOverride").invoke(meta) as? Boolean
         }.getOrNull()
         return ArmorVisualDescriptor(
-            slot = slot,
-            equipmentModelKey = "minecraft:$model",
-            trimPatternKey = trim?.first,
-            trimMaterialKey = trim?.second,
-            leatherColor = (meta as? LeatherArmorMeta)?.color?.asRGB(),
-            glint = glintOverride ?: item.enchantments.isNotEmpty()
+            slot,
+            "minecraft:$model",
+            trim?.first,
+            trim?.second,
+            (meta as? LeatherArmorMeta)?.color?.asRGB(),
+            glintOverride ?: item.enchantments.isNotEmpty()
         )
     }
 
@@ -61,11 +61,11 @@ object ArmorVisualResolver {
 }
 
 
-fun ArmorEquipmentSet.Companion.fromItems(items: List<ItemStack?>): ArmorEquipmentSet {
+fun armorEquipmentSetFromItems(items: List<ItemStack?>): ArmorEquipmentSet {
     val equipment = EnumMap<ArmorSlot, ArmorVisualDescriptor>(ArmorSlot::class.java)
     val slots = arrayOf(ArmorSlot.HEAD, ArmorSlot.CHEST, ArmorSlot.LEGS, ArmorSlot.FEET)
     slots.forEachIndexed { index, slot ->
         ArmorVisualResolver.resolve(items.getOrNull(index), slot)?.let { equipment[slot] = it }
     }
-    return fromDescriptors(equipment)
+    return ArmorEquipmentSet.fromDescriptors(equipment)
 }

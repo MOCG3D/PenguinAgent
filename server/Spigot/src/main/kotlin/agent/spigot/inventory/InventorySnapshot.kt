@@ -17,7 +17,7 @@ data class InventorySnapshot(
     val enderChest: List<ItemStack?>,
     val skinProfile: ServerSkinProfile? = null
 ) {
-    val armorVisuals: ArmorEquipmentSet = ArmorEquipmentSet.fromItems(armor)
+    val armorVisuals: ArmorEquipmentSet = armorEquipmentSetFromItems(armor)
 
     companion object {
         fun capture(player: Player): InventorySnapshot {

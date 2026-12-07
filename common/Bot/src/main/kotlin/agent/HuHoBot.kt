@@ -5,7 +5,7 @@ import agent.ai.AgentContextConfig
 import agent.ai.AgentThinkVisibility
 import agent.addon.InstalledAddonStore
 import agent.events.commands.CustomCommandRegistry
-import agent.events.commands.SensitiveAuditResult
+import agent.events.commands.SensitiveFilter.SensitiveAuditResult
 import agent.events.commands.SensitiveFilter
 import agent.provider.*
 import agent.state.CommandRepositories
@@ -365,13 +365,13 @@ interface HuHoBot : LoggerProvider, ConfigProvider, CommandProvider, SchedulerPr
 
     /** 统一执行正则过滤、本地敏感词首检和可选 AI 二审。 */
     fun audit(text: String): SensitiveAuditResult = SensitiveFilter.inspect(
-        value = filterText(text),
-        allowNone = isModerationAllowNone(),
-        baseUrl = getAuditBaseUrl(),
-        apiKey = getAuditApiKey(),
-        model = getAuditModel(),
-        words = getSensitiveWords(),
-        aiReview = isModerationAiReviewEnabled()
+        filterText(text),
+        getSensitiveWords(),
+        isModerationAllowNone(),
+        getAuditBaseUrl(),
+        getAuditApiKey(),
+        getAuditModel(),
+        isModerationAiReviewEnabled()
     )
 
     fun auditText(text: String): String = audit(text).sanitized

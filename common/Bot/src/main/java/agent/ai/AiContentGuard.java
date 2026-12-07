@@ -37,7 +37,7 @@ public final class AiContentGuard {
     public static String maskInbound(HuHoBot plugin, String text) {
         if (text.trim().isEmpty()) return text;
         try {
-            return agent.events.commands.SensitiveFilter.INSTANCE.maskForAi(text, words(plugin), allowNone(plugin)).getFirst();
+            return agent.events.commands.SensitiveFilter.maskForAi(text, words(plugin), allowNone(plugin)).getFirst();
         } catch (Throwable t) {
             return text;
         }
@@ -66,7 +66,7 @@ public final class AiContentGuard {
     public static FilterResult filterOutbound(HuHoBot plugin, String text) {
         if (text.trim().isEmpty()) return new FilterResult(text, new ArrayList<>());
         try {
-            List<String> hits = agent.events.commands.SensitiveFilter.INSTANCE.findMatches(text, words(plugin), allowNone(plugin));
+            List<String> hits = agent.events.commands.SensitiveFilter.findMatches(text, words(plugin), allowNone(plugin));
             if (hits.isEmpty()) return new FilterResult(text, new ArrayList<>());
             return new FilterResult(maskOutsideCodeBlocks(text, hits), hits);
         } catch (Throwable t) {
@@ -80,7 +80,7 @@ public final class AiContentGuard {
         StringBuilder out = new StringBuilder();
         for (String part : parts) {
             if (part.startsWith("```")) out.append(part);
-            else out.append(agent.events.commands.SensitiveFilter.INSTANCE.maskWrapped(part, hits));
+            else out.append(agent.events.commands.SensitiveFilter.maskWrapped(part, hits));
         }
         return out.toString();
     }
