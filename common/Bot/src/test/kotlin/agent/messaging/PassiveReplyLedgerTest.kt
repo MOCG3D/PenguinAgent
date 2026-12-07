@@ -7,7 +7,7 @@ import kotlin.test.*
 class PassiveReplyLedgerTest {
     @Test fun groupWindowLastsOneHourFromArrivalNotFromLastReply() {
         var now = 0L
-        val replies = PassiveReplyLedger(clock = { now })
+        val replies = PassiveReplyLedger({ now })
         replies.note("g", "m")
         now = 59 * 60000L
         assertEquals("m" to 1, replies.take("g", 5))
@@ -16,7 +16,7 @@ class PassiveReplyLedgerTest {
     }
     @Test fun duplicateDeliveryCannotResetQuotaOrRenewTheWindow() {
         var now = 0L
-        val replies = PassiveReplyLedger(clock = { now })
+        val replies = PassiveReplyLedger({ now })
         replies.note("g", "m")
         repeat(5) { assertEquals("m" to it + 1, replies.take("g", 5)) }
         now += 1000
