@@ -90,7 +90,7 @@ object SkinFetcher {
             // Content-derived keys also invalidate cached heads/models when a provider updates the same URL.
             val bytes = ByteArrayOutputStream().also { ImageIO.write(skin.image, "png", it) }.toByteArray()
             val contentKey = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
-            val result = skin.copy(cacheKey = contentKey)
+            val result = agent.render.PlayerSkin(skin.image, contentKey, skin.source, skin.slim)
             synchronized(skinCache) {
                 skinCache[key] = Cached(result, now)
                 while (skinCache.size > cacheCapacity) skinCache.remove(skinCache.keys.first())

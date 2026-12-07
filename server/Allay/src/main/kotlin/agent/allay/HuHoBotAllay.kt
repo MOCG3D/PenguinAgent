@@ -131,6 +131,6 @@ private class AllayExecution(private val plugin: HuHoBotAllay) : HExecution {
     }
 }
 
-private class NoopCancelable : Cancelable {
+private class NoopCancelable : Cancelable() {
     override fun cancel() = Unit
 }

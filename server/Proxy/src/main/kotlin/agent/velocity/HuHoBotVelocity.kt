@@ -140,6 +140,6 @@ class HuHoBotVelocity @Inject constructor(
     override fun log_error(msg: String) = logger.error(msg)
 }
 
-private class VelocityCancelable(private val task: com.velocitypowered.api.scheduler.ScheduledTask) : Cancelable {
+private class VelocityCancelable(private val task: com.velocitypowered.api.scheduler.ScheduledTask) : Cancelable() {
     override fun cancel() = task.cancel()
 }

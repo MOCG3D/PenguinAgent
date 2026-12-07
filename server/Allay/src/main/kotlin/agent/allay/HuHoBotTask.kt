@@ -10,6 +10,6 @@ class HuHoBotTask(private val task: Runnable) : Task {
     }
 }
 
-class NoopAllayCancelable : Cancelable {
+class NoopAllayCancelable : Cancelable() {
     override fun cancel() = Unit
 }

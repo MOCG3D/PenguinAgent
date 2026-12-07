@@ -5,7 +5,7 @@ import org.bukkit.scheduler.BukkitTask
 
 class HuHoBotTask(
     private val task: BukkitTask
-) : Cancelable {
+) : Cancelable() {
     override fun cancel() {
         task.cancel()
     }

@@ -8,6 +8,7 @@ import agent.events.commands.CustomCommandRegistry
 import agent.events.commands.SensitiveFilter.SensitiveAuditResult
 import agent.events.commands.SensitiveFilter
 import agent.provider.*
+import agent.tools.Cancelable
 import agent.state.CommandRepositories
 import agent.update.UpdateChecker
 import agent.web.QrAuthState
@@ -340,13 +341,13 @@ interface HuHoBot : LoggerProvider, ConfigProvider, CommandProvider, SchedulerPr
             return
         }
 
-        submitAsync {
+        submitAsync(Runnable {
             try {
                 QClient.launchClient(appId, secret, getQqBotLogFilePattern())
             } catch (error: Exception) {
                 log_error("QQ 机器人启动失败: ${error.message}")
             }
-        }
+        })
     }
 
     /**

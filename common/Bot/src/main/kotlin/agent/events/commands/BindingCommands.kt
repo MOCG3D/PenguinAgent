@@ -8,6 +8,7 @@ import agent.state.BindResult
 import agent.state.CommandRepositories
 import agent.state.LockResult
 import agent.state.PendingBindingStore
+import agent.tools.Cancelable
 import agent.update.UpdateChecker
 import io.github.kloping.qqbot.api.v2.GroupMessageEvent
 
@@ -422,10 +423,10 @@ class BindingCommands : CommandSupport() {
             reply(plugin, event, versionText(current, latestLine(cached)))
             return
         }
-        plugin.submitAsync {
+        plugin.submitAsync(Runnable {
             val state = UpdateChecker.check(plugin, true)
             reply(plugin, event, versionText(current, latestLine(state)))
-        }
+        })
     }
 
     private fun latestLine(state: UpdateChecker.UpdateState): String = when {

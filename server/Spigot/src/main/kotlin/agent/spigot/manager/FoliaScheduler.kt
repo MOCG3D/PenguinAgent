@@ -18,7 +18,7 @@ object FoliaScheduler {
     }
     @Volatile private var detected: ServerMode? = null
     @Volatile private var configured: ServerMode? = null
-    private val noop = object : Cancelable { override fun cancel() {} }
+    private val noop = object : Cancelable() { override fun cancel() {} }
 
     /** auto keeps the runtime answer; explicit values let a hybrid owner choose scheduling. */
     fun configure(mode: ServerMode?) { configured = mode }
@@ -62,7 +62,7 @@ object FoliaScheduler {
         return try { method.invoke(target, *args) } catch (wrapped: InvocationTargetException) { throw wrapped.targetException }
     }
     private fun scheduler(name: String): Any = Bukkit.getServer().javaClass.getMethod(name).invoke(Bukkit.getServer())
-    private fun wrap(handle: Any?): Cancelable = if (handle == null) noop else object : Cancelable {
+    private fun wrap(handle: Any?): Cancelable = if (handle == null) noop else object : Cancelable() {
         override fun cancel() { invoke(handle, "ScheduledTask", "cancel") }
     }
     private fun consumer(plugin: Plugin, task: Runnable, tick: Boolean): Consumer<Any?> = Consumer {

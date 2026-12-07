@@ -119,6 +119,6 @@ class HuHoBotBungee : Plugin(), HuHoBotProxy {
     override fun log_error(msg: String) = logger.severe(msg)
 }
 
-private class BungeeCancelable(private val task: net.md_5.bungee.api.scheduler.ScheduledTask) : Cancelable {
+private class BungeeCancelable(private val task: net.md_5.bungee.api.scheduler.ScheduledTask) : Cancelable() {
     override fun cancel() = task.cancel()
 }
