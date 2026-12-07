@@ -39,8 +39,8 @@ public final class ChatAiCommands extends CommandSupport {
     }
 
     public static String statusText(boolean enabled, String language, int count) {
-        String state = enabled ? "已启用" : "未启用";
-        return "聊天 AI 状态：" + state + "（语言：" + language + "，上下文条数：" + count + "）";
+        String state = enabled ? "已开启" : "未开启";
+        return "聊天 AI：" + state + "\n语言：" + language + "\n本群记录条数：" + count;
     }
 
     private int countOf(GroupMessageEvent event) {
