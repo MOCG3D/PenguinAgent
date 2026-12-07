@@ -12,14 +12,14 @@ public final class AgentCommands extends CommandSupport {
 
     @Commands(command = "agent", describe = "AI Agent 管理任务", onlyAdmin = true)
     public void agent(HuHoBot plugin, GroupMessageEvent event, String params) {
-        AgentManager.INSTANCE.startAgent(plugin, event, params.trim());
+        AgentManager.startAgent(plugin, event, params.trim());
     }
 
     @Commands(command = "newsession", describe = "清除 AI 会话上下文", onlyAdmin = true)
     public void newsession(HuHoBot plugin, GroupMessageEvent event, String params) {
         String groupOpenId = getGroupOpenId(event);
         String userId = getUserId(event);
-        AgentManager.INSTANCE.clearSession(plugin, groupOpenId, userId);
+        AgentManager.clearSession(plugin, groupOpenId, userId);
         sendMessage(event, "✅ 会话上下文已清除，下次 /agent 将开始全新对话。");
     }
 
@@ -27,7 +27,7 @@ public final class AgentCommands extends CommandSupport {
     public void stopAgent(HuHoBot plugin, GroupMessageEvent event, String params) {
         String groupOpenId = getGroupOpenId(event);
         String userId = getUserId(event);
-        AgentManager.INSTANCE.stopAgent(plugin, groupOpenId, userId);
+        AgentManager.stopAgent(plugin, groupOpenId, userId);
         sendMessage(event, "⏹️ 已紧急停止所有 AI 任务");
     }
 
@@ -40,7 +40,7 @@ public final class AgentCommands extends CommandSupport {
             reply(plugin, event, "AI Agent 未启用或未配置，无法压缩上下文");
             return;
         }
-        AgentSession session = AgentManager.INSTANCE.findSession(groupId(event), userId(event));
+        AgentSession session = AgentManager.findSession(groupId(event), userId(event));
         if (session == null) {
             reply(plugin, event, "你当前没有会话上下文，先用 /agent 发个任务再来压缩");
             return;
@@ -108,7 +108,7 @@ public final class AgentCommands extends CommandSupport {
 
     @Commands(command = "删除信息", describe = "删除 AI 上下文中最早的消息", onlyAdmin = true)
     public void deleteMessages(HuHoBot plugin, GroupMessageEvent event, String params) {
-        AgentSession session = AgentManager.INSTANCE.findSession(groupId(event), userId(event));
+        AgentSession session = AgentManager.findSession(groupId(event), userId(event));
         if (session == null) {
             reply(plugin, event, "你当前没有会话上下文");
             return;

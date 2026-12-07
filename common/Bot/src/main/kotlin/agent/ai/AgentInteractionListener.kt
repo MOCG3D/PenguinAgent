@@ -38,7 +38,7 @@ class AgentInteractionListener : ListenerHost() {
                 respondOnce
             ) != null
             if (!handled) {
-                AgentManager.onInteraction(BotShared.getPlugin(), event, respondOnce)
+                AgentManager.onInteraction(BotShared.getPlugin(), data.orEmpty(), interaction?.groupOpenid.orEmpty(), interaction?.groupMemberOpenid.orEmpty(), respondOnce)
             }
         } catch (error: Throwable) {
             try {
