@@ -50,8 +50,6 @@ import agent.spigot.inventory.OfflineInventorySnapshots
 import agent.spigot.onlinelist.OnlineListManager
 import agent.spigot.scripting.ScriptAddonLoader
 import agent.adapter.api.MsgPack
-import agent.adapter.api.toMsgPack
-import agent.adapter.api.withCommand
 import io.github.kloping.qqbot.api.v2.GroupMessageEvent
 import io.github.kloping.qqbot.entities.ex.Keyboard
 import com.alibaba.fastjson.JSONArray
@@ -570,7 +568,7 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
     }
 
     override fun onBotReceivedGroupMessage(event: GroupMessageEvent, messageSequence: Int): Boolean {
-        val msgPack = event.toMsgPack(messageSequence)
+        val msgPack = agent.adapter.api.MsgPackFactory.toMsgPack(event, messageSequence)
         val botEvent = OnBotRecvMsg(
             msgPack = msgPack,
             replyTextAction = { text ->
@@ -591,7 +589,7 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
     }
 
     override fun onBotCommand(event: GroupMessageEvent, messageSequence: Int): Boolean {
-        val msgPack = event.toMsgPack(messageSequence).withCommand(event.rawMessage.content.orEmpty())
+        val msgPack = agent.adapter.api.MsgPackFactory.withCommand(agent.adapter.api.MsgPackFactory.toMsgPack(event, messageSequence), event.rawMessage.content.orEmpty())
         val botEvent = OnBotCommand(
             msgPack = msgPack,
             replyTextAction = { text ->
