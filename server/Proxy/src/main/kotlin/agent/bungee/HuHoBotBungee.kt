@@ -15,7 +15,11 @@ import java.util.concurrent.TimeUnit
 
 class HuHoBotBungee : Plugin(), HuHoBotProxy {
     private lateinit var config: YamlConfig
-    override var redisManager: RedisManager? = null
+    private var _redisManager: RedisManager? = null
+
+    override fun getRedisManager(): RedisManager? = _redisManager
+
+    override fun setRedisManager(manager: RedisManager?) { _redisManager = manager }
 
     override fun onEnable() {
         StartupBanner.lines(getPluginVersion(), "BungeeCord", false).forEach(::log_info)
@@ -29,8 +33,8 @@ class HuHoBotBungee : Plugin(), HuHoBotProxy {
     }
 
     override fun onDisable() {
-        redisManager?.disconnect()
-        redisManager = null
+        _redisManager?.disconnect()
+        _redisManager = null
         shutdownRuntime()
     }
 
@@ -59,8 +63,8 @@ class HuHoBotBungee : Plugin(), HuHoBotProxy {
     }
 
     override fun reconnectRedis(): Boolean {
-        redisManager?.disconnect()
-        redisManager = null
+        _redisManager?.disconnect()
+        _redisManager = null
         if (!redisEnabled()) return false
 
         val manager = RedisManager(this)

@@ -28,7 +28,11 @@ class HuHoBotVelocity @Inject constructor(
     private val pluginContainer: PluginContainer
 ) : HuHoBotProxy {
     private lateinit var config: YamlConfig
-    override var redisManager: RedisManager? = null
+    private var _redisManager: RedisManager? = null
+
+    override fun getRedisManager(): RedisManager? = _redisManager
+
+    override fun setRedisManager(manager: RedisManager?) { _redisManager = manager }
 
     @Subscribe
     fun onProxyInitialization(event: ProxyInitializeEvent) {
@@ -46,8 +50,8 @@ class HuHoBotVelocity @Inject constructor(
 
     @Subscribe
     fun onProxyShutdown(event: ProxyShutdownEvent) {
-        redisManager?.disconnect()
-        redisManager = null
+        _redisManager?.disconnect()
+        _redisManager = null
         shutdownRuntime()
     }
 
@@ -71,17 +75,17 @@ class HuHoBotVelocity @Inject constructor(
             return
         }
         val manager = RedisManager(this)
-        redisManager = manager
+        _redisManager = manager
         manager.connect(redisHost(), redisPort(), redisPassword())
     }
 
     override fun reconnectRedis(): Boolean {
-        redisManager?.disconnect()
-        redisManager = null
+        _redisManager?.disconnect()
+        _redisManager = null
         if (!redisEnabled()) return false
 
         val manager = RedisManager(this)
-        redisManager = manager
+        _redisManager = manager
         manager.connect(redisHost(), redisPort(), redisPassword())
         return manager.isConnected()
     }

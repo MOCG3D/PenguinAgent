@@ -72,11 +72,11 @@ class HuHoBotCommand(private val plugin: HuHoBotBungee) :
 
                 sender.sendText("正在 $serverName 执行命令: $command")
                 callback.executeWithCallback(
-                    serverName = serverName,
-                    command = command,
-                    onOutput = { output -> sender.sendAsync("[$serverName] ${stripColor(output)}") },
-                    onComplete = { sender.sendAsync("命令执行完成。") },
-                    onTimeout = { sender.sendAsync("命令执行超时或发送失败，目标服务器可能未响应。") }
+                    serverName,
+                    command,
+                    { output -> sender.sendAsync("[$serverName] ${stripColor(output)}") },
+                    { sender.sendAsync("命令执行完成。") },
+                    { sender.sendAsync("命令执行超时或发送失败，目标服务器可能未响应。") }
                 )
             }
 

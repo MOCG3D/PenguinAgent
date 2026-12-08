@@ -70,11 +70,11 @@ class HuHoBotCommand(private val plugin: HuHoBotVelocity) : SimpleCommand {
 
                 source.sendText("正在 $serverName 执行命令: $command")
                 callback.executeWithCallback(
-                    serverName = serverName,
-                    command = command,
-                    onOutput = { output -> source.sendAsync("[$serverName] ${stripColor(output)}") },
-                    onComplete = { source.sendAsync("命令执行完成。") },
-                    onTimeout = { source.sendAsync("命令执行超时或发送失败，目标服务器可能未响应。") }
+                    serverName,
+                    command,
+                    { output -> source.sendAsync("[$serverName] ${stripColor(output)}") },
+                    { source.sendAsync("命令执行完成。") },
+                    { source.sendAsync("命令执行超时或发送失败，目标服务器可能未响应。") }
                 )
             }
 

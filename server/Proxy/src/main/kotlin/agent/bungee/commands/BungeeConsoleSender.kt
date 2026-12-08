@@ -7,7 +7,7 @@ import net.md_5.bungee.api.ProxyServer
 import java.util.concurrent.CompletableFuture
 
 class BungeeConsoleSender(plugin: HuHoBotBungee) : ProxyConsoleSender(plugin) {
-    override val platformName: String = "bungeecord"
+    override fun platformName(): String = "bungeecord"
 
     override fun isLocalPlatform(serverName: String): Boolean =
         super.isLocalPlatform(serverName) || serverName.equals("bungee", ignoreCase = true)

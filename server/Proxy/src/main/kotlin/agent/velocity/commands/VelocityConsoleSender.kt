@@ -6,7 +6,7 @@ import agent.velocity.HuHoBotVelocity
 import java.util.concurrent.CompletableFuture
 
 class VelocityConsoleSender(private val velocityPlugin: HuHoBotVelocity) : ProxyConsoleSender(velocityPlugin) {
-    override val platformName: String = "velocity"
+    override fun platformName(): String = "velocity"
 
     override fun executeLocal(command: String): CompletableFuture<HExecution> {
         val future = CompletableFuture<HExecution>()
