@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="dark">
+    <title>HuHoBot · Agent 指挥台</title>
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        body { display: flex; flex-direction: column; height: 100vh; margin: 0; background: #070b14; color: #dbe4f3; font-family: system-ui, sans-serif; }
+        header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #1b2436; }
+        header h1 { font-size: 15px; margin: 0; flex: 1; }
+        header input { background: #101827; border: 1px solid #22304a; color: #dbe4f3; border-radius: 8px; padding: 6px 10px; width: 260px; font-size: 12px; }
+        #log { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+        .msg { max-width: 82%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; word-break: break-word; font-size: 13.5px; line-height: 1.55; }
+        .msg.user { align-self: flex-end; background: #1c3a6e; }
+        .msg.bot { align-self: flex-start; background: #131b2c; border: 1px solid #1f2b42; }
+        .msg.sys { align-self: center; background: transparent; color: #7f8ea8; font-size: 12px; }
+        footer { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid #1b2436; }
+        footer textarea { flex: 1; background: #101827; border: 1px solid #22304a; color: #dbe4f3; border-radius: 10px; padding: 10px 12px; resize: none; height: 64px; font-size: 13.5px; font-family: inherit; }
+        footer button { background: #2563eb; color: #fff; border: none; border-radius: 10px; padding: 0 18px; font-size: 13.5px; cursor: pointer; }
+        footer button:disabled { opacity: .45; cursor: default; }
+        footer button.stop { background: #7f1d1d; }
+        .status { font-size: 11.5px; color: #7f8ea8; padding: 0 16px 6px; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>🤖 Agent 指挥台</h1>
+    <input id="token" type="password" placeholder="WebUI Token" oninput="saveToken(this.value)">
+</header>
+<div id="log"></div>
+<div class="status" id="status">输入任务后发送；查询类任务可直接执行，命令执行类请到 QQ 群发起。</div>
+<footer>
+    <textarea id="task" placeholder="例如：查看最近的日志并总结所有异常…（Ctrl+Enter 发送）"></textarea>
+    <button id="sendBtn" onclick="sendTask()">发送</button>
+    <button id="stopBtn" class="stop" onclick="stopTask()" disabled>停止</button>
+</footer>
+<script src="/agent.js"></script>
+</body>
+</html>

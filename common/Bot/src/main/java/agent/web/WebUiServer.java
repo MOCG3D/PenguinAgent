@@ -115,6 +115,10 @@ public final class WebUiServer {
                 serveResource(exchange, "/webui/index.html", "text/html; charset=utf-8");
             } else if (path.equals("/app.js")) {
                 serveResource(exchange, "/webui/app.js", "application/javascript; charset=utf-8");
+            } else if (path.equals("/agent")) {
+                serveResource(exchange, "/webui/agent.html", "text/html; charset=utf-8");
+            } else if (path.equals("/agent.js")) {
+                serveResource(exchange, "/webui/agent.js", "application/javascript; charset=utf-8");
             } else if (path.equals("/style.css")) {
                 serveResource(exchange, "/webui/style.css", "text/css; charset=utf-8");
             } else if (path.equals("/manage") && method.equals("GET")) {
