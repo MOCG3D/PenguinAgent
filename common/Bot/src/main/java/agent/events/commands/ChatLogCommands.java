@@ -50,14 +50,14 @@ public class ChatLogCommands extends CommandSupport {
     }
 
     private void request(HuHoBot plugin, GroupMessageEvent event, String player, int page) {
-        if (!ChatLogBridge.INSTANCE.available()) {
+        if (!ChatLogBridge.available()) {
             reply(plugin, event, "当前服务端未启用聊天记录图片（platform=spigot 时可用）。");
             return;
         }
         final String filter = player;
         final HuHoBot pl = plugin;
         final GroupMessageEvent ev = event;
-        boolean handled = ChatLogBridge.INSTANCE.handle(groupId(event), filter, page, new ChatLogReply() {
+        boolean handled = ChatLogBridge.handle(groupId(event), filter, page, new ChatLogReply() {
             @Override
             public void image(byte[] png, String caption) { replyWithImgBytes(pl, ev, caption, png); }
 
