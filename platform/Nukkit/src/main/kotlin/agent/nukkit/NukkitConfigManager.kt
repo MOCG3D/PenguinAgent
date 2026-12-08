@@ -96,10 +96,10 @@ class NukkitConfigManager(private val plugin: HuHoBotNukkit) : AgentConfigReader
             val key = rawStr("custom-commands." + i + ".key", "")
             if (key.isEmpty()) continue
             out.add(CustomCommandDetail(
-                key = key,
-                command = rawStr("custom-commands." + i + ".command", ""),
-                permission = rawInt("custom-commands." + i + ".permission", 0),
-                pushMenu = rawBool("custom-commands." + i + ".push-menu", true),
+                key,
+                rawStr("custom-commands." + i + ".command", ""),
+                rawInt("custom-commands." + i + ".permission", 0),
+                rawBool("custom-commands." + i + ".push-menu", true),
             ))
         }
         return out

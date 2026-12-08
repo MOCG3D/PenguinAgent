@@ -92,17 +92,17 @@ class YamlConfig(
     fun redisChannel(): String = string("redis.channel", "HuHoBotChannel")
 
     fun chatFormat(): ChatFormat = ChatFormat(
-        fromGame = string("chat-format.from-game", "[游戏] {message}"),
-        fromGroup = string("chat-format.from-group", "[QQ] {name}: {message}"),
-        postChat = boolean("chat-format.post-chat", true),
-        startWith = string("chat-format.start-with")
+        string("chat-format.from-game", "[游戏] {message}"),
+        string("chat-format.from-group", "[QQ] {name}: {message}"),
+        boolean("chat-format.post-chat", true),
+        string("chat-format.start-with")
     )
 
     fun playerEventFormat(): PlayerEventFormat = PlayerEventFormat(
-        joinEnabled = boolean("player-events.join.enabled", true),
-        joinFormat = string("player-events.join.format", "[游戏] {name} 加入了服务器"),
-        quitEnabled = boolean("player-events.quit.enabled", true),
-        quitFormat = string("player-events.quit.format", "[游戏] {name} 离开了服务器")
+        boolean("player-events.join.enabled", true),
+        string("player-events.join.format", "[游戏] {name} 加入了服务器"),
+        boolean("player-events.quit.enabled", true),
+        string("player-events.quit.format", "[游戏] {name} 离开了服务器")
     )
 
     fun markdownFiles(): Map<String, String> {
@@ -117,17 +117,17 @@ class YamlConfig(
     }
 
     fun motd(): Motd = Motd(
-        serverIP = string("motd.server-ip", "127.0.0.1"),
-        serverPort = integer("motd.server-port", defaultPort),
-        api = string("motd.api"),
-        text = string("motd.text"),
-        postImg = boolean("motd.post-img", false),
-        useMarkdown = boolean("motd.use-markdown", false)
+        string("motd.server-ip", "127.0.0.1"),
+        integer("motd.server-port", defaultPort),
+        string("motd.api"),
+        string("motd.text"),
+        boolean("motd.post-img", false),
+        boolean("motd.use-markdown", false)
     )
 
     fun whiteList(): WhiteList = WhiteList(
-        addCommand = string("whitelist.add-command", "whitelist add {name}"),
-        delCommand = string("whitelist.del-command", "whitelist remove {name}")
+        string("whitelist.add-command", "whitelist add {name}"),
+        string("whitelist.del-command", "whitelist remove {name}")
     )
 
     fun filterRegexList(): List<String> = stringList("filter-regex")

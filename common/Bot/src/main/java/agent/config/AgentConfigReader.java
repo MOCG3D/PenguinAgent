@@ -551,7 +551,7 @@ public abstract class AgentConfigReader {
     public List<String> filterRegexList() { return rawStrList("filter-regex"); }
 
     public AdminMode adminMode() {
-        AdminMode mode = AdminMode.Companion.from(rawStr("admin.mode", "both"));
+        AdminMode mode = AdminMode.from(rawStr("admin.mode", "both"));
         return mode != null ? mode : AdminMode.BOTH;
     }
 

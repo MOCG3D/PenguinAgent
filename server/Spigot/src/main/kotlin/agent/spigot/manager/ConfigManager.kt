@@ -247,27 +247,27 @@ class ConfigManager(
     fun commandSender(): String = plugin.config.getString("command-sender", "Hybrid")!!
 
     fun chatFormat(): ChatFormat = ChatFormat(
-        fromGame = plugin.config.getString("chat-format.from-game", "[游戏] {name}: {message}")!!,
-        fromGroup = plugin.config.getString("chat-format.from-group", "[QQ] {name}: {message}")!!,
-        postChat = plugin.config.getBoolean("chat-format.post-chat", true),
-        startWith = plugin.config.getString("chat-format.start-with", "")!!,
-        stripColourCodes = plugin.config.getBoolean("chat-format.strip-colour-codes", true)
+        plugin.config.getString("chat-format.from-game", "[游戏] {name}: {message}")!!,
+        plugin.config.getString("chat-format.from-group", "[QQ] {name}: {message}")!!,
+        plugin.config.getBoolean("chat-format.post-chat", true),
+        plugin.config.getString("chat-format.start-with", "")!!,
+        plugin.config.getBoolean("chat-format.strip-colour-codes", true)
     )
 
     fun playerEventFormat(): PlayerEventFormat = PlayerEventFormat(
-        joinEnabled = plugin.config.getBoolean("player-events.join.enabled", true),
-        joinFormat = plugin.config.getString(
+        plugin.config.getBoolean("player-events.join.enabled", true),
+        plugin.config.getString(
             "player-events.join.format",
             "[游戏] {name} 加入了服务器"
         )!!,
-        quitEnabled = plugin.config.getBoolean("player-events.quit.enabled", true),
-        quitFormat = plugin.config.getString(
+        plugin.config.getBoolean("player-events.quit.enabled", true),
+        plugin.config.getString(
             "player-events.quit.format",
             "[游戏] {name} 离开了服务器"
         )!!,
-        alwaysForward = plugin.config.getBoolean("player-events.always-forward", false),
-        deathEnabled = plugin.config.getBoolean("player-events.death.enabled", true),
-        deathFormat = plugin.config.getString(
+        plugin.config.getBoolean("player-events.always-forward", false),
+        plugin.config.getBoolean("player-events.death.enabled", true),
+        plugin.config.getString(
             "player-events.death.format",
             "[游戏] {message}"
         )!!
@@ -451,24 +451,24 @@ class ConfigManager(
     }
 
     fun whiteList(): WhiteList = WhiteList(
-        addCommand = plugin.config.getString(
+        plugin.config.getString(
             "whitelist.add-command",
             "whitelist add {name}"
         )!!,
-        delCommand = plugin.config.getString(
+        plugin.config.getString(
             "whitelist.del-command",
             "whitelist remove {name}"
         )!!
     )
 
     fun motd(): Motd = Motd(
-        serverIP = plugin.config.getString("motd.server-ip", "127.0.0.1")!!,
-        serverPort = plugin.config.getInt("motd.server-port", plugin.server.port),
-        api = plugin.config.getString("motd.api")?.takeIf(String::isNotBlank)
+        plugin.config.getString("motd.server-ip", "127.0.0.1")!!,
+        plugin.config.getInt("motd.server-port", plugin.server.port),
+        plugin.config.getString("motd.api")?.takeIf(String::isNotBlank)
             ?: "https://motd.minebbs.com/api/status?ip={ip}&stype=auto",
-        text = plugin.config.getString("motd.text", "")!!,
-        postImg = plugin.config.getBoolean("motd.post-img", true),
-        useMarkdown = plugin.config.getBoolean("motd.use-markdown", true)
+        plugin.config.getString("motd.text", "")!!,
+        plugin.config.getBoolean("motd.post-img", true),
+        plugin.config.getBoolean("motd.use-markdown", true)
     )
 
     fun motdText(): String = plugin.config.getString("motd.text", "") ?: ""
