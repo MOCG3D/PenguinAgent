@@ -55,9 +55,19 @@ public final class AgentSession {
      */
     public volatile int lastPromptTokens = 0;
 
+    /** WebUI 网页指挥会话：输出写入 webOutput 而非 QQ 群；命令执行需审批时直接拒绝。 */
+    public final boolean webOnly;
+    /** 网页指挥会话的输出缓冲（供 WebUI 轮询读取）。 */
+    public final List<String> webOutput = new ArrayList<>();
+
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     public AgentSession(String sessionId, String groupOpenId, String requestUserId, String task) {
+        this(sessionId, groupOpenId, requestUserId, task, false);
+    }
+
+    public AgentSession(String sessionId, String groupOpenId, String requestUserId, String task, boolean webOnly) {
+        this.webOnly = webOnly;
         this.sessionId = sessionId;
         this.groupOpenId = groupOpenId;
         this.requestUserId = requestUserId;

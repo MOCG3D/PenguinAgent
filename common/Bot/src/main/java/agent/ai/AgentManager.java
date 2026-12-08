@@ -15,6 +15,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,6 +50,9 @@ public final class AgentManager {
     private static final int MAX_MESSAGE_CHARS = 3000;
 
     private static final Map<String, AgentSession> SESSIONS = new ConcurrentHashMap<>();
+
+    /** WebUI 网页指挥会话（独立于 QQ 群会话；输出写 session.webOutput）。 */
+    private static final Map<String, AgentSession> WEB_SESSIONS = new ConcurrentHashMap<>();
 
     private static volatile boolean PLATFORM_ROLE_API_DISABLED = false;
 
@@ -582,6 +586,7 @@ public final class AgentManager {
 
     /** 获取类工具结果默认只在群里展示，配置关闭后不再回显。 */
     private static void showFetchResult(HuHoBot plugin, AgentSession session, AgentTools.ToolResult result) {
+        if (session.webOnly) return;
         if (plugin.isAgentFetchResultHidden()) return;
         if (result.displayTitle.isEmpty()) return;
         sendToGroup(plugin, session, AgentMessageFormatter.fetchCard(result.displayTitle, result.displayContent));
@@ -589,6 +594,12 @@ public final class AgentManager {
 
     /** 发送执行审批卡片并挂起会话。 */
     private static void requestApproval(HuHoBot plugin, AgentSession session, String toolCallId, String command) {
+        if (session.webOnly) {
+            // 安全边界：网页会话没有 QQ 审批通道，命令执行一律拒绝（只允许查询类工具与回复）
+            session.messages.add(toolMessage(toolCallId,
+                "网页会话不允许执行服务器命令（无审批通道）。请在 QQ 群使用 /agent 发起需要执行命令的任务。"));
+            return;
+        }
         String approvalId = UUID.randomUUID().toString();
         AgentSession.PendingApproval pending = new AgentSession.PendingApproval(approvalId, toolCallId, command);
         session.awaitingApproval = pending;
@@ -600,6 +611,11 @@ public final class AgentManager {
     /** 发送 QQ 群管理工具审批卡片并挂起会话。 */
     private static void requestToolApproval(HuHoBot plugin, AgentSession session, String toolCallId,
                                             String toolName, JSONObject query) {
+        if (session.webOnly) {
+            session.messages.add(toolMessage(toolCallId,
+                "网页会话不允许执行群管理操作（无审批通道）。请在 QQ 群使用 /agent。"));
+            return;
+        }
         String approvalId = UUID.randomUUID().toString();
         String description = describeToolAction(session, toolName, query);
         AgentSession.PendingApproval pending = new AgentSession.PendingApproval(approvalId, toolCallId, description, toolName, query);
@@ -930,6 +946,14 @@ public final class AgentManager {
         if (session.stopped || content == null || content.trim().isEmpty()) return;
         AiContentGuard.FilterResult guard = AiContentGuard.filterOutbound(plugin, content);
         if (!guard.hits.isEmpty()) plugin.log_info("Agent 回复命中违禁词已掩蔽");
+        if (session.webOnly) {
+            synchronized (session.webOutput) {
+                for (String chunk : splitMessages(guard.text)) {
+                    session.webOutput.add(chunk);
+                }
+            }
+            return;
+        }
         for (String chunk : splitMessages(guard.text)) {
             if (session.stopped) return;
             plugin.sendMarkdownToGroup(session.groupOpenId, chunk, null);
@@ -968,6 +992,74 @@ public final class AgentManager {
     }
 
     private static void finish(AgentSession session) { session.finished = true; }
+
+    // ---------------------------------------------------------------- WebUI 网页指挥
+
+    /** 网页指挥：发起一个纯 Web 会话（输出写 session.webOutput；命令执行被安全拒绝）。 */
+    public static String startWebAgent(HuHoBot plugin, String task) {
+        AgentConfig config = plugin.getAgentConfig();
+        if (config == null || !config.getUsable()) return "AI Agent 未启用或未配置";
+        if (task == null || task.trim().isEmpty()) return "任务描述不能为空";
+        AgentSession session = new AgentSession(UUID.randomUUID().toString(), "web", "webui", task.trim(), true);
+        SESSIONS.put(session.sessionId, session);
+        WEB_SESSIONS.put(session.sessionId, session);
+        String guide = loadCommandGuide();
+        String base = config.getSystemPrompt() != null && !config.getSystemPrompt().trim().isEmpty()
+            ? config.getSystemPrompt()
+            : "你是部署在 Minecraft 服务器管理机器人中的 AI 助手。你通过调用工具帮助管理员完成服务器管理任务。";
+        StringBuilder sys = new StringBuilder(base)
+            .append("\n【会话环境】本会话来自 WebUI 网页指挥台：没有 QQ 群上下文，查询类工具与回复正常可用，")
+            .append("但执行服务器命令/群管理操作会被安全拒绝（如需执行请在 QQ 群发起）。")
+            .append("回复依然使用中文，简洁清晰。");
+        if (AgentProTools.available(plugin)) sys.append(AgentProTools.promptLine());
+        session.messages.add(systemMessage(sys.toString()));
+        session.messages.add(userMessage("请帮我：" + task.trim()));
+        final AgentSession fs = session;
+        final AgentConfig fc = config;
+        plugin.submitAsync(() -> runLoop(plugin, fs, fc));
+        return session.sessionId;
+    }
+
+    /** 网页指挥：读取会话快照（状态 + 全部输出）。 */
+    public static Map<String, Object> webSnapshot(String sessionId) {
+        AgentSession session = WEB_SESSIONS.get(sessionId);
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (session == null) return out;
+        out.put("sessionId", session.sessionId);
+        out.put("task", session.task);
+        out.put("finished", session.finished);
+        out.put("running", session.isRunning());
+        out.put("waiting", session.waiting);
+        out.put("stopped", session.stopped);
+        out.put("stepsUsed", session.stepsUsed);
+        synchronized (session.webOutput) {
+            out.put("output", new ArrayList<>(session.webOutput));
+        }
+        return out;
+    }
+
+    /** 网页指挥：紧急停止会话。 */
+    public static boolean stopWebAgent(String sessionId) {
+        AgentSession session = WEB_SESSIONS.get(sessionId);
+        if (session == null) return false;
+        session.stopped = true;
+        session.resumeRequested.set(true);
+        return true;
+    }
+
+    /** 网页指挥：列出全部会话（sessionId → 摘要）。 */
+    public static List<Map<String, Object>> webList() {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (AgentSession session : WEB_SESSIONS.values()) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("sessionId", session.sessionId);
+            item.put("task", session.task);
+            item.put("finished", session.finished);
+            item.put("running", session.isRunning());
+            out.add(item);
+        }
+        return out;
+    }
 
     public static AgentSession findSession(String groupOpenId, String requestUserId) {
         for (AgentSession s : SESSIONS.values()) {
