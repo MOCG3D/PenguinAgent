@@ -4,6 +4,12 @@ plugins {
     id("com.gradleup.shadow")
 }
 
+// javac 需 JDK 21+ 读取 Allay 的 Java 21 class（version 65）；target 17 保证产物兼容 Java 17 服务器。
+tasks.compileJava {
+    javaCompiler.set(javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(21)) })
+    sourceCompatibility = "17"
+    targetCompatibility = "17"
+}
 java { toolchain { languageVersion.set(JavaLanguageVersion.of(17)) } }
 kotlin { jvmToolchain(17) }
 
