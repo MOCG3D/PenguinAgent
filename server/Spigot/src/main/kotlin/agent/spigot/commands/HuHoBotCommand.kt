@@ -21,7 +21,7 @@ class HuHoBotCommand(private val plugin: HuHoBotSpigot) : TabExecutor {
             sender.sendMessage("${ChatColor.RED}你没有执行此命令的权限。")
             return true
         }
-        if (action in GameCommandRoutes.movable && action !in plugin.getHandoverSubcommands()) {
+        if (action in GameCommandRoutes.MOVABLE && action !in plugin.getHandoverSubcommands()) {
             sender.sendMessage("用法：${plugin.getGameCommandPath(action!!)} ${usageFor(action)}")
             return true
         }

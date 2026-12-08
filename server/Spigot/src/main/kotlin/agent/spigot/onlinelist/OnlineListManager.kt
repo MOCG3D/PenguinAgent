@@ -86,7 +86,7 @@ class OnlineListManager(
             plugin.log_warning("在线列表渲染器初始化失败，查在线将回退到 MOTD 图片: ${error.message}")
             return
         }
-        historyEvents = HistoryEvents(plugin,
+        historyEvents = HistoryEvents(plugin.server,
             { p -> agent.spigot.manager.FoliaScheduler.forEntity(plugin,p,Runnable { if(!stopped)playerRows[p.uniqueId]=capturePlayer(p) }) },
             { p -> playerRows.remove(p.uniqueId) }
         ).also { plugin.server.pluginManager.registerEvents(it,plugin) }

@@ -35,7 +35,7 @@ object FontManager {
         runCatching { agent.spigot.scripting.ModuleDownloads.applyPending(dataFolder) { if(!stopped)logWarning(it) } }
         val loaded=mutableListOf<Font>()
         fun remember(font:Font){GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(font);loaded+=font}
-        for(name in BundledFonts.names){
+        for(name in BundledFonts.getNames()){
             if(stopped||Thread.currentThread().isInterrupted())return
             try{BundledFonts.open(name)?.use { remember(Font.createFont(Font.TRUETYPE_FONT,it)) }}
             catch(e:Throwable){if(!stopped)logWarning("字体 $name 未就绪，保留其它回退字体: ${e.message}")}

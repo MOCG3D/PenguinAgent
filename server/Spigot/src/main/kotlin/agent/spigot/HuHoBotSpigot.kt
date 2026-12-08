@@ -591,11 +591,11 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
     override fun onBotCommand(event: GroupMessageEvent, messageSequence: Int): Boolean {
         val msgPack = agent.adapter.api.MsgPackFactory.withCommand(agent.adapter.api.MsgPackFactory.toMsgPack(event, messageSequence), event.rawMessage.content.orEmpty())
         val botEvent = OnBotCommand(
-            msgPack = msgPack,
-            replyTextAction = { text ->
+            msgPack,
+            { text ->
                 QClient.replyText(msgPack.groupOpenId, msgPack.messageId, msgPack.messageSequence, text)
             },
-            replyMarkdownAction = { markdown, keyboard ->
+            { markdown, keyboard ->
                 QClient.replyMarkdown(
                     msgPack.groupOpenId,
                     msgPack.messageId,
@@ -652,7 +652,7 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
     private fun setupCommandConflictFallback() {
         val map = runtimeCommandMap ?: (resolveCommandMapObject() as? CommandMap ?: return).also { runtimeCommandMap=it }
         val known=knownCommands(map)
-        for (label in GameCommandRoutes.movable + listOf("huhobot", "hb")) {
+        for (label in GameCommandRoutes.MOVABLE + listOf("huhobot", "hb")) {
             if (map.getCommand(label)==null) {
                 val declared=declaredCommand(map,if(label=="hb")"huhobot" else label) ?: continue
                 known?.putIfAbsent(label,declared)

@@ -14,7 +14,7 @@ import java.util.function.Consumer
 object FoliaScheduler {
     private val context = ThreadLocal<Boolean>()
     private val native by lazy {
-        runCatching { Class.forName(ServerModeDetector.REGION_CLASS); true }.getOrDefault(false)
+        runCatching { Class.forName(agent.spigot.manager.ServerMode.ServerModeDetector.REGION_CLASS); true }.getOrDefault(false)
     }
     @Volatile private var detected: ServerMode? = null
     @Volatile private var configured: ServerMode? = null
@@ -27,8 +27,8 @@ object FoliaScheduler {
 
     private fun detectMode(): ServerMode {
         // Probe existence, not the name constant: comparing strings would report FOLIA everywhere.
-        val present = runCatching { Class.forName(ServerModeDetector.REGION_CLASS) }.isSuccess
-        return ServerModeDetector.detect { present }
+        val present = runCatching { Class.forName(agent.spigot.manager.ServerMode.ServerModeDetector.REGION_CLASS) }.isSuccess
+        return agent.spigot.manager.ServerMode.ServerModeDetector.detect { present }
     }
 
     @JvmStatic fun detectRuntime(): Boolean = native
