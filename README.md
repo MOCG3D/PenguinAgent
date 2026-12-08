@@ -56,6 +56,10 @@
 
 在 `ai.yml` 加一行 `agent-pro.enabled: true` 启用（当前支持 Spigot/Paper/Folia）。AI 即可**实时编写扩展（JS/Lua）→ 热加载 → 立即可用**：`pro_write_extension` 写代码（自动备份旧版）、`pro_reload_extension` 热加载（失败自动回滚）、`pro_unload_extension` 热卸载（回调全部注销）。一切皆插件：单个扩展的任何异常被引擎隔离，绝不波及其他扩展与主进程。
 
+### 🖥️ WebUI 网页指挥 Agent（v2.2.0 新增）
+
+本地网页直接给 AI Agent 下任务：`POST /api/agent/start` 发起 → `GET /api/agent/session?id=` 轮询输出 → `POST /api/agent/stop` 紧急停止。安全边界：网页会话无 QQ 审批通道，命令执行被安全拒绝；查询类工具与回复正常可用。
+
 ### ☕ Java 原生版（v2.2.0 新增）
 
 **common-Bot 公共运行时已 100% 纯 Java 手写（149 文件 / 26,111 行，0 行 Kotlin 残留）**——非机械转换，逐块人工改写并经全量测试与渲染回归验证。`HuHoBot-Penguin-2.2.0-java.jar` 为 Java 版基线产物，对 GraalVM native-image、JVM 调优与二次开发更友好（对应议题 [#67](https://github.com/HuHoBot/PenguinAgent/issues/67)）。
