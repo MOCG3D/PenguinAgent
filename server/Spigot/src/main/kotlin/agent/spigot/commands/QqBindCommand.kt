@@ -50,11 +50,11 @@ class QqBindCommand : CommandExecutor {
         val plugin = HuHoBotSpigot.getInstance() ?: return true
 
         val result = BindingCommands.completeBind(
-            groupId = pending.groupId,
-            openId = pending.openId,
-            playerName = playerName,
-            qqUsername = pending.qqUsername,
-            maxBindings = plugin.getMaxBindings()
+            pending.groupId,
+            pending.openId,
+            playerName,
+            pending.qqUsername,
+            plugin.getMaxBindings()
         )
 
         if (result == BindResult.SUCCESS) {
