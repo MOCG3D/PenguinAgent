@@ -78,8 +78,8 @@ class AllayConfigManager(private val plugin: HuHoBotAllay) : AgentConfigReader()
     fun webUiPort(): Int = rawInt("webui-port", 5678)
     fun webUiBindAddress(): String = rawStr("webui-bind-address", "127.0.0.1")
 
-    override val dataDir: File get() = plugin.pluginContainer.dataFolder().resolve("data").toFile()
-    override val changedOnActivation: Set<String> get() = emptySet()
+    override fun getDataDir(): File = plugin.pluginContainer.dataFolder().resolve("data").toFile()
+    override fun getChangedOnActivation(): Set<String> = emptySet()
 
     companion object {
         /** 极简 YAML 解析：任意层级嵌套 + 数组；无第三方依赖。 */

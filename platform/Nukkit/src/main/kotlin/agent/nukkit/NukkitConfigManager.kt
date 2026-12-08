@@ -81,8 +81,8 @@ class NukkitConfigManager(private val plugin: HuHoBotNukkit) : AgentConfigReader
     override fun cfgWarn(msg: String) { plugin.log_warning(msg) }
     override fun cfgInfo(msg: String) { plugin.log_info(msg) }
     override fun fallbackServerPort(): Int = plugin.server.port
-    override val dataDir: File get() = plugin.dataFolder.resolve("data")
-    override val changedOnActivation: Set<String> get() = emptySet()
+    override fun getDataDir(): File = plugin.dataFolder.resolve("data")
+    override fun getChangedOnActivation(): Set<String> = emptySet()
 
     /* ── 对外便捷读取（基础层为 protected） ── */
     internal fun chatlogKeep(): Int = rawInt("chatlog.keep", 300)
