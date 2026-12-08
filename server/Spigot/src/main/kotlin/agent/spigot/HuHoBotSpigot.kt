@@ -570,11 +570,11 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
     override fun onBotReceivedGroupMessage(event: GroupMessageEvent, messageSequence: Int): Boolean {
         val msgPack = agent.adapter.api.MsgPackFactory.toMsgPack(event, messageSequence)
         val botEvent = OnBotRecvMsg(
-            msgPack = msgPack,
-            replyTextAction = { text ->
+            msgPack,
+            { text ->
                 QClient.replyText(msgPack.groupOpenId, msgPack.messageId, msgPack.messageSequence, text)
             },
-            replyMarkdownAction = { markdown, keyboard ->
+            { markdown, keyboard ->
                 QClient.replyMarkdown(
                     msgPack.groupOpenId,
                     msgPack.messageId,

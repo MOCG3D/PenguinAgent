@@ -187,7 +187,7 @@ class HuHoBotCommand(private val plugin: HuHoBotSpigot) : TabExecutor {
         val available=(SUBCOMMANDS+plugin.getHandoverSubcommands()).filter { _sender.hasPermission(permissionFor(it)) }
         if (args.size<=1) return available.filter { it.startsWith(prefix) }
         if (prefix !in available) return emptyList()
-        if (prefix=="at") return AtCommand().onTabComplete(_sender,_command,_alias,args.drop(1).toTypedArray())
+        if (prefix=="at") return AtCommand().onTabComplete(_sender,_command,_alias,args.drop(1).toTypedArray()) ?: emptyList()
         if (args.size == 2 && prefix == "scripts") {
             return listOf("reload","install").filter { it.startsWith(args[1].lowercase()) }
         }
