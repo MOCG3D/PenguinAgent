@@ -262,7 +262,7 @@ public final class MenuManager {
     private static String authHeader(Starter starter) {
         try {
             Start0 start0 = starter.APPLICATION.INSTANCE.getContextManager().getContextEntity(Start0.class);
-            String accessToken = start0.accessToken;
+            Object accessToken = start0.getAccessToken();
             return accessToken != null ? "QQBot " + accessToken : null;
         } catch (Throwable ignored) {
             return null;
@@ -495,8 +495,12 @@ public final class MenuManager {
         String cursor = null;
         int page = 0;
         do {
-            String cursorQuery = cursor != null && !cursor.trim().isEmpty()
-                ? "&cursor=" + URLEncoder.encode(cursor, StandardCharsets.UTF_8) : "";
+            String cursorQuery = "";
+            if (cursor != null && !cursor.trim().isEmpty()) {
+                try {
+                    cursorQuery = "&cursor=" + URLEncoder.encode(cursor, "UTF-8");
+                } catch (java.io.UnsupportedEncodingException ignored) { }
+            }
             ApiResponse response = request("GET",
                 "/v2/panels?scope=" + scope + "&limit=50" + cursorQuery, authHeader, null);
             response.requireSuccess("查询指令面板");

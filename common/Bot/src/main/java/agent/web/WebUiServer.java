@@ -396,7 +396,7 @@ public final class WebUiServer {
             return;
         }
         MenuManager.RebuildResult result = QClient.rebuildGroupPanel(group);
-        if (result.getOk()) {
+        if (result.isOk()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("ok", true);
             m.put("message", result.getMessage());
