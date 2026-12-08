@@ -41,15 +41,30 @@
 
 ---
 
-## 支持的平台
+## 支持的平台（v2.2.0）
 
-| 平台 | 状态 | JDK 要求 | 产物 |
-|------|------|----------|------|
-| **Spigot / Paper / Folia**（api-version 1.18+） | 活跃开发 | JDK 17+ | `HuHoBot-Penguin-2.1.0.jar` |
-| Nukkit / PMMP | 社区适配版（非本仓库维护） | — | [PenguinAgent-NukkitPlatform](https://github.com/HuHoBot/PenguinAgent-NukkitPlatform) |
-| Allay | 待适配 | — | — |
+| 平台 | 覆盖版本 | 产物 |
+|------|----------|------|
+| **Spigot / Paper / Folia / Bukkit**（api-version 1.18+） | 1.16.5 ~ 1.21.11+ | `HuHoBot-Penguin-2.2.0.jar` |
+| **Nukkit / PowerNukkitX**（基岩版） | 全版本（已内嵌 sqlite-jdbc 驱动） | `HuHoBot-Penguin-Nukkit-2.2.0.jar` |
+| **Allay**（基岩版新核心） | 全版本 | `HuHoBot-Penguin-Allay-2.2.0.jar` |
+| **Forge**（模组服，反射方案单源码跨版本） | 1.20.1 / 1.20.4 / 1.21.1 / 1.21.4 | `HuHoBot-Penguin-Forge-<版本>-1.0.0.jar` |
+| **Fabric**（模组服） | 1.19.2 / 1.19.4 / 1.20.1 / 1.20.4 / 1.21.1 / 1.21.4 / 1.21.8 | `HuHoBot-Penguin-Fabric-<版本>-1.0.0.jar` |
+| **Velocity / BungeeCord**（群服代理，双端通用） | 全版本 | `HuHoBot-Penguin_Proxy-2.2.0.jar` |
 
-> Nukkit-MOT 适配版本维护在独立仓库 [PenguinAgent-NukkitPlatform](https://github.com/HuHoBot/PenguinAgent-NukkitPlatform)，不由本仓库维护，功能与 issue 请前往该仓库反馈。
+### ☕ Java 原生版（v2.2.0 新增）
+
+**common-Bot 公共运行时已 100% 纯 Java 手写（149 文件 / 26,111 行，0 行 Kotlin 残留）**——非机械转换，逐块人工改写并经全量测试与渲染回归验证。`HuHoBot-Penguin-2.2.0-java.jar` 为 Java 版基线产物，对 GraalVM native-image、JVM 调优与二次开发更友好（对应议题 [#67](https://github.com/HuHoBot/PenguinAgent/issues/67)）。
+
+### 📥 下载（[Release v2.2.0](https://github.com/MOCG3D/PenguinAgent/releases/tag/v2.2.0)）
+
+| 形态 | 说明 | 链接 |
+|------|------|------|
+| **完整版** | 全部依赖/字体/贴图内置，下载即用 | 见 Release 页各平台 jar |
+| **精简版** | 资产剥离，字体/贴图首启多镜像自动下载 | [`-2.2.0-lean.jar`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-2.2.0-lean.jar)（Spigot，28MB） |
+| **运行时下载版** | 几 KB 微型引导器，首启自动下载完整插件 + SHA-256 逐源校验；Spigot/Nukkit/Allay 热加载免重启，Fabric/Forge/Proxy 安装器模式重启生效 | [`Spigot 7KB`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-RuntimeDownload-2.2.0.jar) · [`Nukkit 6KB`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-Nukkit-RuntimeDownload-2.2.0.jar) · [`Allay 4KB`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-Allay-RuntimeDownload-2.2.0.jar) · [`Fabric 6KB`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-Fabric-RuntimeDownload-2.2.0.jar) · [`Proxy 5KB`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin_Proxy-RuntimeDownload-2.2.0.jar) · [`Forge×4`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-Forge-RD-1.20.1-1.0.0.jar) |
+| **Java 原生版** | common-Bot 100% 纯 Java（见上） | [`HuHoBot-Penguin-2.2.0-java.jar`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-2.2.0-java.jar)（41.9MB）+ [SHA-256](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-2.2.0-java.jar.sha256) |
+| **校验文件** | 全部产物汇总 | [`SHA256SUMS.txt`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/SHA256SUMS.txt) |
 
 ---
 
@@ -78,7 +93,7 @@ cd PenguinAgent
 
 ### 3. 安装
 
-将 `HuHoBot-Penguin-2.1.0.jar` 放入服务器 `plugins/` 目录，重启服务器。
+将 `HuHoBot-Penguin-2.2.0.jar`（或对应平台/形态的 jar，见上方下载表）放入服务器 `plugins/`（模组服为 `mods/`）目录，重启服务器。
 
 ### 4. 配置
 
