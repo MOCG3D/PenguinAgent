@@ -5,7 +5,16 @@ plugins {
 }
 
 // PowerNukkitX 运行时为 Java 17+。
-java { toolchain { languageVersion.set(JavaLanguageVersion.of(17)) } }
+// javac 需 JDK 25 才能读取 PNX 的 Java 25 class（version 69），--release 17 保证产物兼容 Java 17 服务器。
+// javac 必须 JDK 25 才能读取 PNX 的 Java 25 class（version 69）；
+// -target/-source 17 保证产物兼容 Java 17 服务器（不能用 --release，它会拒绝高版本 classpath class）。
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+tasks.compileJava {
+    javaCompiler.set(javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+}
 kotlin { jvmToolchain(17) }
 
 dependencies {
