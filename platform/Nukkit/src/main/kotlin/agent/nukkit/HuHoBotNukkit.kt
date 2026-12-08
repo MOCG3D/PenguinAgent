@@ -142,7 +142,7 @@ class HuHoBotNukkit : PluginBase(), HuHoBot, Listener {
 
     override fun submit(task: Runnable): Cancelable {
         val handler = server.scheduler.scheduleTask(this, task)
-        return object : Cancelable {
+        return object : Cancelable() {
             override fun cancel() { handler.cancel() }
         }
     }
@@ -150,7 +150,7 @@ class HuHoBotNukkit : PluginBase(), HuHoBot, Listener {
     override fun submitLater(delay: Long, task: Runnable): Cancelable {
         val ticks = (delay / 50).toInt().coerceAtLeast(0)
         val handler = server.scheduler.scheduleDelayedTask(task, ticks)
-        return object : Cancelable {
+        return object : Cancelable() {
             override fun cancel() { handler.cancel() }
         }
     }
@@ -158,7 +158,7 @@ class HuHoBotNukkit : PluginBase(), HuHoBot, Listener {
     override fun submitTimer(delay: Long, period: Long, task: Runnable): Cancelable {
         val periodTicks = (period / 50).toInt().coerceAtLeast(1)
         val handler = server.scheduler.scheduleRepeatingTask(this, task, periodTicks)
-        return object : Cancelable {
+        return object : Cancelable() {
             override fun cancel() { handler.cancel() }
         }
     }

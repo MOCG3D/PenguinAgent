@@ -44,7 +44,7 @@ class HuHoBotAllay : Plugin(), HuHoBot {
         configManager = AllayConfigManager(this)
         configManager.initialize()
         // 分支迁移：其它发行版/分支的 jar 直接替换为本分支时，自动迁移配置并矫正 URL
-        agent.migration.BranchMigration.flatYamlLoader = { file -> AllayConfigManager.parseYaml(file) }
+        agent.migration.BranchMigration.setFlatYamlLoader({ file -> AllayConfigManager.parseYaml(file) })
         runCatching { agent.migration.BranchMigration.run(pluginContainer.dataFolder().toFile(), configManager.configFile) { log_info(it) } }
             .onFailure { log_warning("分支迁移跳过: " + (it.message ?: it.javaClass.simpleName)) }
         log_info("HuHoBot Penguin（Allay 原生版）核心 v" + CORE_VERSION + " · 适配 v" + ADAPTER_VERSION + " 正在加载…")
@@ -162,7 +162,7 @@ class HuHoBotAllay : Plugin(), HuHoBot {
 
     override fun submit(task: Runnable): Cancelable {
         scheduler.scheduleDelayed(this, task, 0)
-        return object : agent.tools.Cancelable {
+        return object : agent.tools.Cancelable() {
             override fun cancel() { }
         }
     }
@@ -170,7 +170,7 @@ class HuHoBotAllay : Plugin(), HuHoBot {
     override fun submitLater(delay: Long, task: Runnable): Cancelable {
         val ticks = (delay / 50).toInt().coerceAtLeast(0)
         scheduler.scheduleDelayed(this, task, ticks)
-        return object : agent.tools.Cancelable {
+        return object : agent.tools.Cancelable() {
             override fun cancel() { }
         }
     }
@@ -178,7 +178,7 @@ class HuHoBotAllay : Plugin(), HuHoBot {
     override fun submitTimer(delay: Long, period: Long, task: Runnable): Cancelable {
         val periodTicks = (period / 50).toInt().coerceAtLeast(1)
         scheduler.scheduleRepeating(this, task, periodTicks)
-        return object : agent.tools.Cancelable {
+        return object : agent.tools.Cancelable() {
             override fun cancel() { }
         }
     }
