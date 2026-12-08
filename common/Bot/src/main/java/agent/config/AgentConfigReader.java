@@ -649,6 +649,9 @@ public abstract class AgentConfigReader {
 
     public boolean agentEnabled() { return aiGetBoolean("agent.enabled", false); }
 
+    /** Agent Pro 模式：AI 实时编写扩展并热加载（需平台扩展桥支持）。 */
+    public boolean agentProEnabled() { return aiGetBoolean("agent-pro.enabled", false); }
+
     public String agentBaseUrl() {
         String value = aiGetString("agent.base-url");
         return value != null && !value.trim().isEmpty() ? value : null;

@@ -149,6 +149,7 @@ public final class AgentManager {
                     .append("6. 所有回复使用中文。\n")
                     .append("7. QQ 群管理操作已自动绑定当前群 group_openid。")
                     .append("禁止询问 group_openid 或 member_openid。");
+                if (AgentProTools.available(plugin)) sys.append(AgentProTools.promptLine());
                 if (!guide.isEmpty()) sys.append("\n\n以下是 Minecraft 命令语法速查：\n").append(guide);
                 session.messages.add(systemMessage(sys.toString()));
                 session.messages.add(userMessage("请帮我：" + AiContentGuard.maskInbound(plugin, enrichedTask)));
@@ -267,6 +268,10 @@ public final class AgentManager {
         JSONArray allTools = AgentTools.buildTools();
         if (config.memoryGraphEnabled) allTools.addAll(MemoryTools.definitions());
         if (mediaConfig.getImageReady() || mediaConfig.getOcrReady()) allTools.addAll(MediaTools.definitions());
+        agent.ai.AgentProTools.HuHoBotLike proLike = agent.ai.AgentProTools.like(plugin);
+        boolean agentPro = agent.ai.AgentProTools.available(proLike);
+        agent.ai.ExtensionBridge proBridge = agentPro ? proLike.getExtensionBridge() : null;
+        if (agentPro) allTools.addAll(agent.ai.AgentProTools.definitions());
         JSONArray tools = filterAllowedTools(allTools, config.allowedTools);
 
         while (true) {
@@ -363,6 +368,18 @@ public final class AgentManager {
                             }
                         }, seconds, TimeUnit.SECONDS);
                         return;
+                    }
+                    case AgentProTools.TOOL_LIST:
+                    case AgentProTools.TOOL_READ:
+                    case AgentProTools.TOOL_WRITE:
+                    case AgentProTools.TOOL_RELOAD:
+                    case AgentProTools.TOOL_UNLOAD:
+                    case AgentProTools.TOOL_DELETE:
+                    case AgentProTools.TOOL_STATUS: {
+                        // Agent Pro：AI 实时编写/热加载/热卸载扩展（agent-pro.enabled + 平台扩展桥）
+                        String proOutput = AgentProTools.execute(functionName, query, proBridge);
+                        session.messages.add(toolMessage(toolCallId, proOutput));
+                        break;
                     }
                     case AgentTools.TOOL_GET_PLUGIN_LIST: {
                         AgentTools.ToolResult r = AgentTools.getPluginList(plugin);

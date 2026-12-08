@@ -101,6 +101,8 @@ class AgentAsyncToolsIntegrationTest {
                 }
                 "log_info", "log_error", "log_warning" -> { f.logs.add(args!![0].toString()); null }
                 "isAgentFetchResultHidden", "isTtsEnabled" -> method.name == "isAgentFetchResultHidden"
+                "isAgentProEnabled" -> false
+                "getExtensionBridge" -> null
                 "toString" -> "fixture-plugin"
                 else -> null
             }

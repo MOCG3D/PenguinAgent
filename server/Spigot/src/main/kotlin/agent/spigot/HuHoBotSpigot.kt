@@ -104,6 +104,16 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
 
     fun getScriptAddonLoader(): ScriptAddonLoader? = scriptAddonLoader
 
+    /** Agent Pro 扩展桥：AI 实时编写 JS/Lua 扩展并热加载（agent-pro.enabled 时启用）。 */
+    override fun getExtensionBridge(): agent.ai.ExtensionBridge? =
+        if (::configManager.isInitialized && configManager.isAgentProEnabled())
+            scriptAddonLoader?.let { agent.spigot.scripting.SpigotExtensionBridge(it) }
+        else null
+
+    /** Agent Pro 模式开关（agent.yml agent-pro.enabled）。 */
+    override fun isAgentProEnabled(): Boolean =
+        ::configManager.isInitialized && configManager.isAgentProEnabled()
+
     override fun onEnable() {
         instance = this
         // 无头环境兜底：所有图片渲染（查在线/背包/聊天记录）都走 Java2D 软件渲染。

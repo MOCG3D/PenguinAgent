@@ -629,6 +629,7 @@ class ConfigManager(
         plugin.config.getMapList("custom-commands").mapNotNull(::parseCustomCommand)
 
     fun agentEnabled(): Boolean = aiGetBoolean("agent.enabled", false)
+    fun isAgentProEnabled(): Boolean = aiGetBoolean("agent-pro.enabled", false)
     fun agentBaseUrl(): String? = aiGetString("agent.base-url")?.takeIf(String::isNotBlank)
     fun agentApiKey(): String? = aiGetString("agent.api-key")?.takeIf(String::isNotBlank)
     fun agentModel(): String? = aiGetString("agent.model")?.takeIf(String::isNotBlank)

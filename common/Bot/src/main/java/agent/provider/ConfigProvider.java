@@ -511,6 +511,9 @@ public interface ConfigProvider {
     default boolean setAgentCompressTarget(int target) { return false; }
     default boolean setAgentCompressKeep(int keep) { return false; }
 
+    /** Agent Pro 模式开关：启用后 AI 可实时编写/热加载/热卸载扩展（需平台提供扩展桥）。 */
+    default boolean isAgentProEnabled() { return false; }
+
     /** 绑定时是否需要游戏内 /qqbind 验证；关闭时直接绑定。 */
     default boolean getBindingRequireGameVerification() { return true; }
 

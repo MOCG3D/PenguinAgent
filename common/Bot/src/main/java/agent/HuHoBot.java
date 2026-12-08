@@ -370,6 +370,15 @@ public interface HuHoBot extends LoggerProvider, ConfigProvider, CommandProvider
         });
     }
 
+    /** Agent Pro 扩展桥：平台实现脚本扩展系统时返回实例；未实现返回 null（Agent Pro 工具对 AI 隐藏）。 */
+    default agent.ai.ExtensionBridge getExtensionBridge() { return null; }
+
+    /** Agent Pro 模式开关（透传 ConfigProvider，便于 AgentProTools 统一访问）。 */
+    @Override
+    default boolean isAgentProEnabled() {
+        return agent.provider.ConfigProvider.super.isAgentProEnabled();
+    }
+
     /**
      * 统一命令入口。普通服务器命令直接交给平台；huhobot run/adminrun 会先解析
      * custom-commands，完成权限和占位符替换后再交给平台执行。
