@@ -192,7 +192,7 @@ public final class QClient {
         if (r != null) r.cancel();
         groupPanelsSyncRetry = null;
         agent.HuHoBot plugin = BotShared.getPlugin();
-        MenuManager.INSTANCE.syncGroupPanels(
+        MenuManager.syncGroupPanels(
             starter,
             plugin.getGroupOpenIdList(),
             groupMessageHandler.registeredCommands(),
@@ -206,7 +206,7 @@ public final class QClient {
             return new MenuManager.RebuildResult(false, "QQ 机器人还没连上，连上后再试");
         }
         agent.HuHoBot plugin = BotShared.getPlugin();
-        MenuManager.RebuildResult result = MenuManager.INSTANCE.rebuildGroupPanel(
+        MenuManager.RebuildResult result = MenuManager.rebuildGroupPanel(
             starter,
             groupOpenId,
             plugin.getGroupOpenIdList(),
@@ -214,7 +214,7 @@ public final class QClient {
             panelCustomCommands()
         );
         // 删掉旧面板后新建失败时，交给常规同步兜底补建，避免群里一直没有面板。
-        if (!result.getOk()) syncGroupPanels();
+        if (!result.isOk()) syncGroupPanels();
         return result;
     }
 
