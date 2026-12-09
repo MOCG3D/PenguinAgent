@@ -671,7 +671,7 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
                     override fun execute(sender: org.bukkit.command.CommandSender, commandLabel: String, args: Array<out String>): Boolean =
                         handler.onCommand(sender,this,commandLabel,args)
                     override fun tabComplete(sender: org.bukkit.command.CommandSender, alias: String, args: Array<out String>): MutableList<String> =
-                        handler.onTabComplete(sender,this,alias,args).toMutableList()
+                        handler.onTabComplete(sender,this,alias,args)?.toMutableList() ?: mutableListOf()
                 }
                 map.register(commandNamespace,dynamic)
                 fallbackCommand=dynamic
