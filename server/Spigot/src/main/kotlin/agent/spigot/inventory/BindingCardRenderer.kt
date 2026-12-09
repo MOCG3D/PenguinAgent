@@ -118,7 +118,7 @@ object BindingCardRenderer {
         val online = runCatching { Bukkit.getPlayerExact(name) }.getOrNull()
 
         // 皮肤头像（真实皮肤优先，失败用纯色圆底）
-        val head = runCatching { roundHead(SkinFetcher.fetchSkin(playerName = name), 56) }.getOrNull()
+        val head = runCatching { roundHead(SkinFetcher.fetchSkin(name), 56) }.getOrNull()
         if (head != null) g.drawImage(head, 48, y + 20, null)
         else {
             g.color = Color(125, 95, 180)

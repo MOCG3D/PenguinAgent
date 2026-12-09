@@ -1325,7 +1325,7 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
                 null,
             onlinePlayer != null,
                 runCatching {
-                    val skin = agent.spigot.inventory.SkinFetcher.fetchSkin(playerName = playerName) ?: return@runCatching null
+                    val skin = agent.spigot.inventory.SkinFetcher.fetchSkin(playerName) ?: return@runCatching null
                     val head = skin.image.getSubimage(8, 8, 8, 8)
                     val img = java.awt.image.BufferedImage(54, 54, java.awt.image.BufferedImage.TYPE_INT_ARGB)
                     val g = img.createGraphics()
@@ -1333,7 +1333,7 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
                     g.drawImage(head, 0, 0, 54, 54, null); g.dispose(); img
                 }.getOrNull(),
                 runCatching {
-                    val skin = agent.spigot.inventory.SkinFetcher.fetchSkin(playerName = playerName) ?: return@runCatching null
+                    val skin = agent.spigot.inventory.SkinFetcher.fetchSkin(playerName) ?: return@runCatching null
                     val renderer = agent.render.PlayerModelRenderer(220, 372)
                     if (onlinePlayer != null) {
                         val equipment = ArmorVisualBukkit.armorEquipmentSetFromItems(onlinePlayer.equipment?.armorContents?.toList() ?: emptyList())
