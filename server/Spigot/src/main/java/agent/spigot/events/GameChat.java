@@ -25,7 +25,7 @@ public class GameChat implements Listener {
             System.currentTimeMillis()));
         QClient.broadcastGameMessage(event.getPlayer().getName(), event.getMessage());
         // 代理互通桥：转发到代理端广播其它子服（默认关闭）
-        agent.spigot.manager.ProxyBridge.INSTANCE.forwardChat(event.getPlayer(), event.getPlayer().getName(), event.getMessage());
+        agent.spigot.manager.ProxyBridge.forwardChat(event.getPlayer(), event.getPlayer().getName(), event.getMessage());
     }
 
     @EventHandler
@@ -42,8 +42,8 @@ public class GameChat implements Listener {
     public void onPlayerDeath(PlayerDeathEvent event) {
         QClient.broadcastPlayerDeath(
             event.getEntity().getName(),
-            agent.spigot.events.DeathMessage.INSTANCE.describe(event),
-            agent.spigot.events.DeathMessage.INSTANCE.killerOf(event),
+            agent.spigot.events.DeathMessage.describe(event),
+            agent.spigot.events.DeathMessage.killerOf(event),
             event.getDeathMessage());
     }
 }

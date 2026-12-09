@@ -15,7 +15,7 @@ public class HybridCommandExecutor implements HExecution {
     public HybridCommandExecutor(agent.spigot.HuHoBotSpigot plugin) {
         this.plugin = plugin;
         this.sender = new BukkitConsoleSender(plugin);
-        this.outputAppender = CommandOutputAppender.Companion.getInstance();
+        this.outputAppender = CommandOutputAppender.getInstance();
     }
 
     @Override
