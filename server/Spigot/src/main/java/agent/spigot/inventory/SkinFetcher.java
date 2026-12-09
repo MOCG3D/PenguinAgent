@@ -1,6 +1,7 @@
 package agent.spigot.inventory;
 
 import agent.render.PlayerSkin;
+import agent.spigot.onlinelist.SkinSources;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -236,17 +237,17 @@ public final class SkinFetcher {
     private static BufferedImage downloadImage(String address) {
         byte[] cached = agent.spigot.onlinelist.SkinDiskCache.get(address);
         if (cached != null) {
-            BufferedImage image = agent.spigot.onlinelist.SkinSources.Companion.image(cached);
+            BufferedImage image = SkinSources.image(cached);
             if (image != null) {
-                BufferedImage normalised = agent.spigot.onlinelist.SkinSources.Companion.normaliseFullSkin(image);
+                BufferedImage normalised = SkinSources.normaliseFullSkin(image);
                 if (normalised != null) return normalised;
             }
         }
         byte[] bytes = provider.fetchUrl(address, MAX_SKIN_BYTES);
         if (bytes == null) return null;
         agent.spigot.onlinelist.SkinDiskCache.put(address, bytes);
-        BufferedImage image = agent.spigot.onlinelist.SkinSources.Companion.image(bytes);
-        return image != null ? agent.spigot.onlinelist.SkinSources.Companion.normaliseFullSkin(image) : null;
+        BufferedImage image = SkinSources.image(bytes);
+        return image != null ? SkinSources.normaliseFullSkin(image) : null;
     }
 
     private static String sha256(String value) {

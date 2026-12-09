@@ -55,13 +55,13 @@ public class AvatarCache {
     public AvatarCache(Executor downloadExecutor, int connectTimeoutMs, int readTimeoutMs,
                        int cacheCapacity, boolean enabled) {
         this(downloadExecutor, connectTimeoutMs, readTimeoutMs, cacheCapacity, enabled,
-            Collections.emptyList(), SkinSources.Companion.defaults(), null);
+            Collections.emptyList(), SkinSources.defaults(), null);
     }
 
     public AvatarCache(Executor downloadExecutor, int connectTimeoutMs, int readTimeoutMs,
                        int cacheCapacity, boolean enabled, List<BufferedImage> defaultHeads) {
         this(downloadExecutor, connectTimeoutMs, readTimeoutMs, cacheCapacity, enabled,
-            defaultHeads, SkinSources.Companion.defaults(), null);
+            defaultHeads, SkinSources.defaults(), null);
     }
 
     public void close() { provider.close(); }
@@ -163,7 +163,7 @@ public class AvatarCache {
     private BufferedImage download(String url) {
         byte[] cached = SkinDiskCache.get(url);
         if (cached != null) {
-            BufferedImage image = SkinSources.Companion.image(cached);
+            BufferedImage image = SkinSources.image(cached);
             if (image != null) return image;
         }
         CompletableFuture<byte[]> future = inflight.computeIfAbsent(url, key -> {
@@ -188,7 +188,7 @@ public class AvatarCache {
         }
         if (bytes == null) return null;
         SkinDiskCache.put(url, bytes);
-        return SkinSources.Companion.image(bytes);
+        return SkinSources.image(bytes);
     }
 
     /**
