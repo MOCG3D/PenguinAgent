@@ -62,13 +62,15 @@ class OnlineListManager(
         renderExecutor = Executors.newSingleThreadExecutor(namedThreads("HuHoBotOnlineList-Render"))
         skinExecutor = Executors.newFixedThreadPool(threads, namedThreads("HuHoBotOnlineList-Skin"))
         avatarCache = AvatarCache(
-            downloadExecutor = skinExecutor,
-            connectTimeoutMs = config.onlineListSkinTimeoutMs(),
-            readTimeoutMs = config.onlineListSkinTimeoutMs(),
-            cacheCapacity = config.onlineListSkinCacheSize(),
+            skinExecutor,
+            config.onlineListSkinTimeoutMs(),
+            config.onlineListSkinTimeoutMs(),
+            config.onlineListSkinCacheSize(),
             // Offline servers have no authoritative textures; sites would only guess.
-            enabled = SkinPolicy.remoteLookupsEnabled(config.onlineListSkinEnabled(), plugin.server.onlineMode, config.offlineDefaultSkins()),
-            sources = config.onlineListSkinSources()
+            SkinPolicy.remoteLookupsEnabled(config.onlineListSkinEnabled(), plugin.server.onlineMode, config.offlineDefaultSkins()),
+            emptyList(),
+            config.onlineListSkinSources(),
+            null
         )
         try {
             renderer = OnlineListRenderer(

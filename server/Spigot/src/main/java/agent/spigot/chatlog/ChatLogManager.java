@@ -72,7 +72,7 @@ public class ChatLogManager implements ChatLogHandler {
                         reply.outOfRange(page, result.totalPages);
                         return;
                     }
-                    byte[] png = ChatLogRenderer.INSTANCE.render(serverName, result.entries, result.page,
+                    byte[] png = ChatLogRenderer.render(serverName, result.entries, result.page,
                         result.totalPages, result.totalEntries, playerFilter, maxLength);
                     reply.image(png, " ");
                 } catch (Throwable error) {
