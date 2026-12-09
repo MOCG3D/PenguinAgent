@@ -9,7 +9,7 @@ import java.util.Optional
 
 /** 当前服务端材质优先：URL、Bukkit/Paper profile、Authlib record 和 SR 属性均可读取。 */
 object SkinResolver {
-    internal fun call(target: Any?, name: String, vararg args: Any): Any? {
+    fun call(target: Any?, name: String, vararg args: Any): Any? {
         if (target == null) return null
         val method = target.javaClass.methods.firstOrNull { m ->
             m.name == name && m.parameterCount == args.size && m.parameterTypes.indices.all { i -> m.parameterTypes[i].isAssignableFrom(args[i].javaClass) }

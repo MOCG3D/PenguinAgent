@@ -17,7 +17,7 @@ public class GameChat implements Listener {
     public void onChat(AsyncPlayerChatEvent event) {
         // Public chat history is captured before moderation so an operator sees what players
         // actually typed; the image command never invents or replays anything into the world.
-        agent.spigot.onlinelist.NameMeta.Parts meta = agent.spigot.onlinelist.NameMeta.INSTANCE.read(event.getPlayer(), "", "");
+        agent.spigot.onlinelist.NameMeta.Parts meta = agent.spigot.onlinelist.NameMeta.read(event.getPlayer(), "", "");
         agent.chatlog.ChatLogStore.record(new agent.chatlog.ChatLogStore.Entry(
             event.getPlayer().getName(),
             (meta.getPrefix() + event.getPlayer().getName() + meta.getSuffix()).trim(),

@@ -240,24 +240,27 @@ class OnlineListManager(
         // 两者都未配置时不显示（不做自动探测，避免暴露公网 IP）。
         val address = config.onlineListAddress()
         return ServerSnapshot(
-            serverName = config.serverName(),
-            maxPlayers = plugin.server.maxPlayers,
-            totalOnlinePlayers = sorted.size,
-            players = sorted,
-            motd = resolveMotd(),
-            icon = loadServerIcon(),
-            serverIp = address,
-            serverPort = 0,
-            brand = config.onlineListBrand().ifBlank { runCatching { plugin.server.name }.getOrDefault("") },
-            coreVersion = runCatching { plugin.server.bukkitVersion }.getOrDefault(""),
-            protocolVersion = SelfStatusPing.cached()?.protocol?.toString().orEmpty(),
-            viaRange = runCatching { plugin.getProtocolSummary() }.getOrNull().orEmpty(),
-            tps = readTps(),
-            mspt = readMspt(),
-            memoryUsedMb = (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576L,
-            memoryMaxMb = runtime.maxMemory() / 1_048_576L,
-            ipAutoDetected = false,
-            configuredTitle = config.onlineListTitle()
+            config.serverName(),
+            plugin.server.maxPlayers,
+            sorted.size,
+            sorted,
+            System.currentTimeMillis(),
+            1,
+            1,
+            resolveMotd(),
+            loadServerIcon(),
+            address,
+            0,
+            config.onlineListBrand().ifBlank { runCatching { plugin.server.name }.getOrDefault("") },
+            runCatching { plugin.server.bukkitVersion }.getOrDefault(""),
+            SelfStatusPing.cached()?.protocol?.toString().orEmpty(),
+            runCatching { plugin.getProtocolSummary() }.getOrNull().orEmpty(),
+            readTps(),
+            readMspt(),
+            (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576L,
+            runtime.maxMemory() / 1_048_576L,
+            false,
+            config.onlineListTitle()
         )
     }
 
@@ -281,15 +284,15 @@ class OnlineListManager(
             // 完全失败时渲染器使用内置默认头像，永不留空。
             val headUrl = "" // 站点回退在受限的皮肤线程中按来源链完成
             return OnlineListPlayer(
-                name = player.name,
-                uuid = player.uniqueId.toString(),
-                skinUrl = skinUrl,
-                administrator = administrator,
-                prefix = if (showPrefix) prefix else "",
-                suffix = if (showSuffix) suffix else "",
-                headUrl = headUrl,
-                pingMs = (SkinResolver.call(player,"getPing") as? Number)?.toInt() ?: -1,
-                displayName = if(metadata.explicit)prefix+player.name+suffix else NameFormat.resolve(player,prefix,suffix)
+                player.name,
+                player.uniqueId.toString(),
+                skinUrl,
+                administrator,
+                if (showPrefix) prefix else "",
+                if (showSuffix) suffix else "",
+                headUrl,
+                (SkinResolver.call(player,"getPing") as? Number)?.toInt() ?: -1,
+                if(metadata.explicit)prefix+player.name+suffix else NameFormat.resolve(player,prefix,suffix)
             )
         }
     /**
