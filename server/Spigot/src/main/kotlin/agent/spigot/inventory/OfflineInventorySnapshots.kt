@@ -90,14 +90,14 @@ class OfflineInventorySnapshots(private val plugin: JavaPlugin) : Listener {
                 !yaml.getString("player.name").equals(playerName, true)
             ) return null
             InventorySnapshot(
-                playerName = yaml.getString("player.name")!!,
-                playerUuid = uuid,
-                capturedAt = yaml.getLong("captured-at"),
-                storage = readItems(yaml, "storage", 36),
-                armor = readItems(yaml, "armor", 4),
-                offhand = yaml.getItemStack("offhand"),
-                enderChest = readItems(yaml, "ender-chest", 27),
-                skinProfile = ServerSkinProfile.fromUrl(
+                yaml.getString("player.name")!!,
+                uuid,
+                yaml.getLong("captured-at"),
+                readItems(yaml, "storage", 36),
+                readItems(yaml, "armor", 4),
+                yaml.getItemStack("offhand"),
+                readItems(yaml, "ender-chest", 27),
+                ServerSkinProfile.fromUrl(
                     yaml.getString("skin.texture-url"), yaml.getBoolean("skin.slim")
                 )
             ).also { current[uuid] = it }
@@ -149,14 +149,14 @@ class OfflineInventorySnapshots(private val plugin: JavaPlugin) : Listener {
             ender[slot] = deserializeItem(item)
         }
         InventorySnapshot(
-            playerName = playerName,
-            playerUuid = uuid,
-            capturedAt = file.lastModified(),
-            storage = storage,
-            armor = armor,
-            offhand = offhand,
-            enderChest = ender,
-            skinProfile = null
+            playerName,
+            uuid,
+            file.lastModified(),
+            storage,
+            armor,
+            offhand,
+            ender,
+            null
         )
     }.onFailure { error ->
         plugin.logger.fine("读取原版玩家数据失败（$playerName）：${error.javaClass.simpleName}")
