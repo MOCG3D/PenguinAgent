@@ -250,7 +250,7 @@ public final class RemoteSpigotSupport {
         out.put("name", name.apply(value));
         out.put("material", value.getType().getKey().toString());
         out.put("amount", value.getAmount());
-        out.put("icon", agent.spigot.inventory.InventoryRenderer.INSTANCE.managementIcon(value));
+        out.put("icon", agent.spigot.inventory.InventoryRenderer.managementIcon(value));
         out.put("container", !contents(value).isEmpty());
         return out;
     }
