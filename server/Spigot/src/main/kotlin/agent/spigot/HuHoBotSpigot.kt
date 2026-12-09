@@ -982,10 +982,10 @@ class HuHoBotSpigot : JavaPlugin(), HuHoBot {
             return agent.spigot.remote.AiConfigSupport.handle(this, operation, arguments)
         }
         if (operation == "memory.graph") {
-            return agent.spigot.remote.handleMemoryGraph(this, arguments)
+            return agent.spigot.remote.AiConfigSupport.handleMemoryGraph(this, arguments)
         }
         if (operation == "memory.graph.write") {
-            return agent.spigot.remote.handleMemoryGraphWrite(this, arguments)
+            return agent.spigot.remote.AiConfigSupport.handleMemoryGraphWrite(this, arguments)
         }
         return agent.spigot.remote.RemoteSpigotSupport.read(this,operation,arguments,::findInventorySnapshot,::formatItem,::describeItem)
     }
