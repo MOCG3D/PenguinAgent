@@ -16,7 +16,7 @@ public final class NameFormat {
         String tab = tab(player);
         if (tab != null && meaningfulDisplayOverride(tab, player.getName())) return tab;
         for (String getter : Arrays.asList("playerListName", "getPlayerListName", "displayName", "getDisplayName")) {
-            Object raw = SkinResolver.INSTANCE.call(player, getter);
+            Object raw = SkinResolver.call(player, getter);
             if (raw == null) continue;
             String formatted;
             if (raw instanceof Component) {
@@ -77,18 +77,18 @@ public final class NameFormat {
     private static String tab(Player player) {
         try {
             Object api = Class.forName("me.neznamy.tab.api.TabAPI").getMethod("getInstance").invoke(null);
-            Object p = SkinResolver.INSTANCE.call(api, "getPlayer", player.getUniqueId());
+            Object p = SkinResolver.call(api, "getPlayer", player.getUniqueId());
             if (p == null) return null;
-            Object manager = SkinResolver.INSTANCE.call(api, "getTabListFormatManager");
+            Object manager = SkinResolver.call(api, "getTabListFormatManager");
             if (manager == null) return null;
-            String prefix = asString(SkinResolver.INSTANCE.call(manager, "getOriginalReplacedPrefix", p));
-            if (prefix == null) prefix = asString(SkinResolver.INSTANCE.call(manager, "getOriginalPrefix", p));
+            String prefix = asString(SkinResolver.call(manager, "getOriginalReplacedPrefix", p));
+            if (prefix == null) prefix = asString(SkinResolver.call(manager, "getOriginalPrefix", p));
             if (prefix == null) prefix = "";
-            String suffix = asString(SkinResolver.INSTANCE.call(manager, "getOriginalReplacedSuffix", p));
-            if (suffix == null) suffix = asString(SkinResolver.INSTANCE.call(manager, "getOriginalSuffix", p));
+            String suffix = asString(SkinResolver.call(manager, "getOriginalReplacedSuffix", p));
+            if (suffix == null) suffix = asString(SkinResolver.call(manager, "getOriginalSuffix", p));
             if (suffix == null) suffix = "";
-            String name = asString(SkinResolver.INSTANCE.call(manager, "getOriginalReplacedName", p));
-            if (name == null) name = asString(SkinResolver.INSTANCE.call(manager, "getOriginalName", p));
+            String name = asString(SkinResolver.call(manager, "getOriginalReplacedName", p));
+            if (name == null) name = asString(SkinResolver.call(manager, "getOriginalName", p));
             if (name == null) name = player.getName();
             String combined = prefix + name + suffix;
             return !McTextParser.plainText(combined).trim().isEmpty() ? combined : null;

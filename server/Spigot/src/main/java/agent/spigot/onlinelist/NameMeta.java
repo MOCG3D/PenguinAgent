@@ -43,11 +43,11 @@ public final class NameMeta {
         org.bukkit.scoreboard.Team team = null;
         try { team = player.getScoreboard().getEntryTeam(player.getName()); } catch (Throwable ignored) { }
         String boardPrefix = text(firstNonNull(
-            SkinResolver.INSTANCE.call(team, "prefix"),
-            SkinResolver.INSTANCE.call(team, "getPrefix")));
+            SkinResolver.call(team, "prefix"),
+            SkinResolver.call(team, "getPrefix")));
         String boardSuffix = text(firstNonNull(
-            SkinResolver.INSTANCE.call(team, "suffix"),
-            SkinResolver.INSTANCE.call(team, "getSuffix")));
+            SkinResolver.call(team, "suffix"),
+            SkinResolver.call(team, "getSuffix")));
         Pair<String, String> vault = (lp.getFirst().isEmpty() && lp.getSecond().isEmpty() && tab == null)
             ? vault(player) : null;
         String display = NameFormat.resolve(player, "", "");
@@ -68,7 +68,7 @@ public final class NameMeta {
             vault != null ? vault.getFirst() : null,
             inferredPrefix);
         String selectedPrefix = firstNonBlank(prefixCandidates);
-        String teamColour = stringOrEmpty(SkinResolver.INSTANCE.call(team, "getColor"));
+        String teamColour = stringOrEmpty(SkinResolver.call(team, "getColor"));
         String prefix = (selectedPrefix.isEmpty() || selectedPrefix.equals(boardPrefix))
             ? selectedPrefix + teamColour : selectedPrefix;
         List<String> suffixCandidates = Arrays.asList(
@@ -102,7 +102,7 @@ public final class NameMeta {
     private static String placeholders(Player player, String input) {
         int ping = -1;
         try {
-            Object value = SkinResolver.INSTANCE.call(player, "getPing");
+            Object value = SkinResolver.call(player, "getPing");
             if (value instanceof Number) ping = ((Number) value).intValue();
         } catch (Throwable ignored) { }
         // Proxies and test doubles may not expose a world/server; placeholders degrade, never throw.
@@ -139,14 +139,14 @@ public final class NameMeta {
     private static Pair<String, String> tab(Player player) {
         try {
             Object api = Class.forName("me.neznamy.tab.api.TabAPI").getMethod("getInstance").invoke(null);
-            Object p = SkinResolver.INSTANCE.call(api, "getPlayer", player.getUniqueId());
+            Object p = SkinResolver.call(api, "getPlayer", player.getUniqueId());
             if (p == null) return null;
-            Object m = SkinResolver.INSTANCE.call(api, "getTabListFormatManager");
+            Object m = SkinResolver.call(api, "getTabListFormatManager");
             if (m == null) return null;
-            Object pre = firstNonNull(SkinResolver.INSTANCE.call(m, "getOriginalReplacedPrefix", p),
-                SkinResolver.INSTANCE.call(m, "getOriginalPrefix", p));
-            Object suf = firstNonNull(SkinResolver.INSTANCE.call(m, "getOriginalReplacedSuffix", p),
-                SkinResolver.INSTANCE.call(m, "getOriginalSuffix", p));
+            Object pre = firstNonNull(SkinResolver.call(m, "getOriginalReplacedPrefix", p),
+                SkinResolver.call(m, "getOriginalPrefix", p));
+            Object suf = firstNonNull(SkinResolver.call(m, "getOriginalReplacedSuffix", p),
+                SkinResolver.call(m, "getOriginalSuffix", p));
             return new Pair<>(pre != null ? pre.toString() : "", suf != null ? suf.toString() : "");
         } catch (Throwable ignored) {
             return null;
@@ -159,9 +159,9 @@ public final class NameMeta {
             Object provider = player.getServer().getServicesManager().load(type);
             if (provider == null) return null;
             java.util.function.Function<String, String> get = name -> {
-                Object direct = SkinResolver.INSTANCE.call(provider, name, player);
+                Object direct = SkinResolver.call(provider, name, player);
                 if (direct != null) return direct.toString();
-                Object withWorld = SkinResolver.INSTANCE.call(provider, name, player.getWorld().getName(), player);
+                Object withWorld = SkinResolver.call(provider, name, player.getWorld().getName(), player);
                 return withWorld != null ? withWorld.toString() : "";
             };
             return new Pair<>(get.apply("getPlayerPrefix"), get.apply("getPlayerSuffix"));

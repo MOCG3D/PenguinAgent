@@ -30,7 +30,7 @@ public final class ServerSkinProfile {
         }
         ServerSkinProfile fromProfile = fromProfile(profile);
         if (fromProfile != null) return fromProfile;
-        return fromUrl(agent.spigot.onlinelist.SkinResolver.INSTANCE.resolve(player), false);
+        return fromUrl(agent.spigot.onlinelist.SkinResolver.resolve(player), false);
     }
 
     public static ServerSkinProfile fromProfile(Object profile) {
