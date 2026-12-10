@@ -861,6 +861,9 @@ public class ConfigManager {
     }
 
     public boolean agentEnabled() { return aiGetBoolean("agent.enabled", false); }
+    /** QQ 模拟网关开关（bot.mock-gateway，测试专用，默认关）。 */
+    public boolean qqMockGateway() { return plugin.getConfig().getBoolean("bot.mock-gateway", false); }
+
     public boolean isAgentProEnabled() { return aiGetBoolean("agent-pro.enabled", false); }
     public String agentBaseUrl() {
         String v = aiGetString("agent.base-url", "");

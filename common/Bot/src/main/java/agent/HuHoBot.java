@@ -373,6 +373,9 @@ public interface HuHoBot extends LoggerProvider, ConfigProvider, CommandProvider
     /** Agent Pro 扩展桥：平台实现脚本扩展系统时返回实例；未实现返回 null（Agent Pro 工具对 AI 隐藏）。 */
     default agent.ai.ExtensionBridge getExtensionBridge() { return null; }
 
+    /** QQ 模拟网关（tests/qq-mock）：true 时连接本地 mock（sandbox HTTP + ws://127.0.0.1:9001），测试专用。 */
+    default boolean isQqMockGateway() { return false; }
+
     /** Agent Pro 模式开关（透传 ConfigProvider，便于 AgentProTools 统一访问）。 */
     @Override
     default boolean isAgentProEnabled() {

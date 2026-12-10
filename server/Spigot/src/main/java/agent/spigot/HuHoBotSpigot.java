@@ -150,6 +150,11 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
     }
 
     @Override
+    public boolean isQqMockGateway() {
+        return configReady() && configManager.qqMockGateway();
+    }
+
+    @Override
     public void onEnable() {
         instance = this;
         // 无头环境兜底：所有图片渲染（查在线/背包/聊天记录）都走 Java2D 软件渲染。

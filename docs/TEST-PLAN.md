@@ -55,6 +55,14 @@
 | 17 | 多群隔离 | A 群白名单命令在 B 群不可用 |
 | 18 | 私聊/群聊路由 | 单聊与群聊各自通道正确 |
 
+### 当前进度（2026-12-11）
+- ✅ MockGateway 实现（WS op10/2/0/1/11 + REST + events/ 目录注入 + requests.log 全记录）
+- ✅ 端到端 WS 链路：Paper 真实服务端插件 → 本地网关 握手/鉴权(token)/READY/心跳/事件注入 **全通**
+- ✅ 插件侧 mock 开关：`bot.mock-gateway: true`（HuHoBot.isQqMockGateway + QClient mock 分支）
+- ⚠️ HTTP REST 回复链路受阻：access token 硬编码 bots.qq.com:443 + 沙盒禁绑 443（解法 A/B 见 tests/qq-mock/README.md）
+- ✅ TLS：自签证书（SAN 含 127.0.0.1）+ JDK cacerts 导入；hostname 验证通过（/users/@me 到达 mock）
+- 📋 用例 1-18：等 HTTP 链路解锁（解法 A 真机）或应用层注入（解法 B）后逐条执行
+
 ### 验收标准
 - 每条用例写成可重复执行的脚本（`tests/qq-mock/case-XX.*`），输出 PASS/FAIL；
 - 18 条全 PASS 才算"QQ 链路测试通过"；

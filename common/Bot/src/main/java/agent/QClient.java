@@ -270,10 +270,29 @@ public final class QClient {
             groupMessageHandler = new GroupMessageHandler(plugin);
             connectedReady = false;
             starter = new Starter(appid, secret);
+            if (plugin.isQqMockGateway()) {
+                // 测试专用：连本地模拟网关（tests/qq-mock）。
+                starter.getConfig().setWslink("ws://127.0.0.1:9001");
+            }
             starter.getConfig().setCode(Intents.PUBLIC_INTENTS.and(Intents.GROUP_INTENTS));
             LoggerImpl.INSTANCE.setLogLevel(1);
             if (logFilePattern != null) LoggerImpl.INSTANCE.setOutFile(logFilePattern);
             starter.run();
+            if (plugin.isQqMockGateway()) {
+                // SDK HTTP 客户端用 @HttpClient("{...Starter.net}") 值占位符：每次请求按路径
+                // 从 contextManager 取 base，所以这里要同时更新实例字段与框架注册的实体。
+                try {
+                    java.lang.reflect.Field netField = starter.getClass().getField("net");
+                    netField.set(starter, "https://127.0.0.1:8443/");
+                } catch (Throwable ignored) { }
+                try {
+                    starter.APPLICATION.INSTANCE.getContextManager()
+                        .append("https://127.0.0.1:8443/", "io.github.kloping.qqbot.Starter.net");
+                } catch (Throwable t) {
+                    plugin.log_warning("QQ 模拟网关 HTTP 实体更新失败：" + t.getMessage());
+                }
+                plugin.log_warning("QQ 模拟网关已启用：WS=ws://127.0.0.1:9001，HTTP=https://127.0.0.1:8443");
+            }
             starter.registerListenerHost(groupMessageHandler);
             starter.registerListenerHost(new AgentInteractionListener());
             starter.registerListenerHost(new ListenerHost() {
