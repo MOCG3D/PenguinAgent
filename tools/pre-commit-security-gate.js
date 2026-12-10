@@ -34,7 +34,7 @@ const SECRET_PATTERNS = [
 /** 白名单路径：测试夹具里的假密钥不算泄密。 */
 const ALLOW_PREFIXES = ['deps/', '.work/', 'docs/qa-examples/'];
 /** 只检查文本类扩展名。 */
-const TEXT_EXT = /\.(java|kt|kts|js|mjs|cjs|ts|py|sh|yml|yaml|json|md|txt|xml|html|css|properties|gradle|toml|cfg|ini|conf)$/;
+const TEXT_EXT = /\.(java|kt|kts|js|mjs|cjs|ts|py|sh|yml|yaml|json|md|txt|xml|html|css|properties|gradle|toml|cfg|ini|conf|pem|p12|key|crt|env)$/;
 const TEXT_BASENAMES = /^(plugin\.yml|config\.yml|ai\.yml|Dockerfile|Makefile|\.gitignore|Q&A\.md)$/i;
 
 function fail(message) {
