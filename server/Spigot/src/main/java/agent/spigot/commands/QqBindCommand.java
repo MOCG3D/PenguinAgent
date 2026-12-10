@@ -51,7 +51,7 @@ public class QqBindCommand implements CommandExecutor {
             return true;
         }
 
-        agent.spigot.HuHoBotSpigot plugin = agent.spigot.HuHoBotSpigot.Companion.getInstance();
+        agent.spigot.HuHoBotSpigot plugin = agent.spigot.HuHoBotSpigot.getInstance();
         if (plugin == null) return true;
 
         BindResult result = BindingCommands.completeBind(
