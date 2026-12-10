@@ -62,7 +62,7 @@
 
 ### ☕ Java 原生版（v2.2.0 新增）
 
-**common-Bot 公共运行时已 100% 纯 Java 手写（149 文件 / 26,111 行，0 行 Kotlin 残留）**——非机械转换，逐块人工改写并经全量测试与渲染回归验证。`HuHoBot-Penguin-2.2.0-java.jar` 为 Java 版基线产物，对 GraalVM native-image、JVM 调优与二次开发更友好（对应议题 [#67](https://github.com/HuHoBot/PenguinAgent/issues/67)）。
+**全仓库主源码已 100% 纯 Java 手写（common-Bot 149 文件 / 26,111 行 + AdapterCommon + Nukkit + Allay + Proxy + Spigot 全部 6 平台适配层，0 行 Kotlin 残留）**——非机械转换，逐块人工改写并经全量测试（Spigot 116 项 + common-Bot 全部）与渲染回归验证。`HuHoBot-Penguin-2.2.0-java.jar` 与 `HuHoBot-Penguin_Proxy-2.2.0-java.jar` 为已发布的平台级 Java 版产物，对 GraalVM native-image、JVM 调优与二次开发更友好（对应议题 [#67](https://github.com/HuHoBot/PenguinAgent/issues/67)，已达成并关闭）。（议题 [#67](https://github.com/HuHoBot/PenguinAgent/issues/67)）
 
 ### 📥 下载（[Release v2.2.0](https://github.com/MOCG3D/PenguinAgent/releases/tag/v2.2.0)）
 
