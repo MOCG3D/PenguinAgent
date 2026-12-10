@@ -50,7 +50,7 @@ public final class HuHoBotFabricMod implements DedicatedServerModInitializer, Hu
         log_info("HuHoBot Penguin（Fabric 原生版）核心 v" + CORE_VERSION + " · 适配 v" + ADAPTER_VERSION + " 正在加载…");
 
         // 分支迁移：其它发行版/分支的 jar 直接替换时自动迁移配置并矫正 URL
-        agent.migration.BranchMigration.INSTANCE.setFlatYamlLoader( file -> {
+        agent.migration.BranchMigration.setFlatYamlLoader( file -> {
             java.util.Properties props = new java.util.Properties();
             try {
                 for (String line : java.nio.file.Files.readAllLines(file.toPath())) {
@@ -74,7 +74,7 @@ public final class HuHoBotFabricMod implements DedicatedServerModInitializer, Hu
             return out;
         });
         try {
-            agent.migration.BranchMigration.INSTANCE.run(getDataDirectory().getParentFile(), configManager.getConfigFile(), arg -> { log_info(arg); return kotlin.Unit.INSTANCE; });
+            agent.migration.BranchMigration.run(getDataDirectory().getParentFile(), configManager.getConfigFile(), arg -> { log_info(arg); return kotlin.Unit.INSTANCE; });
         } catch (Throwable t) {
             log_warning("分支迁移跳过: " + t.getMessage());
         }
@@ -159,16 +159,16 @@ public final class HuHoBotFabricMod implements DedicatedServerModInitializer, Hu
 
     @Override public Cancelable submit(Runnable task) {
         MinecraftServer srv = server;
-        if (srv == null) { CompletableFuture.runAsync(task); return () -> { }; }
+        if (srv == null) { CompletableFuture.runAsync(task); return new Cancelable() { @Override public void cancel() { } }; }
         srv.execute(task);
-        return () -> { };
+        return new Cancelable() { @Override public void cancel() { } };
     }
 
     @Override public Cancelable submitLater(long delay, Runnable task) {
         // 简化：线程 sleep 后在公共池执行（tick 精度非必需）
         long ms = Math.max(0, delay * 50);
         CompletableFuture.delayedExecutor(ms, java.util.concurrent.TimeUnit.MILLISECONDS).execute(task);
-        return () -> { };
+        return new Cancelable() { @Override public void cancel() { } };
     }
 
     @Override public Cancelable submitTimer(long delay, long period, Runnable task) {

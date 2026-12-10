@@ -53,17 +53,17 @@ public final class HuHoBotForgeMod implements HuHoBot {
         activityStore = new agent.render.ActivityStore(new java.io.File(configManager.dataDirectory(), "activity.db"));
         activityStore.start();
         agent.chatlog.ChatLogStore.configure(configManager.chatlogKeep());
-        agent.monitor.DailyReportTask.INSTANCE.start(this);
-        agent.monitor.OnlineHistoryStore.INSTANCE.configure(configManager.dataDirectory().getParentFile());
+        agent.monitor.DailyReportTask.start(this);
+        agent.monitor.OnlineHistoryStore.configure(configManager.dataDirectory().getParentFile());
         log_info("HuHoBot Penguin（Forge 原生版）核心 v" + CORE_VERSION + " · 适配 v" + ADAPTER_VERSION + " 正在加载…");
 
         // 分支迁移
-        agent.migration.BranchMigration.INSTANCE.setFlatYamlLoader(file -> {
+        agent.migration.BranchMigration.setFlatYamlLoader(file -> {
             try { return ForgeConfigManager.parseYaml(file); }
             catch (java.io.IOException ex) { return java.util.Map.of(); }
         });
         try {
-            agent.migration.BranchMigration.INSTANCE.run(getDataDirectory().getParentFile(), configManager.getConfigFile(),
+            agent.migration.BranchMigration.run(getDataDirectory().getParentFile(), configManager.getConfigFile(),
                 arg -> { log_info(arg); return kotlin.Unit.INSTANCE; });
         } catch (Throwable t) {
             log_warning("分支迁移跳过: " + t.getMessage());
@@ -104,7 +104,7 @@ public final class HuHoBotForgeMod implements HuHoBot {
             String uuid = store.findUuidByName(playerName);
             if (uuid == null) return null;
             agent.render.PlayerSkin skin = null;
-            try { skin = agent.render.DefaultPlayerSkinProvider.INSTANCE.defaultSkin(uuid, "1.21"); } catch (Throwable ignored) {}
+            try { skin = agent.render.DefaultPlayerSkinProvider.defaultSkin(uuid, "1.21"); } catch (Throwable ignored) {}
             java.awt.image.BufferedImage model = null;
             if (skin != null) { try { model = new agent.render.PlayerModelRenderer(180, 360).render(skin); } catch (Throwable ignored) {} }
             java.awt.image.BufferedImage head = null;
@@ -115,7 +115,7 @@ public final class HuHoBotForgeMod implements HuHoBot {
                 g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
                 g.drawImage(h, 0, 0, 54, 54, null); g.dispose();
             } catch (Throwable ignored) {} }
-            return agent.render.PlayerInfoCardRenderer.INSTANCE.render(store,
+            return agent.render.PlayerInfoCardRenderer.render(store,
                 new agent.render.PlayerInfoCardRenderer.Prepared(playerName, false, head, model));
         } catch (Throwable t) {
             return null;
@@ -188,16 +188,16 @@ public final class HuHoBotForgeMod implements HuHoBot {
     @Override public Cancelable submit(Runnable task) {
         Object srv = mcServer;
         if (srv != null) {
-            try { srv.getClass().getMethod("execute", Runnable.class).invoke(srv, task); return () -> { }; }
+            try { srv.getClass().getMethod("execute", Runnable.class).invoke(srv, task); return new Cancelable() { @Override public void cancel() { } }; }
             catch (Exception ignored) {}
         }
         CompletableFuture.runAsync(task);
-        return () -> { };
+        return new Cancelable() { @Override public void cancel() { } };
     }
 
     @Override public Cancelable submitLater(long delay, Runnable task) {
         CompletableFuture.delayedExecutor(Math.max(0, delay * 50), java.util.concurrent.TimeUnit.MILLISECONDS).execute(task);
-        return () -> { };
+        return new Cancelable() { @Override public void cancel() { } };
     }
 
     @Override public Cancelable submitTimer(long delay, long period, Runnable task) {

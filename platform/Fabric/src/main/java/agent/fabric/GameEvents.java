@@ -9,13 +9,13 @@ public final class GameEvents {
     public static void onJoin(HuHoBotFabricMod bot, String playerName) {
         var fmt = bot.getPlayerEventFormat();
         if (!fmt.getJoinEnabled() && !fmt.getAlwaysForward()) return;
-        if (QClient.INSTANCE.getStarter() != null) QClient.INSTANCE.broadcastPlayerJoin(playerName);
+        if (QClient.getStarter() != null) QClient.broadcastPlayerJoin(playerName);
     }
 
     public static void onQuit(HuHoBotFabricMod bot, String playerName) {
         var fmt = bot.getPlayerEventFormat();
         if (!fmt.getQuitEnabled() && !fmt.getAlwaysForward()) return;
-        if (QClient.INSTANCE.getStarter() != null) QClient.INSTANCE.broadcastPlayerQuit(playerName);
+        if (QClient.getStarter() != null) QClient.broadcastPlayerQuit(playerName);
     }
 
     public static void onChat(HuHoBotFabricMod bot, String playerName, String raw) {
@@ -27,6 +27,6 @@ public final class GameEvents {
             message = message.replaceAll("§.", "").replaceAll("&[0-9a-fk-orA-FK-OR]", "");
         }
         if (message.isBlank()) return;
-        if (QClient.INSTANCE.getStarter() != null) QClient.INSTANCE.broadcastGameMessage(playerName, message);
+        if (QClient.getStarter() != null) QClient.broadcastGameMessage(playerName, message);
     }
 }
