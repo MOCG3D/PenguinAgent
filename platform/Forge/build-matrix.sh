@@ -38,8 +38,15 @@ for ENTRY in $LIST; do
   head -c2 "$D/javafmllanguage.jar" 2>/dev/null | grep -q PK || JF_JAR=""
   # 编译验证（反射方案只需 forge 类 + 注解）
   rm -rf build/matrix-classes && mkdir -p build/matrix-classes
+  # eventbus 7.x（Forge 58+/1.21.8+）：SubscribeEvent 移到 listener 子包
+  SRC_DIR=src/main/java
+  if [[ "$FV" == 58.* ]]; then
+    rm -rf build/src-58 && cp -r src/main/java build/src-58
+    find build/src-58 -name '*.java' -exec sed -i 's|import net.minecraftforge.eventbus.api.SubscribeEvent;|import net.minecraftforge.eventbus.api.listener.SubscribeEvent;|' {} +
+    SRC_DIR=build/src-58
+  fi
   CP="$D/forge-universal.jar:$D/eventbus.jar:$D/fmlcore.jar:$D/javafmllanguage.jar:$D/kotlin-stdlib.jar:$D/slf4j-api.jar:$COMMON_JAR"
-  if $JAVA/bin/javac --release 17 -cp "$CP" -d build/matrix-classes $(find src/main/java -name '*.java') 2>build/matrix-err.txt; then
+  if $JAVA/bin/javac --release 17 -cp "$CP" -d build/matrix-classes $(find $SRC_DIR -name '*.java') 2>build/matrix-err.txt; then
     # 合并运行时
     python3 - "$COMMON_JAR" "../../server/Spigot/build/libs/HuHoBot-Penguin-2.2.0.jar" "build/matrix/HuHoBot-Penguin-Forge-$MC-1.0.0.jar" "$D" <<'PY'
 import sys, zipfile
