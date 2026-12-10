@@ -203,7 +203,7 @@ public final class HuHoBotForgeMod implements HuHoBot {
     @Override public Cancelable submitTimer(long delay, long period, Runnable task) {
         var pool = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
         pool.scheduleAtFixedRate(task, Math.max(0, delay * 50), Math.max(1, period * 50), java.util.concurrent.TimeUnit.MILLISECONDS);
-        return () -> pool.shutdownNow();
+        return new Cancelable() { @Override public void cancel() { pool.shutdownNow(); } };
     }
 
     /* ───────────────── 平台数据 ───────────────── */

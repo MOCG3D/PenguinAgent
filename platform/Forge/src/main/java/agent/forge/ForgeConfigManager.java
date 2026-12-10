@@ -112,7 +112,7 @@ public final class ForgeConfigManager extends agent.config.AgentConfigReader {
 
     public java.util.List<String> filterRegexList() { return getList("filter-regex"); }
     public AdminMode adminMode() {
-        AdminMode m = AdminMode.Companion.from(get("admin.mode", "both"));
+        AdminMode m = AdminMode.from(get("admin.mode", "both"));
         return m == null ? AdminMode.BOTH : m;
     }
     public java.util.List<String> adminOpenIds() { return getList("admin.openids"); }
