@@ -95,3 +95,12 @@
 - ✅ 安全门补盲点：pem/p12/key/crt/env 纳入扫描。
 - 📋 待办：空 catch 146 处抽查处加固；QQ 用例解法 B（应用层事件注入单测——需构造 SDK GroupMessageEvent，
   探明 SDK 事件构造器后逐条实现）；BungeeCord 镜像寻找。
+
+## 七、QQ 用例解法 B 实现路径探明（2026-12-11 07:30）
+
+- SDK 事件链：`GroupMessageEvent`（接口）→ 实现类 `io.github.kloping.qqbot.impl.message.v2.BaseGroupMessageEvent`
+  （构造需 Contact/Member/V2MsgData 链）；回复直接调 `QClient.replyText`（静态，依赖 starter.APPLICATION）。
+- 实现方案：单测中反射把 `QClient.starter` 字段设为 mock Starter（token 获取走 mock HTTP 或预置 AccessToken），
+  构造 BaseGroupMessageEvent 注入 → 断言 replyText 到达 mock（沿用 requests.log 断言模式）。
+- 工程量：SDK 内部类构造链较深（~2-3 轮）。**优先级排在真实服务器/容器环境使用解法 A 之后**——
+  解法 A 在有 root 的环境一次配好即可跑全部 18 条用例（含网络异常类 13/14，B 无法覆盖）。
