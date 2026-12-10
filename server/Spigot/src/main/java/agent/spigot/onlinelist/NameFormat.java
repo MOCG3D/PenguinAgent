@@ -35,7 +35,7 @@ public final class NameFormat {
     }
 
     /** 宿主 Adventure 与插件内重定位 Adventure 不同类加载器时，经 JSON 无损转换。 */
-    static String serverComponent(Object raw) {
+    public static String serverComponent(Object raw) {
         try {
             if (raw instanceof Component) return MiniMessage.miniMessage().serialize((Component) raw);
             ClassLoader hostLoader = raw.getClass().getClassLoader();
@@ -55,7 +55,7 @@ public final class NameFormat {
         }
     }
 
-    static boolean meaningfulDisplayOverride(String formatted, String name) {
+    public static boolean meaningfulDisplayOverride(String formatted, String name) {
         if (formatted == null || formatted.trim().isEmpty()) return false;
         List<agent.text.TextSegment> parts = McTextParser.parse(formatted);
         StringBuilder plainBuilder = new StringBuilder();

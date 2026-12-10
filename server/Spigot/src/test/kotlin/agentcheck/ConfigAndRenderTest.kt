@@ -21,7 +21,7 @@ import kotlin.test.*
 import org.bukkit.configuration.file.YamlConfiguration
 
 class ConfigAndRenderTest {
-    @BeforeTest fun fonts(){if(!agent.spigot.manager.FontManager.isBundledReady())agent.spigot.manager.FontManager.initialize(Files.createTempDirectory("render-fonts").toFile())}
+    @BeforeTest fun fonts(){if(!agent.spigot.manager.FontManager.isBundledReady())agent.spigot.manager.FontManager.initialize(Files.createTempDirectory("render-fonts").toFile(), {}, {})}
     private val defaults=javaClass.getResourceAsStream("/config.yml")!!.bufferedReader().use { it.readText() }
     @Test fun misplacedCustomTextMigratesWithoutLoss() {
         val old="""config-version: 14
@@ -123,7 +123,7 @@ other-plugin:
     }
     @Test fun paginationPreservesAllInformation() {
         val snapshot=ServerSnapshot("Test",20,2,listOf(OnlineListPlayer("a","1",null,false),OnlineListPlayer("b","2",null,false)),
-            motd="<red>A\nB",serverIp="mc.example.com",tps=19.8,protocolVersion="774")
+            System.currentTimeMillis(),1,1,"<red>A\nB",null,"mc.example.com",25565,"","","774","",19.8,null,0L,0L,false,"在线列表")
         val page=OnlineListPages.page(snapshot,2,1)
         assertEquals(snapshot.motd,page.motd);assertEquals(19.8,page.tps);assertEquals("774",page.protocolVersion)
         assertEquals(2,page.currentPage);assertEquals(2,page.totalPages)
@@ -132,7 +132,7 @@ other-plugin:
         val base=System.currentTimeMillis()-48*3600000L
         val points=(0..96).map { i -> (base+i*1800000L) to (i%19) }
         val renderer=OnlineListRenderer(AvatarCache(Executor{it.run()},100,100,8,false))
-        val ticks=renderer.trendTimeLabels(points,7)
+        val ticks=OnlineListRenderer.trendTimeLabels(points,7,java.time.ZoneId.of("Asia/Shanghai"))
         assertEquals(7,ticks.size)
         assertEquals(0.0,ticks.first().first)
         assertEquals(1.0,ticks.last().first)
@@ -141,10 +141,10 @@ other-plugin:
     }
     @Test fun adminsAndTitledCardsHaveDistinctStatusAndLatencySizes() {
         val renderer=OnlineListRenderer(AvatarCache(Executor{it.run()},100,100,8,false))
-        assertEquals("ADMIN",renderer.playerStatus(OnlineListPlayer("Root","r",null,true)))
-        assertEquals("ONLINE",renderer.playerStatus(OnlineListPlayer("Guest","g",null,false)))
-        assertTrue(renderer.latencySize()>renderer.statusSize())
-        assertTrue(renderer.latencySize()<20)
+        assertEquals("ADMIN",OnlineListRenderer.playerStatus(OnlineListPlayer("Root","r",null,true)))
+        assertEquals("ONLINE",OnlineListRenderer.playerStatus(OnlineListPlayer("Guest","g",null,false)))
+        assertTrue(OnlineListRenderer.latencySize()>OnlineListRenderer.statusSize())
+        assertTrue(OnlineListRenderer.latencySize()<20)
     }
     private fun variedPlayers(count:Int,seed:Long):List<OnlineListPlayer> {
         val random=java.util.Random(seed)
@@ -190,7 +190,7 @@ other-plugin:
         for(i in 0..96) OnlineHistoryStore.record((10+9*kotlin.math.sin(i*0.2)).toInt().coerceAtLeast(0),now-(96-i)*1800000L)
         for(n in listOf(0,1,3,12,27,60)) {
           for(seed in listOf(7L,773104L,20261120L)) {
-            val players=variedPlayers(n,seed).mapIndexed { index,p -> p.copy(skinUrl="https://fixture.example/skin/$index.png") }
+            val players=variedPlayers(n,seed).mapIndexed { index,p -> p.copySkinUrl("https://fixture.example/skin/$index.png") }
             val fixtureSkin=javaClass.getResourceAsStream("/online/head-${listOf("alex","ari","efe","kai","makena","noor","steve","sunny","zuri")[Math.floorMod(seed.toInt(),9)]}.png")!!.use { ImageIO.read(it) }
             val skins=(0..8).associate { index ->
                 val face=javaClass.getResourceAsStream("/online/head-${listOf("alex","ari","efe","kai","makena","noor","steve","sunny","zuri")[index]}.png")!!.use { ImageIO.read(it) }
@@ -206,8 +206,8 @@ other-plugin:
                     g.drawString("M",14,46);g.dispose()
                 }
             }
-            val s=ServerSnapshot("MLBS 测试服务器",2026,n,OnlineListPages.sorted(players),motd="<red>第一行 <gradient:#247894:#854480>渐变</gradient>\n<blue>第二行 MOTD",icon=icon,serverIp="mc.example.com",brand="Leaf",coreVersion="1.21.11-R0.1-SNAPSHOT-TEST",protocolVersion="774",viaRange="1.8 ~ 1.21.11",tps=19.8,mspt=12.4,memoryUsedMb=123456,memoryMaxMb=1048576)
-            val r=OnlineListRenderer(AvatarCache(Executor{it.run()},100,100,128,true,sources=emptyList(),fetcher={url->skins[(url.substringAfterLast('/').substringBefore('.').toIntOrNull()?:0)%9]}),3,"","POWERED BY MLBS",customLines=listOf("<green>服务器: MLBS | 腐竹: MOCG3D"))
+            val s=ServerSnapshot("MLBS 测试服务器",2026,n,OnlineListPages.sorted(players),System.currentTimeMillis(),1,1,"<red>第一行 <gradient:#247894:#854480>渐变</gradient>\n<blue>第二行 MOTD",icon,"mc.example.com",25565,"Leaf","1.21.11-R0.1-SNAPSHOT-TEST","774","1.8 ~ 1.21.11",19.8,12.4,123456L,1048576L,false,"在线列表")
+            val r=OnlineListRenderer(AvatarCache(Executor{it.run()},100,100,128,true,emptyList<BufferedImage>(),emptyList<Map<String, String>>()){url: String -> skins[(url.substringAfterLast('/').substringBefore('.').toIntOrNull() ?: 0) % 9]},3,"","POWERED BY MLBS",null,100,listOf("<green>服务器: MLBS | 腐竹: MOCG3D"),"在线列表")
             val l=r.layout(s)
             assertEquals(24,l.players.y);assertEquals(24,l.sidebar.y)
             for(b in listOf(l.players,l.sidebar,l.trend,l.metrics,l.footer)) {
@@ -218,8 +218,8 @@ other-plugin:
                 val overlaps=tile.x<l.trend.x+l.trend.w&&tile.x+tile.w>l.trend.x&&tile.y<l.trend.y+l.trend.h&&tile.y+tile.h>l.trend.y
                 assertFalse(overlaps)
             }
-            assertTrue(r.latencyColour(30).green>r.latencyColour(30).red)
-            assertTrue(r.latencyColour(400).red>r.latencyColour(400).green)
+            assertTrue(OnlineListRenderer.latencyColour(30).green>OnlineListRenderer.latencyColour(30).red)
+            assertTrue(OnlineListRenderer.latencyColour(400).red>OnlineListRenderer.latencyColour(400).green)
             val bars=r.performanceFractions(s)
             assertEquals(3,bars.size);assertTrue(bars[0]>.9);assertTrue(bars[1]>.24 && bars[1]<.25);assertTrue(bars[2] in 0.0..1.0)
             val bytes=r.render(s);val image=ImageIO.read(java.io.ByteArrayInputStream(bytes))

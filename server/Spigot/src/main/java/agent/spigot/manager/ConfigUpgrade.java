@@ -143,7 +143,8 @@ public final class ConfigUpgrade {
             String value = matcher.group(2).trim();
             if (!value.startsWith("&") || value.length() < 2
                 || "0123456789abcdefklmnorx#".indexOf(Character.toLowerCase(value.charAt(1))) < 0) continue;
-            rows[i] = matcher.group(1) + "'" + value.replace("'", "''") + "'" + matcher.group(3);
+            rows[i] = matcher.group(1) + "'" + value.replace("'", "''") + "'"
+                + (matcher.group(3) != null ? matcher.group(3) : "");
         }
         return String.join("\n", rows);
     }

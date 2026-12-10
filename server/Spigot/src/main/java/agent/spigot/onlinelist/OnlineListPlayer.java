@@ -34,6 +34,27 @@ public final class OnlineListPlayer {
         this(name, uuid, skinUrl, administrator, "", "", "", -1, "");
     }
 
+    public OnlineListPlayer(String name, String uuid, String skinUrl, boolean administrator, String prefix) {
+        this(name, uuid, skinUrl, administrator, prefix, "", "", -1, "");
+    }
+
+    public OnlineListPlayer(String name, String uuid, String skinUrl, boolean administrator,
+                            String prefix, String suffix) {
+        this(name, uuid, skinUrl, administrator, prefix, suffix, "", -1, "");
+    }
+
+    /** 还原 KT copy(prefix=,suffix=) 语义。 */
+    public OnlineListPlayer copyWith(String newPrefix, String newSuffix) {
+        return new OnlineListPlayer(name, uuid, skinUrl, administrator,
+            newPrefix, newSuffix, headUrl, pingMs, displayName);
+    }
+
+    /** 还原 KT copy(skinUrl=) 语义。 */
+    public OnlineListPlayer copySkinUrl(String newSkinUrl) {
+        return new OnlineListPlayer(name, uuid, newSkinUrl, administrator,
+            prefix, suffix, headUrl, pingMs, displayName);
+    }
+
     public String getName() { return name; }
     public String getUuid() { return uuid; }
     public String getSkinUrl() { return skinUrl; }

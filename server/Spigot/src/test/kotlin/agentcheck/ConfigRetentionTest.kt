@@ -202,9 +202,9 @@ agent:
 
     @Test fun unchangedReloadReusesPreparedInventoryBackgrounds() {
         val folder=java.nio.file.Files.createTempDirectory("reuse-inventory-backgrounds").toFile()
-        agent.spigot.inventory.InventoryRenderer.init(folder)
+        agent.spigot.inventory.InventoryRenderer.init(folder, false, "", "", "", "")
         val count=agent.spigot.inventory.InventoryRenderer.backgroundPreparations.get()
-        repeat(3) { agent.spigot.inventory.InventoryRenderer.init(folder) }
+        repeat(3) { agent.spigot.inventory.InventoryRenderer.init(folder, false, "", "", "", "") }
         assertEquals(count,agent.spigot.inventory.InventoryRenderer.backgroundPreparations.get())
     }
 

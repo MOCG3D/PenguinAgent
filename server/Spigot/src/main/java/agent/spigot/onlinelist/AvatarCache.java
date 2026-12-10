@@ -131,8 +131,8 @@ public class AvatarCache {
 
     /** find 返回 Pair(first=图, second=是否已是头像)；false 时需裁头。 */
     private BufferedImage findFromSites(OnlineListPlayer player) {
-        kotlin.jvm.functions.Function1<String, byte[]> callback = fetcher != null
-            ? url -> fetcher.apply(url)
+        java.util.function.Function<String, byte[]> callback = fetcher != null
+            ? fetcher
             : url -> provider.fetchUrl(url, 4 * 1024 * 1024);
         kotlin.Pair<BufferedImage, Boolean> pair = provider.find(player, callback);
         if (pair == null) return null;

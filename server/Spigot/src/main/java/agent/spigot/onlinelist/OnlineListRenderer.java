@@ -74,6 +74,23 @@ public class OnlineListRenderer {
     private final int main;
     private final String family;
 
+    /** 测试/调用方便捷重载（还原 KT 默认参数语义）。 */
+    public OnlineListRenderer(AvatarCache avatarCache) {
+        this(avatarCache, 2, "", "", null, 100, null, "在线列表");
+    }
+
+    public OnlineListRenderer(AvatarCache avatarCache, List<String> customLines) {
+        this(avatarCache, 2, "", "", null, 100, customLines, "在线列表");
+    }
+
+    public OnlineListRenderer(AvatarCache avatarCache, int columns, List<String> customLines) {
+        this(avatarCache, columns, "", "", null, 100, customLines, "在线列表");
+    }
+
+    public OnlineListRenderer(AvatarCache avatarCache, int columns) {
+        this(avatarCache, columns, "", "", null, 100, null, "在线列表");
+    }
+
     public OnlineListRenderer(AvatarCache avatarCache, int columns, String configuredFont,
                               String footerText, String protocolSummary, int maxRenderPlayers,
                               List<String> customLines, String title) {
@@ -171,6 +188,14 @@ public class OnlineListRenderer {
         public final int h;
 
         Box(int x, int y, int w, int h) { this.x = x; this.y = y; this.w = w; this.h = h; }
+
+        @Override public boolean equals(Object o) {
+            if (!(o instanceof Box)) return false;
+            Box b = (Box) o;
+            return x == b.x && y == b.y && w == b.w && h == b.h;
+        }
+
+        @Override public int hashCode() { return java.util.Objects.hash(x, y, w, h); }
     }
 
     /** 原 KT data class Layout。 */

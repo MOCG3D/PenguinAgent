@@ -46,7 +46,7 @@ class ExpandedChecksTest {
     }
     @Test fun exactSkinWinsAndCacheAvoidsRepeatedDownloads() {
         var requests=0
-        val cache=AvatarCache(Executor{it.run()},100,100,16,true,sources=emptyList(),fetcher={url->requests++;assertEquals("https://fixture.example/skin.png",url);png(Color.CYAN)})
+        val cache=AvatarCache(Executor{it.run()},100,100,16,true,emptyList<BufferedImage>(),emptyList<Map<String, String>>(), {url: String ->requests++;assertEquals("https://fixture.example/skin.png",url);png(Color.CYAN)})
         val player=OnlineListPlayer("Aster","not-a-real-uuid","https://fixture.example/skin.png",false)
         repeat(3){val map=cache.loadAll(listOf(player));assertEquals(Color.CYAN.rgb,map[player.uuid]!!.getRGB(32,32))}
         assertEquals(1,requests)
@@ -65,10 +65,10 @@ class ExpandedChecksTest {
     }
     @Test fun performanceColoursChangeAcrossHealthyWarningCriticalAndUnknown() {
         val renderer=OnlineListRenderer(AvatarCache(Executor{it.run()},100,100,8,false))
-        val healthy=ServerSnapshot("Test",30,0,emptyList(),tps=19.9,mspt=12.0,memoryUsedMb=256,memoryMaxMb=1024)
-        val warning=healthy.copy(tps=16.0,mspt=42.0,memoryUsedMb=820)
-        val critical=healthy.copy(tps=8.0,mspt=98.0,memoryUsedMb=1000)
-        val unknown=healthy.copy(tps=null,mspt=null,memoryMaxMb=0)
+        val healthy=ServerSnapshot("Test",30,0,emptyList<OnlineListPlayer>(),System.currentTimeMillis(),1,1,"",null,"",25565,"","","","",19.9,12.0,256L,1024L,false,"在线列表")
+        val warning=healthy.copy(16.0,42.0,820L,null)
+        val critical=healthy.copy(8.0,98.0,1000L,null)
+        val unknown=ServerSnapshot("Test",30,0,emptyList<OnlineListPlayer>(),System.currentTimeMillis(),1,1,"",null,"",25565,"","","","",null,null,256L,0L,false,"在线列表")
         for(i in 0..2){
             assertEquals(4,listOf(healthy,warning,critical,unknown).map { renderer.metricColour(i,it) }.distinct().size)
             val bad=renderer.metricColour(i,critical);assertTrue(bad.red>bad.green)
@@ -129,9 +129,9 @@ class ExpandedChecksTest {
         val renderer=OnlineListRenderer(AvatarCache(Executor{it.run()},100,100,8,false))
         val base=java.time.Instant.parse("2026-11-20T01:00:00Z").toEpochMilli()
         val points=listOf(base to 0,(base+1000)to 2,(base+86400000)to 1)
-        val ticks=renderer.trendTimeLabels(points,5)
+        val ticks=OnlineListRenderer.trendTimeLabels(points,5,java.time.ZoneId.of("Asia/Shanghai"))
         assertEquals(5,ticks.size);assertEquals("11-20 15:00",ticks[1].second)
-        val fast=renderer.trendTimeLabels(listOf(base to 0,(base+60000)to 1),5)
+        val fast=OnlineListRenderer.trendTimeLabels(listOf(base to 0,(base+60000)to 1),5,java.time.ZoneId.of("Asia/Shanghai"))
         assertEquals("09:00:15",fast[1].second)
     }
 }

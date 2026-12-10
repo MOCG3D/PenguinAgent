@@ -196,6 +196,10 @@ public final class InventoryRenderer {
     }
 
     /** 初始化默认壁纸或用户壁纸，并预先合成所有强制遮罩。 */
+    /** 背景准备计数（测试/诊断用：重复 init 命中签名缓存时不增长）。 */
+    public static final java.util.concurrent.atomic.AtomicInteger backgroundPreparations =
+        new java.util.concurrent.atomic.AtomicInteger();
+
     public static synchronized void init(File dataFolder, boolean customEnabled, String inventoryFile,
                                          String enderChestFile, String fit, String texturePack) {
         List<Object> signature = new ArrayList<>();
@@ -214,6 +218,7 @@ public final class InventoryRenderer {
         List<Object> immutable = java.util.Collections.unmodifiableList(signature);
         if (immutable.equals(backgroundSignature) && inventoryBackground != null
             && enderChestBackground != null) return;
+        backgroundPreparations.incrementAndGet();
         if (System.getProperty("java.awt.headless") == null) {
             System.setProperty("java.awt.headless", "true");
         }

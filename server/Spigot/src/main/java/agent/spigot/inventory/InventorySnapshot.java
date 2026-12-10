@@ -19,6 +19,13 @@ public class InventorySnapshot {
     private final ServerSkinProfile skinProfile;
     private final ArmorEquipmentSet armorVisuals;
 
+    /** 测试/调用方便捷重载（无皮肤档案）。 */
+    public InventorySnapshot(String playerName, UUID playerUuid, long capturedAt,
+                             List<ItemStack> storage, List<ItemStack> armor, ItemStack offhand,
+                             List<ItemStack> enderChest) {
+        this(playerName, playerUuid, capturedAt, storage, armor, offhand, enderChest, null);
+    }
+
     public InventorySnapshot(String playerName, UUID playerUuid, long capturedAt,
                              List<ItemStack> storage, List<ItemStack> armor, ItemStack offhand,
                              List<ItemStack> enderChest, ServerSkinProfile skinProfile) {

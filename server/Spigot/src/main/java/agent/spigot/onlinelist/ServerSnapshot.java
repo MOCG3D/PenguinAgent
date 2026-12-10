@@ -77,6 +77,37 @@ public final class ServerSnapshot {
             "", "", "", "", null, null, 0, 0, false, "在线列表");
     }
 
+    public ServerSnapshot(String serverName, int maxPlayers, int totalOnlinePlayers,
+                          List<OnlineListPlayer> players, long capturedAt) {
+        this(serverName, maxPlayers, totalOnlinePlayers, players,
+            capturedAt, 1, 1, "", null, "", 25565,
+            "", "", "", "", null, null, 0, 0, false, "在线列表");
+    }
+
+    /** 测试/调用方便捷构造（与 KT 命名参数语义一致）。 */
+    public ServerSnapshot(String serverName, int maxPlayers, int totalOnlinePlayers,
+                          List<OnlineListPlayer> players, String brand, String coreVersion,
+                          String protocolVersion, String motd) {
+        this(serverName, maxPlayers, totalOnlinePlayers, players,
+            System.currentTimeMillis(), 1, 1, motd, null, "", 25565,
+            brand, coreVersion, protocolVersion, "", null, null, 0, 0, false, "在线列表");
+    }
+
+    /** 还原 KT copy(tps=,mspt=,memoryUsedMb=,memoryMaxMb=) 语义。 */
+    public ServerSnapshot copy(Double tps, Double mspt, Long memoryUsedMb, Long memoryMaxMb) {
+        return new ServerSnapshot(serverName, maxPlayers, totalOnlinePlayers, players,
+            capturedAt, currentPage, totalPages, motd, icon, serverIp, serverPort,
+            brand, coreVersion, protocolVersion, viaRange,
+            tps != null ? tps : this.tps, mspt != null ? mspt : this.mspt,
+            memoryUsedMb != null ? memoryUsedMb : this.memoryUsedMb,
+            memoryMaxMb != null ? memoryMaxMb : this.memoryMaxMb,
+            ipAutoDetected, configuredTitle);
+    }
+
+    public ServerSnapshot copy(Double mspt) {
+        return copy(null, mspt, null, null);
+    }
+
     /** 分页重建（等价 KT copy(players=,currentPage=,totalPages=)）。 */
     public ServerSnapshot withPage(List<OnlineListPlayer> pagedPlayers, int page, int pages) {
         return new ServerSnapshot(serverName, maxPlayers, totalOnlinePlayers, pagedPlayers,

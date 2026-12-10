@@ -5,7 +5,6 @@ import agent.spigot.onlinelist.SkinPolicy
 import agent.spigot.chatlog.ChatLogRenderer
 import agent.chatlog.ChatLogStore
 import agent.spigot.manager.ServerMode
-import agent.spigot.manager.ServerModeDetector
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
@@ -65,8 +64,8 @@ class ChatLogTest {
     }
 
     @Test fun serverModeDetectionUsesRuntimeClassesAndExplicitHybridOverride() {
-        assertEquals(ServerMode.PAPER, ServerModeDetector.detect { false })
-        assertEquals(ServerMode.FOLIA, ServerModeDetector.detect { it == ServerModeDetector.REGION_CLASS })
+        assertEquals(ServerMode.PAPER, ServerMode.ServerModeDetector.detect { false })
+        assertEquals(ServerMode.FOLIA, ServerMode.ServerModeDetector.detect { it == ServerMode.ServerModeDetector.REGION_CLASS })
         assertEquals(ServerMode.HYBRID, ServerMode.parse(" hybrid "))
         assertEquals(ServerMode.PAPER, ServerMode.parse("Paper"))
         assertNull(ServerMode.parse("auto"))
@@ -74,10 +73,10 @@ class ChatLogTest {
     }
 
     @Test fun offlineServersSkipRemoteSkinsUnlessTheOwnerOptsOut() {
-        assertFalse(SkinPolicy.remoteLookupsEnabled(true, serverOnlineMode = false, offlineDefaultSkins = true))
-        assertTrue(SkinPolicy.remoteLookupsEnabled(true, serverOnlineMode = false, offlineDefaultSkins = false))
-        assertTrue(SkinPolicy.remoteLookupsEnabled(true, serverOnlineMode = true, offlineDefaultSkins = true))
-        assertFalse(SkinPolicy.remoteLookupsEnabled(false, serverOnlineMode = true, offlineDefaultSkins = false))
+        assertFalse(SkinPolicy.remoteLookupsEnabled(true, false, true))
+        assertTrue(SkinPolicy.remoteLookupsEnabled(true, false, false))
+        assertTrue(SkinPolicy.remoteLookupsEnabled(true, true, true))
+        assertFalse(SkinPolicy.remoteLookupsEnabled(false, true, false))
     }
 }
 

@@ -22,7 +22,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.imageio.ImageIO;
 import javax.imageio.stream.ImageInputStream;
-import kotlin.jvm.functions.Function1;
 
 /** 可选多来源皮肤客户端；请求有界并可取消。 */
 public class SkinSources {
@@ -49,6 +48,11 @@ public class SkinSources {
             }
         }
         this.privateHosts = hosts;
+    }
+
+    /** 测试/调用方便捷重载（还原 KT 默认超时语义）。 */
+    public SkinSources(List<Map<String, String>> sources) {
+        this(sources, 5000, 5000);
     }
 
     public SkinSources() {
@@ -247,7 +251,7 @@ public class SkinSources {
     }
 
     /** Online-list compatibility API: second value indicates an avatar-only result. */
-    public kotlin.Pair<BufferedImage, Boolean> find(OnlineListPlayer player, Function1<String, byte[]> fetcher) {
+    public kotlin.Pair<BufferedImage, Boolean> find(OnlineListPlayer player, java.util.function.Function<String, byte[]> fetcher) {
         Located located = locate(player, false, fetcher);
         return located != null ? new kotlin.Pair<>(located.image, located.avatar) : null;
     }
@@ -257,7 +261,7 @@ public class SkinSources {
     }
 
     /** Body previews must skip avatar endpoints instead of painting a face over a whole player. */
-    public FullSkin findFullSkin(OnlineListPlayer player, Function1<String, byte[]> fetcher) {
+    public FullSkin findFullSkin(OnlineListPlayer player, java.util.function.Function<String, byte[]> fetcher) {
         Located located = locate(player, true, fetcher);
         return located != null ? new FullSkin(located.image, located.slim, located.address) : null;
     }
@@ -266,7 +270,7 @@ public class SkinSources {
         return findFullSkin(player, url -> fetchUrl(url, 4 * 1024 * 1024));
     }
 
-    private Located locate(OnlineListPlayer player, boolean fullOnly, Function1<String, byte[]> fetcher) {
+    private Located locate(OnlineListPlayer player, boolean fullOnly, java.util.function.Function<String, byte[]> fetcher) {
         String name;
         try {
             name = URLEncoder.encode(player.getName(), "UTF-8");
@@ -283,11 +287,11 @@ public class SkinSources {
             boolean directAvatar = "avatar".equals(type) || "crafatar".equals(type);
             if (fullOnly && directAvatar) continue;
             boolean[] slim = {source.get("slim") != null && "true".equalsIgnoreCase(source.get("slim"))};
-            byte[] body = fetcher.invoke(endpoint);
+            byte[] body = fetcher.apply(endpoint);
             if (body == null) continue;
             String texture = resolveTexture(type, body, source, endpoint, slim, fetcher);
             byte[] bytes = (directAvatar || "skin".equals(type)) ? body
-                : texture != null ? fetcher.invoke(texture) : null;
+                : texture != null ? fetcher.apply(texture) : null;
             BufferedImage decoded = image(bytes);
             if (decoded == null) continue;
             BufferedImage bitmap;
@@ -304,7 +308,7 @@ public class SkinSources {
 
     /** 原 KT when(type) 各来源的贴图地址解析。 */
     private String resolveTexture(String type, byte[] body, Map<String, String> source,
-                                  String endpoint, boolean[] slim, Function1<String, byte[]> fetcher) {
+                                  String endpoint, boolean[] slim, java.util.function.Function<String, byte[]> fetcher) {
         switch (type) {
             case "avatar": case "skin":
                 return null;
@@ -388,7 +392,7 @@ public class SkinSources {
                 try {
                     String id = JSON.parseObject(new String(body, StandardCharsets.UTF_8)).getString("id");
                     if (id == null || id.trim().isEmpty() || !id.matches("[0-9a-fA-F]{32}")) return null;
-                    byte[] profileBytes = fetcher.invoke(
+                    byte[] profileBytes = fetcher.apply(
                         "https://sessionserver.mojang.com/session/minecraft/profile/" + id);
                     if (profileBytes == null) return null;
                     JSONArray properties = JSON.parseObject(new String(profileBytes, StandardCharsets.UTF_8))

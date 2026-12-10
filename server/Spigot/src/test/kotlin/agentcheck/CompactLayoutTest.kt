@@ -12,10 +12,10 @@ import java.util.zip.ZipOutputStream
 import kotlin.test.*
 
 class CompactLayoutTest {
-    @BeforeTest fun fonts(){if(!agent.spigot.manager.FontManager.isBundledReady())agent.spigot.manager.FontManager.initialize(Files.createTempDirectory("compact-fonts").toFile())}
+    @BeforeTest fun fonts(){if(!agent.spigot.manager.FontManager.isBundledReady())agent.spigot.manager.FontManager.initialize(Files.createTempDirectory("compact-fonts").toFile(), {}, {})}
     fun interface TripleCall { fun call(a:String,b:String,c:String):String }
-    private fun renderer(lines:List<String> = emptyList())=OnlineListRenderer(AvatarCache(Executor{it.run()},100,100,8,false),customLines=lines)
-    private fun snapshot(n:Int=0)=ServerSnapshot("Test",70,n,(0 until n).map { OnlineListPlayer("A$it","$it",null,false) },brand="<gradient:#36b4c7:#9879d0>自定义核心</gradient>",coreVersion="1.21.11",protocolVersion="774",motd="两行\nMOTD")
+    private fun renderer(lines:List<String> = emptyList())=OnlineListRenderer(AvatarCache(Executor{it.run()},100,100,8,false),lines)
+    private fun snapshot(n:Int=0)=ServerSnapshot("Test",70,n,(0 until n).map { OnlineListPlayer("A$it","$it",null,false) },"<gradient:#36b4c7:#9879d0>自定义核心</gradient>","1.21.11","774","两行\nMOTD")
     private fun overlaps(a:OnlineListRenderer.Box,b:OnlineListRenderer.Box)=a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y
     @Test fun omittedCustomLinesReallyPullCoreAndVersionUp(){
         val s=snapshot(2);val blank=renderer();val spaces=renderer(listOf("","  "));val full=renderer(listOf("<aqua>第一条</aqua>","<gray>第二条</gray>"))
@@ -25,7 +25,7 @@ class CompactLayoutTest {
     }
     @Test fun fixedTrendAndAlignedPlayerGridStayOutsideTheSidebar(){
         for (cols in 1..3) {
-            val r=OnlineListRenderer(AvatarCache(Executor { it.run() },100,100,8,false),columns=cols)
+            val r=OnlineListRenderer(AvatarCache(Executor { it.run() },100,100,8,false),cols)
             val empty=r.layout(snapshot())
             val few=r.layout(snapshot(1))
             assertEquals(empty.trend,few.trend,"empty and one-player pages reserve the same space")
@@ -44,8 +44,8 @@ class CompactLayoutTest {
         }
     }
     @Test fun onlyAdminsHaveSpecialHighlightAndNoTitleAloneGetsIt(){
-        val r=renderer();assertFalse(r.highlighted(OnlineListPlayer("VIP","x",null,false,"&6[VIP]")))
-        assertTrue(r.highlighted(OnlineListPlayer("Admin","a",null,true)))
+        val r=renderer();assertFalse(OnlineListRenderer.highlighted(OnlineListPlayer("VIP","x",null,false,"&6[VIP]")))
+        assertTrue(OnlineListRenderer.highlighted(OnlineListPlayer("Admin","a",null,true)))
     }
     @Test fun eightMetadataGroupsHaveIndependentAlphabeticOrdering(){
         val rows=(0..7).flatMap { tier -> listOf("Zeta","Alpha").map { name ->
@@ -56,14 +56,14 @@ class CompactLayoutTest {
         assertEquals((0..7).flatMap { listOf(it,it) },sorted.map(OnlineListPages::priorityTier))
         for(group in sorted.groupBy(OnlineListPages::priorityTier).values)assertTrue(group.first().name.startsWith("Alpha"))
         assertFalse(OnlineListPages.hasTitle(OnlineListPlayer("A","x",null,false,"&7")))
-        assertFalse(OnlineListPages.hasSuffix(OnlineListPlayer("A","x",null,false,suffix="<gray></gray>")))
+        assertFalse(OnlineListPages.hasSuffix(OnlineListPlayer("A","x",null,false,"<gray></gray>")))
     }
     @Test fun overloadedMsptKeepsVisibleFullBarAndColourTransitionsAreContinuous(){
-        val r=renderer();val base=snapshot();val slow=base.copy(tps=8.0,mspt=86.5,memoryUsedMb=990,memoryMaxMb=1024)
+        val r=renderer();val base=snapshot();val slow=base.copy(8.0,86.5,990L,1024L)
         assertEquals(1.0,r.performanceFractions(slow)[1])
-        val low=r.metricColour(1,base.copy(mspt=20.0));val middle=r.metricColour(1,base.copy(mspt=45.0));val high=r.metricColour(1,slow)
+        val low=r.metricColour(1,base.copy(20.0));val middle=r.metricColour(1,base.copy(45.0));val high=r.metricColour(1,slow)
         assertTrue(high.red>high.green);assertNotEquals(low,middle)
-        val a=r.metricColour(1,base.copy(mspt=44.9));val b=r.metricColour(1,base.copy(mspt=45.1))
+        val a=r.metricColour(1,base.copy(44.9));val b=r.metricColour(1,base.copy(45.1))
         assertTrue(kotlin.math.abs(a.red-b.red)<5&&kotlin.math.abs(a.green-b.green)<5)
     }
     @Test fun bundledJsCanExecuteAndAdaptCallbacksWithoutExternalEngineJar(){
@@ -86,9 +86,8 @@ class CompactLayoutTest {
         assertEquals("HuHoBot Penguin v1.24 · Paper · 启动",start.last())
     }
     @Test fun fontCascadeCoversCjkSupplementaryHanScriptsAndEmoji(){
-        val font=agent.spigot.manager.FontManager
         for(character in listOf("中","繁","龘","𠮷","한","あ","Ω","Ж","é","∑","😀","🦋","🚀")){
-            val face=font.fontFor(character,"",java.awt.Font.PLAIN,18)
+            val face=agent.spigot.manager.FontManager.fontFor(character,"",java.awt.Font.PLAIN,18)
             assertTrue(character.codePoints().allMatch { face.canDisplay(it) },"missing glyph $character in ${face.family}")
         }
     }

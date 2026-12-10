@@ -63,7 +63,7 @@ class ImageMatrixTest {
 
     @BeforeTest fun fontsAndDir() {
         if (!agent.spigot.manager.FontManager.isBundledReady())
-            agent.spigot.manager.FontManager.initialize(File("/tmp/imagematrix-fonts"))
+            agent.spigot.manager.FontManager.initialize(File("/tmp/imagematrix-fonts"), {}, {})
         outDir = File("/workspace/HuHoBot/verification/images").apply { mkdirs() }
     }
 
@@ -91,19 +91,21 @@ class ImageMatrixTest {
         }
         val snapshot = ServerSnapshot(
             "Matrix 测试服务器", 50, 5, players,
-            motd = "<green>欢迎加入 <bold>Matrix</bold> 服务器\n<gray> QQ 群 123456",
-            serverIp = "mc.matrix.example", brand = "Paper", tps = 19.8, mspt = 9.4,
-            memoryUsedMb = 2000, memoryMaxMb = 4096
+            System.currentTimeMillis(), 1, 1,
+            "<green>欢迎加入 <bold>Matrix</bold> 服务器\n<gray> QQ 群 123456",
+            null, "mc.matrix.example", 25565, "Paper", "", "774", "",
+            19.8, 9.4, 2000L, 4096L, false, "在线列表"
         )
         val renderer = OnlineListRenderer(
-            AvatarCache(Executor { it.run() }, 100, 100, 128, true, sources = emptyList(),
-                fetcher = { url -> pngBytes(Color(Color.HSBtoRGB(url.length / 60f, 0.6f, 0.9f))) }),
-            5, "", "POWERED BY HUHOBOT", customLines = listOf("<green>Matrix 图片生成矩阵"))
+            AvatarCache(Executor { it.run() }, 100, 100, 128, true, emptyList<BufferedImage>(),
+                emptyList<Map<String, String>>(),
+                { url: String -> pngBytes(Color(Color.HSBtoRGB(url.length / 60f, 0.6f, 0.9f))) }),
+            5, "", "POWERED BY HUHOBOT", null, 100, listOf("<green>Matrix 图片生成矩阵"), "在线列表")
         png("matrix-查在线.png", renderer.render(snapshot))
     }
 
     @Test fun inventoryImages() {
-        InventoryRenderer.init(File("/tmp/imagematrix-inv"))
+        InventoryRenderer.init(File("/tmp/imagematrix-inv"), false, "", "", "", "")
         // 单元测试环境无 Bukkit ItemFactory，自定义名称/lore 的彩色渲染由 drawColored 单元逻辑保证；
         // 此处用纯材质物品生成整页网格图（纹理与数量/耐久渲染真实 exercised）。
         fun item(type: Material, amount: Int = 1): ItemStack = ItemStack(type, amount)

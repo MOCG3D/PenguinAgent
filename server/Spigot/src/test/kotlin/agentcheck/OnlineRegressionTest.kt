@@ -33,8 +33,8 @@ class OnlineRegressionTest {
         val titles=listOf("<gold>[VIP]</gold>&7","<#70D6FF>[Guide]</#70D6FF>","&d[Builder]&7", "<gradient:#f80:#e4e>[MVP]</gradient>&7")
         val shuffled=names.let { java.util.ArrayList(it).also { list->java.util.Collections.shuffle(list,random) } }.mapIndexed { i,name ->
             val title=if(i%3==0)titles[random.nextInt(titles.size)] else ""
-            OnlineListPlayer(name+random.nextInt(10),"uuid-$i",null,random.nextInt(11)==0,prefix=title,
-                suffix=if(i%7==0)"&7"else "",pingMs=random.nextInt(801))
+            OnlineListPlayer(name+random.nextInt(10),"uuid-$i",null,random.nextInt(11)==0,title,
+                if(i%7==0)"&7"else "", "", random.nextInt(801), "")
         }
         val result=OnlineListPages.sorted(shuffled)
         val tier=result.map { it.administrator||OnlineListPages.hasTitle(it) }
