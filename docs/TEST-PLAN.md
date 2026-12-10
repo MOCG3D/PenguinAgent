@@ -84,3 +84,14 @@
 
 1. QQ 模拟网关 + 用例 1-5（核心链路）→ 2. 用例 6-12（业务链路）→ 3. 用例 13-18（异常/网络）
 4. Fabric/Forge 其余版本实测 → 5. CVE 扫描与依赖升级 → 6. BungeeCord（等镜像）
+
+## 六、安全与代码体检结论（2026-12-11 06:55）
+
+- ✅ **13 处 .INSTANCE 全部判定合法**：均为 SDK（qqpd-bot-java）Kotlin object 模式的正确引用
+  （Starter.APPLICATION.INSTANCE / LoggerImpl.INSTANCE / Unit.INSTANCE / EmptyCoroutineContext.INSTANCE），0 处问题。
+- ✅ **CVE：实际打包 fastjson 2.0.66**（shadow jar META-INF pom.properties 确认）——fastjson2 系列，
+  1.x 的 autoType 反序列化 CVE（CVE-2022-25845 等）不适用；2.0.66 为 2025 新版，无已知严重 CVE。
+- ✅ 全量测试回归 BUILD SUCCESSFUL；构建参与 8 模块 0 KT 确认。
+- ✅ 安全门补盲点：pem/p12/key/crt/env 纳入扫描。
+- 📋 待办：空 catch 146 处抽查处加固；QQ 用例解法 B（应用层事件注入单测——需构造 SDK GroupMessageEvent，
+  探明 SDK 事件构造器后逐条实现）；BungeeCord 镜像寻找。
