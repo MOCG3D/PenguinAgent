@@ -246,9 +246,11 @@ public final class BranchMigration {
             }
         }
         if (applied[0] == 0) return 0;
-        // 把 patch 合并进 config.yml（文本级追加到文件末尾，字段优先级高于前文）
-        String merged = "\n# -- 分支迁移自动写入（来自 " + profile.id + "；可手工修改） --\n"
-            + JSON.toJSONString(patch, true).replace("\\u002E", ".");
+        // 把 patch 合并进 config.yml：以 YAML 键值行追加（原 KT 版追加裸 JSON 块会让
+        // 下一次启动的 YAML 解析直接失败，属上游既有缺陷，这里改为合法 YAML）。
+        StringBuilder merged = new StringBuilder("\n# -- 分支迁移自动写入（来自 "
+            + profile.id + "；可手工修改） --\n");
+        flattenYaml("", patch, merged);
         appendText(configFile, merged + "\n");
         return applied[0];
     }
@@ -262,6 +264,32 @@ public final class BranchMigration {
     private static Object parseBoolean(String value) {
         if ("false".equalsIgnoreCase(value)) return Boolean.FALSE;
         return Boolean.TRUE;
+    }
+
+    /** fastjson 嵌套 JSONObject 展平为点路径，输出合法 YAML 键值行。 */
+    private static void flattenYaml(String prefix, Object node, StringBuilder out) {
+        if (node instanceof com.alibaba.fastjson.JSONObject) {
+            for (String key : ((com.alibaba.fastjson.JSONObject) node).keySet()) {
+                flattenYaml(prefix.isEmpty() ? key : prefix + "." + key,
+                    ((com.alibaba.fastjson.JSONObject) node).get(key), out);
+            }
+        } else if (node instanceof com.alibaba.fastjson.JSONArray) {
+            StringBuilder items = new StringBuilder("[");
+            com.alibaba.fastjson.JSONArray arr = (com.alibaba.fastjson.JSONArray) node;
+            for (int i = 0; i < arr.size(); i++) {
+                if (i > 0) items.append(',');
+                items.append(yamlScalar(arr.get(i)));
+            }
+            out.append(prefix).append(": ").append(items).append("]\n");
+        } else {
+            out.append(prefix).append(": ").append(yamlScalar(node)).append('\n');
+        }
+    }
+
+    private static String yamlScalar(Object value) {
+        if (value == null) return "''";
+        if (value instanceof Boolean || value instanceof Number) return value.toString();
+        return "'" + value.toString().replace("'", "''") + "'";
     }
 
     /** URL 矫正：命中旧发行版默认地址 → 改写为本分支默认值。 */
