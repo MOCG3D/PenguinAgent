@@ -13,9 +13,10 @@
 | Velocity | 3.6.0-SNAPSHOT-613 | ✅ | Proxy java.jar，Redis 未启用降级正确 |
 | Fabric | 1.21.4 | ✅ | 真实模组加载（fabric-api 0.119.4 依赖），Done 8.5s |
 | Forge | 1.20.1-47.4.29 | ✅ | mod:huhobotpenguin 识别 + SQLite + Done 35s |
-| BungeeCord | latest | ⛔ | ci.md-5.net / hub.spigotmc.org / gh-proxy 全被 Cloudflare 挡；待镜像或用户提供 jar |
+| BungeeCord | latest | ✅ | Proxy java.jar 完整启用（横幅/BungeeCord·启动/SQLite/WebUI 5678/密码/QQ 降级全对；07:00 直连 ci.md-5.net 成功 24.7MB）|
 | Fabric 其余 | 1.19.4/1.20.1/1.20.4/1.21.1/1.21.8 | 📋 | 编译矩阵已过；每版实测约 10-15 分钟 |
-| Forge 其余 | 1.20.4/1.21.1/1.21.4/1.21.8 | 📋 | 1.21.8 含 eventbus 7.x 适配，重点实测 |
+| Forge 其余 | 1.20.4/1.21.1/1.21.4/1.21.8 | ✅1.21.4 📋余 | 1.21.4-54.1.22 实测：Done 15.8s + config 生成 + 0 异常 |
+| Fabric 1.20.1 实测 | — | ⚠️→✅ | **抓到坏 jar**：build/matrix 里 1.19.4~1.21.1 是 INSTANCE 修复前旧产物（Fabric 1.20.1 真实服务端 NoSuchFieldError 实锤）→ 已重跑矩阵并重传 |
 
 ## 二、QQ 模拟环境（最重要的待办，方案已验证可行）
 
