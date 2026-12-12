@@ -245,36 +245,41 @@
                         </div>
                         <div id="ag-messages" class="agent-messages hidden" aria-live="polite"></div>
                         <div class="agent-dock">
-                            <div class="agent-inputbox">
-                                <div class="agent-input-tools">
-                                    <button id="ag-think-btn" class="agent-chip" type="button" title="深度思考">
-                                        <svg class="icon"><use href="#i-brain"></use></svg><span>深度思考</span>
-                                    </button>
-                                    <div class="think-level-wrap hidden" id="ag-think-level-wrap">
-                                        <button id="ag-think-level-btn" class="agent-chip agent-chip-accent" type="button" title="思考程度">
-                                            <span id="ag-think-level-label" class="chip-value">低</span>
-                                            <svg class="icon chip-caret"><use href="#i-chevron"></use></svg>
+                            <!-- 屏幕中心：占三行（占位文字 / 空行 / 按钮行），按钮在输入框下方 -->
+                            <div class="agent-center-stage">
+                                <div class="agent-input-center">
+                                    <div class="agent-input-tools">
+                                        <button id="ag-think-btn" class="agent-chip" type="button" title="深度思考">
+                                            <svg class="icon"><use href="#i-brain"></use></svg><span>深度思考</span>
                                         </button>
-                                        <div id="ag-think-pop" class="think-pop hidden" role="dialog" aria-label="思考程度">
-                                            <p class="think-pop-title">思考程度</p>
-                                            <input id="ag-think-slider" class="think-slider" type="range" min="0" max="6" step="1" value="2">
-                                            <div class="think-pop-scale"><span>无</span><span>最低</span><span>低</span><span>中</span><span>高</span><span>超高</span><span>最大</span></div>
+                                        <div class="think-level-wrap hidden" id="ag-think-level-wrap">
+                                            <button id="ag-think-level-btn" class="agent-chip agent-chip-accent" type="button" title="思考程度">
+                                                <span id="ag-think-level-label" class="chip-value">低</span>
+                                                <svg class="icon chip-caret"><use href="#i-chevron"></use></svg>
+                                            </button>
+                                            <div id="ag-think-pop" class="think-pop hidden" role="dialog" aria-label="思考程度">
+                                                <p class="think-pop-title">思考程度</p>
+                                                <input id="ag-think-slider" class="think-slider" type="range" min="0" max="6" step="1" value="2">
+                                                <div class="think-pop-scale"><span>无</span><span>最低</span><span>低</span><span>中</span><span>高</span><span>超高</span><span>最大</span></div>
+                                            </div>
                                         </div>
+                                        <button id="ag-search-btn" class="agent-chip" type="button" title="联网搜索">
+                                            <svg class="icon"><use href="#i-globe"></use></svg><span>联网搜索</span>
+                                        </button>
+                                        <button id="ag-pro-btn" class="agent-chip" type="button" title="Agent Pro">
+                                            <svg class="icon"><use href="#i-crown"></use></svg><span>Agent Pro</span>
+                                        </button>
                                     </div>
-                                    <button id="ag-search-btn" class="agent-chip" type="button" title="联网搜索">
-                                        <svg class="icon"><use href="#i-globe"></use></svg><span>联网搜索</span>
-                                    </button>
-                                    <button id="ag-pro-btn" class="agent-chip" type="button" title="Agent Pro">
-                                        <svg class="icon"><use href="#i-crown"></use></svg><span>Agent Pro</span>
-                                    </button>
+                                    <textarea id="ag-input" rows="3" placeholder="给 Agent 下达任务…"></textarea>
+                                    <div class="agent-send-row">
+                                        <button id="ag-stop" class="send-circle send-stop hidden" type="button" title="停止" disabled>
+                                            <svg class="icon"><use href="#i-stop"></use></svg>
+                                        </button>
+                                        <button id="ag-send" class="send-circle" type="button" title="发送" disabled>
+                                            <svg class="icon"><use href="#i-arrow-up"></use></svg>
+                                        </button>
+                                    </div>
                                 </div>
-                                <textarea id="ag-input" rows="1" placeholder="给 Agent 下达任务…"></textarea>
-                                <button id="ag-stop" class="send-circle send-stop hidden" type="button" title="停止" disabled>
-                                    <svg class="icon"><use href="#i-stop"></use></svg>
-                                </button>
-                                <button id="ag-send" class="send-circle" type="button" title="发送" disabled>
-                                    <svg class="icon"><use href="#i-arrow-up"></use></svg>
-                                </button>
                             </div>
                         </div>
                     </div>

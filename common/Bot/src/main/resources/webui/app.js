@@ -2608,6 +2608,7 @@ window.AgentConsole = (function () {
     function applyEmptyState() {
         const has = el.messages().children.length > 0;
         el.panel().classList.toggle("is-empty", !has);
+        el.panel().classList.toggle("has-msg", has);
         el.hero().classList.toggle("hidden", has);
         el.messages().classList.toggle("hidden", !has);
         // 功能按钮始终可点（发消息前也能配置深度思考/搜索/Pro）
@@ -2927,8 +2928,14 @@ window.AgentConsole = (function () {
         $$(".agent-drawer-close").forEach((b) => b.addEventListener("click", closeDrawers));
 
         $("#ag-new-chat").addEventListener("click", () => { newChat(); loadSessions(); });
-        $("#ag-memory-link").addEventListener("click", () => { closeDrawers(); activate("memory", { force: true }).catch(() => { }); });
-        $("#ag-ai-link").addEventListener("click", () => { closeDrawers(); activate("ai", { force: true }).catch(() => { }); });
+        $("#ag-memory-link").addEventListener("click", () => {
+            closeDrawers();
+            setTimeout(() => activate("memory", { force: true }), 120);
+        });
+        $("#ag-ai-link").addEventListener("click", () => {
+            closeDrawers();
+            setTimeout(() => activate("ai", { force: true }), 120);
+        });
         $("#ag-billing-save").addEventListener("click", async () => {
             const r = await api("/api/billing/config", {
                 method: "POST",
