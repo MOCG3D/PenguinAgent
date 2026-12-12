@@ -3,6 +3,7 @@ package agent.ai;
 import agent.HuHoBot;
 import agent.InteractionOutcome;
 import agent.QClient;
+import agent.storage.WebUIConfigStore;
 import agent.events.commands.CommandBlacklistGuard;
 import agent.state.CommandRepositories;
 import com.alibaba.fastjson.JSONArray;
@@ -51,9 +52,6 @@ public final class AgentManager {
 
     /** QQ 群 Markdown 单条消息的安全长度上限。 */
     private static final int MAX_MESSAGE_CHARS = 3000;
-
-    /** WebUI 配置持久化文件（data/agent-webui.json），不写入 config.yml。 */
-    private static final String WEBUI_CONFIG_FILE = "agent-webui.json";
 
     /** 深度思考等级可选值。 */
     private static final String[] THINK_LEVELS = {"none", "minimal", "low", "medium", "high", "xhigh", "max"};
@@ -1106,35 +1104,6 @@ public final class AgentManager {
     // WebUI 配置读写（持久化到 data/agent-webui.json，不写 config.yml）
     // ========================================================================
 
-    private static File webuiConfigFile(HuHoBot plugin) {
-        File dataDir = plugin.getDataDirectory();
-        if (dataDir == null) return new File(WEBUI_CONFIG_FILE);
-        return new File(dataDir, WEBUI_CONFIG_FILE);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static JSONObject readWebuiConfig(HuHoBot plugin) {
-        File f = webuiConfigFile(plugin);
-        if (!f.isFile()) return new JSONObject();
-        try {
-            String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-            JSONObject obj = com.alibaba.fastjson.JSON.parseObject(text);
-            return obj != null ? obj : new JSONObject();
-        } catch (Exception ignored) {
-            return new JSONObject();
-        }
-    }
-
-    private static void writeWebuiConfig(HuHoBot plugin, JSONObject obj) {
-        File f = webuiConfigFile(plugin);
-        File parent = f.getParentFile();
-        if (parent != null && !parent.exists()) parent.mkdirs();
-        try {
-            Files.write(f.toPath(), obj.toJSONString().getBytes(StandardCharsets.UTF_8),
-                StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
-        } catch (Exception ignored) { }
-    }
-
     /** 网页指挥：读取 AI 接口配置（脱敏 apiKey）。 */
     public static JSONObject webAgentConfig(HuHoBot plugin) {
         AgentConfig config = plugin.getAgentConfig();
@@ -1151,33 +1120,28 @@ public final class AgentManager {
         out.put("model", config.getModel());
         out.put("commandMode", config.getCommandMode() != null ? config.getCommandMode().name() : "AUTO");
         out.put("think", config.isThink());
-        out.put("thinkLevel", config.getThinkLevel());
-        out.put("thinkParam", config.getThinkParam());
+        // 思考等级/参数优先从 WebUI 独立存储读取（支持 file/sqlite 后端），缺失时回退到 AgentConfig
+        out.put("thinkLevel", WebUIConfigStore.thinkLevel().isEmpty() ? config.getThinkLevel() : WebUIConfigStore.thinkLevel());
+        out.put("thinkParam", WebUIConfigStore.thinkParam().isEmpty() ? config.getThinkParam() : WebUIConfigStore.thinkParam());
         out.put("maxTokens", config.getMaxTokens());
         out.put("timeoutSeconds", config.getTimeoutSeconds());
-        out.put("searchProvider", config.getSearchProvider());
-        out.put("searchApiUrl", config.getSearchApiUrl());
-        out.put("searchApiKey", config.getSearchApiKey() == null || config.getSearchApiKey().isEmpty()
-            ? "" : "••••••••" + config.getSearchApiKey().substring(Math.max(0, config.getSearchApiKey().length() - 4)));
+        out.put("searchProvider", WebUIConfigStore.searchProvider().isEmpty() ? config.getSearchProvider() : WebUIConfigStore.searchProvider());
+        out.put("searchApiUrl", WebUIConfigStore.searchApiUrl().isEmpty() ? config.getSearchApiUrl() : WebUIConfigStore.searchApiUrl());
+        out.put("searchApiKey", WebUIConfigStore.searchApiKey().isEmpty()
+            ? (config.getSearchApiKey() == null || config.getSearchApiKey().isEmpty()
+                ? "" : "••••••••" + config.getSearchApiKey().substring(Math.max(0, config.getSearchApiKey().length() - 4)))
+            : "••••••••" + WebUIConfigStore.searchApiKey().substring(Math.max(0, WebUIConfigStore.searchApiKey().length() - 4)));
         return out;
     }
 
-    /** 网页指挥：保存 AI 接口配置。 */
+    /** 网页指挥：保存 AI 接口配置（写入 WebUIConfigStore，后端由 storage.type 决定 file/sqlite）。 */
     public static JSONObject webSaveAgentConfig(HuHoBot plugin, JSONObject changes) {
-        JSONObject cfg = readWebuiConfig(plugin);
-        if (changes.containsKey("baseUrl")) cfg.put("baseUrl", changes.getString("baseUrl"));
-        if (changes.containsKey("apiKey")) cfg.put("apiKey", changes.getString("apiKey"));
-        if (changes.containsKey("model")) cfg.put("model", changes.getString("model"));
-        if (changes.containsKey("commandMode")) cfg.put("commandMode", changes.getString("commandMode"));
-        if (changes.containsKey("think")) cfg.put("think", changes.getBooleanValue("think"));
-        if (changes.containsKey("thinkLevel")) cfg.put("thinkLevel", changes.getString("thinkLevel"));
-        if (changes.containsKey("thinkParam")) cfg.put("thinkParam", changes.getString("thinkParam"));
-        if (changes.containsKey("maxTokens")) cfg.put("maxTokens", changes.getInteger("maxTokens"));
-        if (changes.containsKey("timeoutSeconds")) cfg.put("timeoutSeconds", changes.getInteger("timeoutSeconds"));
-        if (changes.containsKey("searchProvider")) cfg.put("searchProvider", changes.getString("searchProvider"));
-        if (changes.containsKey("searchApiUrl")) cfg.put("searchApiUrl", changes.getString("searchApiUrl"));
-        if (changes.containsKey("searchApiKey")) cfg.put("searchApiKey", changes.getString("searchApiKey"));
-        writeWebuiConfig(plugin, cfg);
+        if (changes.containsKey("thinkLevel")) WebUIConfigStore.putThinkLevel(changes.getString("thinkLevel"));
+        if (changes.containsKey("thinkParam")) WebUIConfigStore.putThinkParam(changes.getString("thinkParam"));
+        if (changes.containsKey("searchProvider")) WebUIConfigStore.putSearchProvider(changes.getString("searchProvider"));
+        if (changes.containsKey("searchApiUrl")) WebUIConfigStore.putSearchApiUrl(changes.getString("searchApiUrl"));
+        if (changes.containsKey("searchApiKey")) WebUIConfigStore.putSearchApiKey(changes.getString("searchApiKey"));
+        // baseUrl/apiKey/model/maxTokens/timeoutSeconds 由 AgentConfig（config.yml/ai.yml）管辖，此处不覆盖
         JSONObject result = new JSONObject();
         result.put("ok", true);
         result.put("config", webAgentConfig(plugin));
@@ -1186,20 +1150,17 @@ public final class AgentManager {
 
     /** 网页指挥：读取深度思考设置。 */
     public static JSONObject webThinkConfig(HuHoBot plugin) {
-        JSONObject cfg = readWebuiConfig(plugin);
         JSONObject out = new JSONObject();
-        out.put("thinkLevel", cfg.getString("thinkLevel") != null ? cfg.getString("thinkLevel") : "low");
-        out.put("thinkParam", cfg.getString("thinkParam") != null ? cfg.getString("thinkParam") : "");
+        out.put("thinkLevel", WebUIConfigStore.thinkLevel().isEmpty() ? "low" : WebUIConfigStore.thinkLevel());
+        out.put("thinkParam", WebUIConfigStore.thinkParam());
         out.put("thinkLevels", THINK_LEVELS);
         return out;
     }
 
     /** 网页指挥：保存深度思考设置。 */
     public static JSONObject webSaveThinkConfig(HuHoBot plugin, JSONObject changes) {
-        JSONObject cfg = readWebuiConfig(plugin);
-        if (changes.containsKey("thinkLevel")) cfg.put("thinkLevel", changes.getString("thinkLevel"));
-        if (changes.containsKey("thinkParam")) cfg.put("thinkParam", changes.getString("thinkParam"));
-        writeWebuiConfig(plugin, cfg);
+        if (changes.containsKey("thinkLevel")) WebUIConfigStore.putThinkLevel(changes.getString("thinkLevel"));
+        if (changes.containsKey("thinkParam")) WebUIConfigStore.putThinkParam(changes.getString("thinkParam"));
         JSONObject result = new JSONObject();
         result.put("ok", true);
         result.put("config", webThinkConfig(plugin));
@@ -1214,21 +1175,21 @@ public final class AgentManager {
             out.put("enabled", false);
             return out;
         }
-        out.put("enabled", !config.getSearchProvider().trim().isEmpty());
-        out.put("provider", config.getSearchProvider());
-        out.put("apiUrl", config.getSearchApiUrl());
-        out.put("apiKey", config.getSearchApiKey() == null || config.getSearchApiKey().isEmpty()
-            ? "" : "••••••••" + config.getSearchApiKey().substring(Math.max(0, config.getSearchApiKey().length() - 4)));
+        String provider = WebUIConfigStore.searchProvider().isEmpty() ? config.getSearchProvider() : WebUIConfigStore.searchProvider();
+        out.put("enabled", !provider.trim().isEmpty());
+        out.put("provider", provider);
+        out.put("apiUrl", WebUIConfigStore.searchApiUrl().isEmpty() ? config.getSearchApiUrl() : WebUIConfigStore.searchApiUrl());
+        String key = WebUIConfigStore.searchApiKey().isEmpty() ? config.getSearchApiKey() : WebUIConfigStore.searchApiKey();
+        out.put("apiKey", key == null || key.isEmpty()
+            ? "" : "••••••••" + key.substring(Math.max(0, key.length() - 4)));
         return out;
     }
 
     /** 网页指挥：保存联网搜索设置。 */
     public static JSONObject webSaveSearchConfig(HuHoBot plugin, JSONObject changes) {
-        JSONObject cfg = readWebuiConfig(plugin);
-        if (changes.containsKey("searchProvider")) cfg.put("searchProvider", changes.getString("searchProvider"));
-        if (changes.containsKey("searchApiUrl")) cfg.put("searchApiUrl", changes.getString("searchApiUrl"));
-        if (changes.containsKey("searchApiKey")) cfg.put("searchApiKey", changes.getString("searchApiKey"));
-        writeWebuiConfig(plugin, cfg);
+        if (changes.containsKey("searchProvider")) WebUIConfigStore.putSearchProvider(changes.getString("searchProvider"));
+        if (changes.containsKey("searchApiUrl")) WebUIConfigStore.putSearchApiUrl(changes.getString("searchApiUrl"));
+        if (changes.containsKey("searchApiKey")) WebUIConfigStore.putSearchApiKey(changes.getString("searchApiKey"));
         JSONObject result = new JSONObject();
         result.put("ok", true);
         result.put("config", webSearchConfig(plugin));
@@ -1237,25 +1198,21 @@ public final class AgentManager {
 
     /** 网页指挥：读取用量计费信息。 */
     public static JSONObject webBillingUsage(HuHoBot plugin) {
-        JSONObject cfg = readWebuiConfig(plugin);
         JSONObject out = new JSONObject();
-        out.put("usedAmount", cfg.getDoubleValue("usedAmount"));
-        out.put("remainingBalance", cfg.getDoubleValue("remainingBalance"));
-        out.put("currency", cfg.getString("currency") != null ? cfg.getString("currency") : "USD");
-        out.put("billingUrl", cfg.getString("billingUrl") != null ? cfg.getString("billingUrl") : "");
-        out.put("hasBillingConfig", !cfg.getString("billingUrl").isEmpty()
-            && !cfg.getString("billingUrl").isEmpty());
+        out.put("usedAmount", WebUIConfigStore.usedAmount());
+        out.put("remainingBalance", WebUIConfigStore.remainingBalance());
+        out.put("currency", WebUIConfigStore.billingCurrency().isEmpty() ? "USD" : WebUIConfigStore.billingCurrency());
+        out.put("billingUrl", WebUIConfigStore.billingUrl());
+        out.put("hasBillingConfig", !WebUIConfigStore.billingUrl().isEmpty());
         return out;
     }
 
     /** 网页指挥：保存计费接口配置。 */
     public static JSONObject webSaveBillingConfig(HuHoBot plugin, JSONObject changes) {
-        JSONObject cfg = readWebuiConfig(plugin);
-        if (changes.containsKey("billingUrl")) cfg.put("billingUrl", changes.getString("billingUrl"));
-        if (changes.containsKey("currency")) cfg.put("currency", changes.getString("currency"));
-        if (changes.containsKey("usedAmount")) cfg.put("usedAmount", changes.getDoubleValue("usedAmount"));
-        if (changes.containsKey("remainingBalance")) cfg.put("remainingBalance", changes.getDoubleValue("remainingBalance"));
-        writeWebuiConfig(plugin, cfg);
+        if (changes.containsKey("billingUrl")) WebUIConfigStore.putBillingUrl(changes.getString("billingUrl"));
+        if (changes.containsKey("currency")) WebUIConfigStore.putBillingCurrency(changes.getString("currency"));
+        if (changes.containsKey("usedAmount")) WebUIConfigStore.putUsedAmount(String.valueOf(changes.getDoubleValue("usedAmount")));
+        if (changes.containsKey("remainingBalance")) WebUIConfigStore.putRemainingBalance(String.valueOf(changes.getDoubleValue("remainingBalance")));
         JSONObject result = new JSONObject();
         result.put("ok", true);
         result.put("config", webBillingUsage(plugin));
@@ -1277,7 +1234,6 @@ public final class AgentManager {
             return out;
         }
         int promptTokens = config.getContext() != null ? config.getContext().compressTarget : 0;
-        // maxWindow 不存在于 AgentContextConfig，使用配置的 maxTokens 作为上下文上限参考
         int maxContext = config.getMaxTokens() != null ? config.getMaxTokens() : 8192;
         int pct = 0;
         if (maxContext > 0) {
@@ -1288,19 +1244,13 @@ public final class AgentManager {
         out.put("totalTokens", promptTokens);
         out.put("maxContext", maxContext);
         out.put("usagePercent", Math.min(100, Math.max(0, pct)));
-        out.put("cacheHitRate", cfgCacheHitRate(plugin));
-        out.put("tokensPerSecond", cfgTokensPerSecond(plugin));
+        out.put("cacheHitRate", parseDouble(WebUIConfigStore.get("cacheHitRate"), 0));
+        out.put("tokensPerSecond", parseDouble(WebUIConfigStore.get("tokensPerSecond"), 0));
         return out;
     }
 
-    private static double cfgCacheHitRate(HuHoBot plugin) {
-        JSONObject cfg = readWebuiConfig(plugin);
-        return cfg.getDoubleValue("cacheHitRate");
-    }
-
-    private static double cfgTokensPerSecond(HuHoBot plugin) {
-        JSONObject cfg = readWebuiConfig(plugin);
-        return cfg.getDoubleValue("tokensPerSecond");
+    private static double parseDouble(String v, double def) {
+        try { return Double.parseDouble(v); } catch (Exception ignored) { return def; }
     }
 
     public static AgentSession findSession(String groupOpenId, String requestUserId) {
