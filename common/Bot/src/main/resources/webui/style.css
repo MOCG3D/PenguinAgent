@@ -2917,8 +2917,8 @@ body.mg-env-page .env-banner {
 /* ============================================================
 
 /* ============================================================
-   Agent 指挥台 v5：输入框屏幕中心垂直居中 · 三行布局 · 按钮左右分置
-   第一行：占位文字，第二行：空行，第三行：左下角按钮 + 右下角发送
+   Agent 指挥台 v6：输入框屏幕中心垂直居中 · 真正的三行布局
+   第一行：占位文字，第二行：空行，第三行：左下角功能按钮 + 右下角发送
    ============================================================ */
 
 /* 输入区整体垂直居中，占屏幕中心 */
@@ -2933,27 +2933,27 @@ body.mg-env-page .env-banner {
 .agent-panel:not(.is-empty) .agent-center-stage { pointer-events: none; }
 .agent-center-stage .agent-input-center { pointer-events: auto; }
 
-/* 输入框容器 */
+/* 输入框容器：垂直三行结构 */
 .agent-input-center {
     width: 100%; max-width: 640px; padding: 0 20px; display: flex; flex-direction: column; align-items: stretch;
 }
 
-/* 第一行：占位文字 */
+/* 第一行：占位文字（居中显示在输入框上方） */
 .agent-input-line1 {
-    display: flex; justify-content: flex-start; margin-bottom: 4px;
+    display: flex; justify-content: center; margin-bottom: 6px;
 }
 .agent-input-placeholder {
-    font-size: 14px; color: var(--faint); font-style: italic;
+    font-size: 14px; color: var(--faint); font-style: italic; white-space: nowrap;
 }
 
-/* 第二行：空行（占位，保持三行结构） */
+/* 第二行：空行（保持三行结构的间距） */
 .agent-input-line2 {
-    height: 20px; /* 空行高度 */
+    height: 18px;
 }
 
-/* 第三行：左下角功能按钮 + 右下角发送按钮 */
+/* 第三行：左下角功能按钮组 + 右下角发送按钮 */
 .agent-input-line3 {
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
 }
 
 /* 左下角功能按钮组（有文字标签） */
@@ -2962,7 +2962,10 @@ body.mg-env-page .env-banner {
 }
 .agent-input-tools-left .agent-chip.chip-labeled { padding: 6px 10px; font-size: 12px; white-space: nowrap; }
 
-/* 右下角发送按钮 */
+/* 右下角发送/停止按钮组 */
+.agent-send-controls {
+    display: flex; align-items: center; gap: 6px;
+}
 .send-circle { width: 42px; height: 42px; border-radius: 50%; border: none; flex-shrink: 0;
     background: var(--accent); color: var(--accent-ink); display: inline-flex; align-items: center;
     justify-content: center; cursor: pointer; transition: transform .12s, opacity .15s, background .15s; }
@@ -2971,25 +2974,15 @@ body.mg-env-page .env-banner {
 .send-circle:disabled { opacity: .35; cursor: not-allowed; }
 .send-stop { background: var(--danger); color: #fff; }
 
-/* 停止按钮（运行中覆盖发送按钮位置） */
-.agent-center-stage .send-stop { position: absolute; right: 0; }
-
-/* 有消息后：输入框落到底部（正常布局） */
+/* 有消息后：输入框落到底部（正常布局，不再居中三行） */
 .agent-panel.has-msg .agent-center-stage { position: static; display: block; pointer-events: auto; }
 .agent-panel.has-msg .agent-input-center { width: 100%; max-width: none; padding: 0; }
 .agent-panel.has-msg .agent-input-line1 { display: none; } /* 隐藏占位文字 */
 .agent-panel.has-msg .agent-input-line2 { display: none; } /* 隐藏空行 */
-.agent-panel.has-msg .agent-input-line3 { flex-direction: row-reverse; /* 发送在右边，按钮在左边 */ }
+.agent-panel.has-msg .agent-input-line3 { flex-direction: row-reverse; /* 发送在右边，按钮在左边 */ justify-content: space-between; }
 .agent-panel.has-msg .agent-dock { padding: 10px 18px 16px; display: block; }
 
-/* 手机端弹窗适配：fixed 全宽，不溢出屏幕，位于按钮上方 */
-.think-level-wrap .think-pop {
-    position: fixed; left: 10px; right: 10px; bottom: auto; top: auto;
-    width: auto; max-width: 380px; z-index: 60;
-    border-radius: var(--radius-sm);
-}
-
-/* 手机端：输入框居中，按钮收窄为图标，文字保留 */
+/* 手机端：输入框居中，按钮收缩为图标，避免文字截断 */
 @media (max-width: 720px) {
     .agent-toolbar { padding: 10px 12px; gap: 6px; }
     .agent-toolbar-left h1 { font-size: 14px; }
@@ -3000,8 +2993,11 @@ body.mg-env-page .env-banner {
     .agent-chip { padding: 6px 8px; }
     .agent-chip .icon { width: 16px; height: 16px; }
     .agent-dock { padding: 8px 10px 12px; }
+    .agent-input-tools-left { gap: 6px; }
+    .agent-input-tools-left .agent-chip.chip-labeled { padding: 4px 8px; font-size: 11px; }
     #ag-input { font-size: 16px; } /* 防止 iOS 聚焦缩放 */
     .send-circle { width: 38px; height: 38px; }
+    .send-circle .icon { width: 18px; height: 18px; }
     .agent-drawer { width: 100%; }
     .agent-msg { max-width: 94%; font-size: 14px; }
     .agent-hero .agent-slogan { font-size: 24px; }

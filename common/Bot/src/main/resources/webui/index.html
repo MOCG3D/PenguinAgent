@@ -251,15 +251,16 @@
                         </div>
                         <div id="ag-messages" class="agent-messages hidden" aria-live="polite"></div>
                         <div class="agent-dock">
-                            <!-- 屏幕中心：输入框垂直居中，占三行（占位文字 / 空行 / 按钮） -->
+                            <!-- 屏幕中心：输入框垂直居中，占三行（占位文字 / 空行 / 按钮行） -->
                             <div class="agent-center-stage">
                                 <div class="agent-input-center">
+                                    <!-- 第一行：占位文字（输入框上方，居中） -->
                                     <div class="agent-input-line1">
                                         <span class="agent-input-placeholder">给 Agent 下达任务…</span>
                                     </div>
-                                    <div class="agent-input-line2">
-                                        <span class="agent-input-spacer"></span>
-                                    </div>
+                                    <!-- 第二行：空行（占位，保持三行结构） -->
+                                    <div class="agent-input-line2"></div>
+                                    <!-- 第三行：左下角功能按钮 + 右下角发送按钮 -->
                                     <div class="agent-input-line3">
                                         <!-- 左下角功能按钮组（有文字标签） -->
                                         <div class="agent-input-tools-left">
@@ -285,14 +286,15 @@
                                             </button>
                                         </div>
                                         <!-- 右下角：发送圆形按钮 -->
-                                        <button id="ag-send" class="send-circle" type="button" title="发送" disabled>
-                                            <svg class="icon"><use href="#i-arrow-up"></use></svg>
-                                        </button>
+                                        <div class="agent-send-controls">
+                                            <button id="ag-stop" class="send-circle send-stop hidden" type="button" title="停止" disabled>
+                                                <svg class="icon"><use href="#i-stop"></use></svg>
+                                            </button>
+                                            <button id="ag-send" class="send-circle" type="button" title="发送" disabled>
+                                                <svg class="icon"><use href="#i-arrow-up"></use></svg>
+                                            </button>
+                                        </div>
                                     </div>
-                                    <!-- 运行中停止按钮（覆盖在发送按钮位置） -->
-                                    <button id="ag-stop" class="send-circle send-stop hidden" type="button" title="停止" disabled>
-                                        <svg class="icon"><use href="#i-stop"></use></svg>
-                                    </button>
                                 </div>
                             </div>
                         </div>
