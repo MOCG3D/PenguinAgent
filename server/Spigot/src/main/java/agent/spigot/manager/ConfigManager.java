@@ -66,10 +66,42 @@ public class ConfigManager {
     public void initialize() {
         plugin.saveDefaultConfig();
         if (!prepareReloadFile()) {
-            throw new IllegalStateException("config.yml 无效；已保留原文件，请修复 YAML 后重新启用插件");
+            // 旧版本插件可能把裸 JSON 追加到 config.yml 尾部（上游已知缺陷），导致 YAML 解析失败。
+            // 尝试移除已知污染标记（从 "# ── 分支迁移自动写入" 开始到文件末尾），然后重新解析。
+            boolean cleaned = cleanLegacyMigrationAppendage();
+            if (cleaned && prepareReloadFile()) {
+                plugin.log_warning("config.yml 已自动修复旧版本污染（移除裸 JSON 追加），已使用清理后的配置继续启动。");
+            } else {
+                // 仍然无法解析：回退到默认配置，不 abort 插件启动，让服务器能正常运行。
+                plugin.log_warning("config.yml 无法安全解析，已保留原文件；插件将使用内置默认配置继续运行。请手动检查 data/backups 中的备份。");
+                activateReload(); // prepared == null 时的安全兜底，使用内置默认配置
+                reloadAiConfig();
+                return;
+            }
         }
         activateReload();
         reloadAiConfig();
+    }
+
+    /** 移除旧版本分支迁移留下的裸 JSON 追加污染。返回是否实际移除了内容。 */
+    private boolean cleanLegacyMigrationAppendage() {
+        File configFile = getConfigFile();
+        if (!configFile.isFile()) return false;
+        String text = readUtf8(configFile);
+        int idx = text.indexOf("# ── 分支迁移自动写入");
+        if (idx < 0) return false;
+        String cleaned = text.substring(0, idx).trim() + "\n";
+        try {
+            File parent = configFile.getParentFile();
+            if (parent != null) parent.mkdirs();
+            File bak = new File(parent, "data/backups/config-corrupted-" + System.currentTimeMillis() + ".yml");
+            if (bak.getParentFile() != null) bak.getParentFile().mkdirs();
+            java.nio.file.Files.write(bak.toPath(), text.getBytes(StandardCharsets.UTF_8));
+            java.nio.file.Files.write(configFile.toPath(), cleaned.getBytes(StandardCharsets.UTF_8));
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     // ── 独立 AI 配置（ai.yml）：密钥池 / 降级模型 / 备用 API / 黑白名单 ──
@@ -292,7 +324,18 @@ public class ConfigManager {
 
     public void activateReload() {
         YamlConfiguration next = prepared;
-        if (next == null) return;
+        if (next == null) {
+            // 安全兜底：config.yml 无法解析且清理失败时，使用内置默认配置继续运行，
+            // 不 abort 插件启动，让服务器能正常进入下一步。
+            plugin.log_warning("config.yml 仍无法解析，已切换到内置默认配置运行；请手动检查 data/backups/config-corrupted-*.yml");
+            next = new YamlConfiguration();
+            try {
+                next.loadFromString(defaultText());
+            } catch (Exception error) {
+                plugin.getLogger().severe("内置默认配置也无法解析，插件功能将受限：" + error.getMessage());
+                return;
+            }
+        }
         prepared = null;
         Map<String, String> nextValues = encodeValues(next);
         Map<String, String> previousValues = savedValues;
