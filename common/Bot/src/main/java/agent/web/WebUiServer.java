@@ -118,6 +118,10 @@ public final class WebUiServer {
             exchange.getResponseHeaders().set("Cache-Control", "no-store");
             // Central guard: adding a route can no longer accidentally omit authentication.
             if (path.startsWith("/api/")) {
+                if (!WebRequestPolicy.sameOrigin(exchange)) {
+                    respond(exchange, 403, "{\"error\":\"跨站请求被拒绝\"}");
+                    return;
+                }
                 if (!WebRequestPolicy.allow(exchange, path.equals("/api/login"))) {
                     exchange.getResponseHeaders().set("Retry-After", "60");
                     respond(exchange, 429, "{\"error\":\"请求过于频繁，请稍后重试\"}");
@@ -177,6 +181,89 @@ public final class WebUiServer {
                 String id = body != null ? body.getString("sessionId") : null;
                 boolean stopped = id != null && agent.ai.AgentManager.stopWebAgent(id);
                 respond(exchange, stopped ? 200 : 404, stopped ? "{\"ok\":true}" : "{\"error\":\"会话不存在\"}");
+            } else if (path.equals("/api/agent/sessions") && method.equals("GET")) {
+                JSONObject result = new JSONObject();
+                result.put("ok", true);
+                result.put("sessions", agent.ai.AgentManager.webList());
+                respond(exchange, 200, result.toJSONString());
+            } else if (path.startsWith("/api/agent/session/") && method.equals("GET")) {
+                String[] parts = path.split("/");
+                String sessionId = parts.length >= 4 ? parts[3] : null;
+                if (sessionId == null || sessionId.isEmpty()) {
+                    respond(exchange, 400, "{\"error\":\"缺少会话 ID\"}");
+                } else {
+                    JSONObject result = new JSONObject();
+                    result.put("ok", true);
+                    result.put("sessionId", sessionId);
+                    result.put("messages", agent.ai.AgentManager.webSessionMessages(sessionId));
+                    respond(exchange, 200, result.toJSONString());
+                }
+            } else if (path.startsWith("/api/agent/session/") && method.equals("DELETE")) {
+                String[] parts = path.split("/");
+                String sessionId = parts.length >= 4 ? parts[3] : null;
+                if (sessionId == null || sessionId.isEmpty()) {
+                    respond(exchange, 400, "{\"error\":\"缺少会话 ID\"}");
+                } else {
+                    boolean deleted = agent.ai.AgentManager.webDeleteSession(sessionId);
+                    respond(exchange, deleted ? 200 : 404, deleted ? "{\"ok\":true}" : "{\"error\":\"会话不存在\"}");
+                }
+            } else if (path.equals("/api/agent/config") && method.equals("GET")) {
+                JSONObject result = new JSONObject();
+                result.put("ok", true);
+                result.put("config", agent.ai.AgentManager.webAgentConfig(BotShared.getPlugin()));
+                respond(exchange, 200, result.toJSONString());
+            } else if (path.equals("/api/agent/config") && method.equals("POST")) {
+                JSONObject body = parseBody(exchange);
+                if (body == null) {
+                    respond(exchange, 400, "{\"error\":\"bad request\"}");
+                } else {
+                    JSONObject result = agent.ai.AgentManager.webSaveAgentConfig(BotShared.getPlugin(), body);
+                    respond(exchange, 200, result.toJSONString());
+                }
+            } else if (path.equals("/api/agent/think") && method.equals("GET")) {
+                JSONObject result = new JSONObject();
+                result.put("ok", true);
+                result.put("config", agent.ai.AgentManager.webThinkConfig(BotShared.getPlugin()));
+                respond(exchange, 200, result.toJSONString());
+            } else if (path.equals("/api/agent/think") && method.equals("POST")) {
+                JSONObject body = parseBody(exchange);
+                if (body == null) {
+                    respond(exchange, 400, "{\"error\":\"bad request\"}");
+                } else {
+                    JSONObject result = agent.ai.AgentManager.webSaveThinkConfig(BotShared.getPlugin(), body);
+                    respond(exchange, 200, result.toJSONString());
+                }
+            } else if (path.equals("/api/agent/search") && method.equals("GET")) {
+                JSONObject result = new JSONObject();
+                result.put("ok", true);
+                result.put("config", agent.ai.AgentManager.webSearchConfig(BotShared.getPlugin()));
+                respond(exchange, 200, result.toJSONString());
+            } else if (path.equals("/api/agent/search") && method.equals("POST")) {
+                JSONObject body = parseBody(exchange);
+                if (body == null) {
+                    respond(exchange, 400, "{\"error\":\"bad request\"}");
+                } else {
+                    JSONObject result = agent.ai.AgentManager.webSaveSearchConfig(BotShared.getPlugin(), body);
+                    respond(exchange, 200, result.toJSONString());
+                }
+            } else if (path.equals("/api/billing/usage") && method.equals("GET")) {
+                JSONObject result = new JSONObject();
+                result.put("ok", true);
+                result.put("config", agent.ai.AgentManager.webBillingUsage(BotShared.getPlugin()));
+                respond(exchange, 200, result.toJSONString());
+            } else if (path.equals("/api/billing/config") && method.equals("POST")) {
+                JSONObject body = parseBody(exchange);
+                if (body == null) {
+                    respond(exchange, 400, "{\"error\":\"bad request\"}");
+                } else {
+                    JSONObject result = agent.ai.AgentManager.webSaveBillingConfig(BotShared.getPlugin(), body);
+                    respond(exchange, 200, result.toJSONString());
+                }
+            } else if (path.equals("/api/context/stats") && method.equals("GET")) {
+                JSONObject result = new JSONObject();
+                result.put("ok", true);
+                result.put("stats", agent.ai.AgentManager.webContextStats(BotShared.getPlugin()));
+                respond(exchange, 200, result.toJSONString());
             } else if (path.equals("/api/management/state") && method.equals("GET")) {
                 handleManagementState(exchange);
             } else if (path.equals("/api/management/rpc") && method.equals("POST")) {
