@@ -2,6 +2,7 @@ package agent.web;
 
 import agent.HuHoBot;
 import agent.MenuManager;
+import agent.web.WebRequestPolicy;
 import agent.QClient;
 import agent.addon.AddonCenterClient;
 import agent.addon.InstalledAddonStore;
@@ -57,8 +58,11 @@ public final class WebUiServer {
             int port = plugin.getWebUiPort();
             String bind = plugin.getWebUiBindAddress();
             String bindAddress = bind != null && !bind.trim().isEmpty() ? bind.trim() : "127.0.0.1";
-            HttpServer server = HttpServer.create(new InetSocketAddress(bindAddress, port), 0);
-            ExecutorService pool = Executors.newFixedThreadPool(2);
+            HttpServer server = HttpServer.create(new InetSocketAddress(bindAddress, port), 64);
+            ExecutorService pool = new java.util.concurrent.ThreadPoolExecutor(2, 4, 30L,
+                java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.ArrayBlockingQueue<Runnable>(64),
+                task -> { Thread thread = new Thread(task, "HuHoBot-WebUI"); thread.setDaemon(true); return thread; },
+                new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
             server.setExecutor(pool);
             EXECUTOR = pool;
             server.createContext("/", WebUiServer::handle);
@@ -92,6 +96,7 @@ public final class WebUiServer {
         EXECUTOR = null;
         RUNNING.set(false);
         TOKENS.clear();
+        WebRequestPolicy.clear();
     }
 
     /** 游戏内 /hb password 修改密码后，清除已登录的旧令牌。 */
@@ -110,6 +115,16 @@ public final class WebUiServer {
         try {
             String path = exchange.getRequestURI().getPath();
             String method = exchange.getRequestMethod();
+            exchange.getResponseHeaders().set("Cache-Control", "no-store");
+            // Central guard: adding a route can no longer accidentally omit authentication.
+            if (path.startsWith("/api/")) {
+                if (!WebRequestPolicy.allow(exchange, path.equals("/api/login"))) {
+                    exchange.getResponseHeaders().set("Retry-After", "60");
+                    respond(exchange, 429, "{\"error\":\"请求过于频繁，请稍后重试\"}");
+                    return;
+                }
+                if (!path.equals("/api/login") && !authorize(exchange)) return;
+            }
 
             if (path.equals("/") || path.equals("/index.html")) {
                 serveResource(exchange, "/webui/index.html", "text/html; charset=utf-8");
@@ -129,6 +144,39 @@ public final class WebUiServer {
                 serveResource(exchange, "/management/style.css", "text/css; charset=utf-8");
             } else if (path.equals("/management/env-bg.png") && method.equals("GET")) {
                 serveResource(exchange, "/assets/internal/env-bg.png", "image/png");
+            } else if (path.equals("/api/agent/start") && method.equals("POST")) {
+                JSONObject body = parseBody(exchange);
+                String task = body != null ? body.getString("task") : null;
+                if (task == null || task.trim().isEmpty() || task.length() > 16000) {
+                    respond(exchange, 400, "{\"error\":\"任务不能为空且不得超过 16000 字符\"}");
+                } else if (agent.ai.AgentManager.webList().stream().filter(item ->
+                    !Boolean.TRUE.equals(item.get("finished")) && !Boolean.TRUE.equals(item.get("stopped"))).count() >= 4) {
+                    respond(exchange, 429, "{\"error\":\"网页会话并发已达上限\"}");
+                } else {
+                    String id = agent.ai.AgentManager.startWebAgent(BotShared.getPlugin(), task);
+                    if (!id.matches("[a-f0-9-]{36}")) {
+                        respond(exchange, 503, JSON.toJSONString(java.util.Collections.singletonMap("error", id)));
+                    } else {
+                        JSONObject result = new JSONObject(); result.put("ok", true); result.put("sessionId", id);
+                        respond(exchange, 200, result.toJSONString());
+                    }
+                }
+            } else if (path.equals("/api/agent/session") && method.equals("GET")) {
+                String id = parseQuery(exchange).get("id");
+                Map<String, Object> session = id == null ? java.util.Collections.emptyMap() : agent.ai.AgentManager.webSnapshot(id);
+                if (session.isEmpty()) respond(exchange, 404, "{\"error\":\"会话不存在\"}");
+                else {
+                    JSONObject result = new JSONObject(); result.put("ok", true); result.put("session", session);
+                    respond(exchange, 200, result.toJSONString());
+                }
+            } else if (path.equals("/api/agent/list") && method.equals("GET")) {
+                JSONObject result = new JSONObject(); result.put("ok", true); result.put("sessions", agent.ai.AgentManager.webList());
+                respond(exchange, 200, result.toJSONString());
+            } else if (path.equals("/api/agent/stop") && method.equals("POST")) {
+                JSONObject body = parseBody(exchange);
+                String id = body != null ? body.getString("sessionId") : null;
+                boolean stopped = id != null && agent.ai.AgentManager.stopWebAgent(id);
+                respond(exchange, stopped ? 200 : 404, stopped ? "{\"ok\":true}" : "{\"error\":\"会话不存在\"}");
             } else if (path.equals("/api/management/state") && method.equals("GET")) {
                 handleManagementState(exchange);
             } else if (path.equals("/api/management/rpc") && method.equals("POST")) {

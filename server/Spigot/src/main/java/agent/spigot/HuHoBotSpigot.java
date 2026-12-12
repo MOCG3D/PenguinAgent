@@ -109,7 +109,11 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
         new agent.spigot.monitor.OtaUpdater(this);
     private volatile boolean stopping = false;
 
-    private ConfigManager configManager;
+    private volatile ConfigManager configManager;
+    private volatile agent.diagnostics.StartupDiagnostics startupDiagnostics;
+    private volatile boolean runtimeReady;
+
+    public boolean isRuntimeReady() { return runtimeReady; }
     private ServerNotifyManager serverNotifyManager;
     private OfflineInventorySnapshots offlineInventorySnapshots;
     /** 玩家活跃统计（在线日历/签到/击杀死亡），绑定卡片使用；可空以便降级。 */
@@ -164,11 +168,47 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
         }
         if (readPluginYamlSwitch("foiladebug")) getLogger().fine("Scheduler diagnostics active");
         showBanner(false);
-        agent.state.DataLayout.migrate(getDataFolder(), this::log_info);
-        runtimeDataFolder.mkdirs();
-        SkinDiskCache.configure(getDataFolder());
-        configManager = new ConfigManager(this);
-        configManager.initialize();
+        startupDiagnostics = new agent.diagnostics.StartupDiagnostics(
+            new File(runtimeDataFolder, "logs/startup-debug.log"), this::log_info);
+        // Do not wait on this worker: config upgrade and migration can touch many files.
+        reloadExecutor.execute(() -> {
+            try {
+                prepareStartup();
+                if (stopping) return;
+                FoliaScheduler.runNow(this, () -> {
+                    if (stopping || !isEnabled()) return;
+                    try {
+                        startupDiagnostics.step("platform-activation", this::activateStartup);
+                        startupDiagnostics.close();
+                    }
+                    catch (Throwable error) { startupFailed(error); }
+                });
+            } catch (Throwable error) {
+                if (!stopping) startupFailed(error);
+            }
+        });
+        log_info("启动准备已移至后台；不会阻塞服务器主线程。诊断：data/logs/startup-debug.log");
+    }
+
+    private void startupFailed(Throwable error) {
+        agent.diagnostics.StartupDiagnostics diagnostics = startupDiagnostics;
+        if (diagnostics != null) { diagnostics.failure(error); diagnostics.close(); }
+        log_error("插件初始化失败，服务器继续运行；请查看启动诊断日志。");
+        try {
+            FoliaScheduler.runNow(this, () -> { if (!stopping) getServer().getPluginManager().disablePlugin(this); });
+        } catch (Throwable ignored) { }
+    }
+
+    private void prepareStartup() {
+        startupDiagnostics.step("data-layout", () -> {
+            agent.state.DataLayout.migrate(getDataFolder(), this::log_info);
+            runtimeDataFolder.mkdirs();
+            SkinDiskCache.configure(getDataFolder());
+        });
+        startupDiagnostics.step("config-upgrade", () -> {
+            configManager = new ConfigManager(this);
+            configManager.initialize();
+        });
         // 分支迁移：其它发行版/分支的 jar 直接替换为本分支时，自动迁移配置并矫正 URL
         agent.migration.BranchMigration.setFlatYamlLoader(file -> {
             YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
@@ -182,13 +222,30 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
             }
             return out;
         });
-        try {
-            agent.migration.BranchMigration.run(getDataFolder(), configManager.getConfigFile(),
+        startupDiagnostics.step("branch-migration", () -> {
+            boolean migrated = agent.migration.BranchMigration.run(getDataFolder(), configManager.getConfigFile(),
                 (message) -> { log_info(message); return kotlin.Unit.INSTANCE; });
-        } catch (Throwable error) {
-            log_warning("分支迁移跳过: " + messageOf(error));
-        }
+            if (migrated && configManager.prepareReloadFile()) configManager.activateReload();
+        });
         FoliaScheduler.configure(configManager.serverModeOverride());
+        startupDiagnostics.step("shared-state", () -> {
+            agent.provider.BotShared.setInstance(this);
+            GroupCommandConfigStore.configureDataDir(runtimeDataFolder);
+            GroupCommandConfigStore.syncFolders(configManager.groupOpenIds());
+            agent.messages.Messages.initialize(configManager.language());
+            agent.state.PermissionGroupsStore.configure(runtimeDataFolder);
+            agent.state.CommandMappingStore.refresh();
+            agent.spigot.manager.ConfigGuide.ensure(runtimeDataFolder);
+            activityStore = new agent.render.ActivityStore(new File(runtimeDataFolder, "activity.db"));
+            activityStore.start();
+            if (activityStore.getLastStartError() != null)
+                log_warning("活动数据存储不可用；详见启动诊断日志");
+        });
+        startupDiagnostics.step("common-runtime", this::initializeRuntime);
+    }
+
+    /** Bukkit registration stays on its owning scheduler; file migration and DB open do not. */
+    private void activateStartup() {
         ServerMode detectedMode = FoliaScheduler.mode();
         log_info("调度模式：" + detectedMode.name().toLowerCase(Locale.ROOT)
             + "（plugin.yml 声明不参与判断；compatibility.server-mode=" + pluginConfigMode() + "）");
@@ -196,8 +253,6 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
             log_info("检测到离线模式：查在线/背包默认使用内置皮肤，不向皮肤站请求贴图；安装皮肤插件后仍可显示其皮肤。");
         }
         warnIfUnsafeModerationMode();
-        GroupCommandConfigStore.configureDataDir(runtimeDataFolder);
-        submitAsync(() -> GroupCommandConfigStore.syncFolders(configManager.groupOpenIds()));
         PlaceholderApiSupport.setup(this);
         // 内置字体先行：所有图片渲染(查在线/背包/皮肤)统一从这里选字体
         agent.spigot.scripting.ModuleDownloads.beginLifecycle();
@@ -206,12 +261,6 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
         // 全局网络代理 / 权限组 / 定时任务 / 入群自动审批
         agent.ai.ProxySupport.configure(configManager.proxyEnabled(), configManager.proxyType(),
             configManager.proxyHost(), configManager.proxyPort());
-        agent.messages.Messages.initialize(configManager.language());
-        agent.state.PermissionGroupsStore.configure(runtimeDataFolder);
-        // 命令映射/切换（启动与重载时刷新）
-        agent.state.CommandMappingStore.refresh();
-        // 使用教程（首次启动生成 CONFIG.md）
-        try { agent.spigot.manager.ConfigGuide.ensure(runtimeDataFolder); } catch (Throwable ignored) { }
         // 在线人数历史（查在线图片的趋势折线图）
         OnlineHistoryStore.configureAsync(runtimeDataFolder);
         // 性能预警（TPS/内存持续异常与恢复时通报 QQ 群）
@@ -230,8 +279,6 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
         restartChatLogRenderer();
         offlineInventorySnapshots = new OfflineInventorySnapshots(this);
         offlineInventorySnapshots.start();
-        activityStore = new agent.render.ActivityStore(new File(getDataFolder(), "data/activity.db"));
-        activityStore.start();
         startBridgeServer();
         // 外部变量（PlaceholderAPI）：背包图片文本支持 %...% 变量（复用既有反射接入，在线玩家才解析）
         InventoryRenderer.externalVariableResolver = (playerName, text) ->
@@ -240,7 +287,6 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
             getServer().getPluginManager().registerEvents(
                 new agent.spigot.inventory.ActivityListener(activityStore), this);
         }
-        initializeRuntime();
         serverNotifyManager = new ServerNotifyManager(this, configManager);
         serverNotifyManager.onServerStarted();
         scheduleForceBindCheck();
@@ -300,6 +346,7 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
             }
         }, this);
         loadScriptAddons();
+        runtimeReady = true;
         log_info("HuHoBot Penguin 已加载");
         new org.bstats.bukkit.Metrics(this, 34268);
     }
@@ -326,6 +373,10 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
 
     @Override
     public void onDisable() {
+        stopping = true;
+        runtimeReady = false;
+        agent.diagnostics.StartupDiagnostics diagnostics = startupDiagnostics;
+        if (diagnostics != null) diagnostics.close();
         ProxyBridge.shutdown();
         try { agent.spigot.scripting.AddonSources.closeAll(); } catch (Throwable ignored) { }
         try { agent.spigot.scripting.ModuleDownloads.stop(); } catch (Throwable ignored) { }

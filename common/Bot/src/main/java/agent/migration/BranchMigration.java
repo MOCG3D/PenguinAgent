@@ -117,8 +117,11 @@ public final class BranchMigration {
         File backupDir = new File(dataFolder, BACKUP_DIR + "/" + System.currentTimeMillis());
         try {
             copyRecursively(sourceDir, new File(backupDir, sourceDir.getName()));
-        } catch (Throwable ignored) { }
-        log.invoke("已备份旧发行版文件（只读复制，原目录未做任何改动）: " + sourceDir.getName());
+        } catch (IOException error) {
+            log.invoke("分支迁移备份失败，未修改配置或写入迁移标记：" + error.getClass().getSimpleName());
+            return false;
+        }
+        log.invoke("已备份旧发行版文件（只读复制，跳过历史备份及符号链接）: " + sourceDir.getName());
 
         int applied = migrateValues(migratedFrom, sourceDir, configFile, log);
         correctUrls(configFile, log);
@@ -382,19 +385,49 @@ public final class BranchMigration {
     }
 
     private static void copyRecursively(File source, File target) throws IOException {
-        if (source.isDirectory()) {
-            target.mkdirs();
-            File[] children = source.listFiles();
-            if (children == null) return;
-            for (File child : children) {
-                copyRecursively(child, new File(target, child.getName()));
-            }
-        } else {
-            File parent = target.getParentFile();
-            if (parent != null) parent.mkdirs();
-            try (FileInputStream in = new FileInputStream(source)) {
-                Files.copy(in, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-        }
+        final java.nio.file.Path root = source.toPath().toRealPath();
+        final java.nio.file.Path destination = target.getCanonicalFile().toPath();
+        if (root.equals(destination)) throw new IOException("Backup destination equals source");
+        // 目标一定在源目录内部（data/migration-backup/ts/源名），必须明确跳过，
+        // 否则递归会把刚创建的备份再备份一次，嵌套无限，产生数万重复文件。
+        final java.nio.file.Path migrationRoot = root.resolve(BACKUP_DIR);
+        final long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+        final long[] budget = {0L, 0L};
+        Files.walkFileTree(root, java.util.EnumSet.noneOf(java.nio.file.FileVisitOption.class), 64,
+            new java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
+                private void check() throws IOException {
+                    if (Thread.currentThread().isInterrupted() || System.nanoTime() > deadline)
+                        throw new IOException("Migration backup cancelled or exceeded 30 second budget");
+                }
+                @Override public java.nio.file.FileVisitResult preVisitDirectory(java.nio.file.Path dir,
+                    java.nio.file.attribute.BasicFileAttributes attrs) throws IOException {
+                    check();
+                    // 跳过目标备份目录本身，以及任何 migration-backup 子树（历史备份与新备份都不复制）
+                    if (!dir.equals(root) && (dir.startsWith(destination)
+                        || dir.startsWith(migrationRoot)
+                        || BACKUP_DIR.equals(dir.getFileName().toString())))
+                        return java.nio.file.FileVisitResult.SKIP_SUBTREE;
+                    Files.createDirectories(destination.resolve(root.relativize(dir)));
+                    return java.nio.file.FileVisitResult.CONTINUE;
+                }
+                @Override public java.nio.file.FileVisitResult visitFile(java.nio.file.Path file,
+                    java.nio.file.attribute.BasicFileAttributes attrs) throws IOException {
+                    check();
+                    if (attrs.isSymbolicLink()) return java.nio.file.FileVisitResult.CONTINUE;
+                    if (!attrs.isRegularFile()) throw new IOException("Unsupported file in migration backup");
+                    if (++budget[0] > 10000 || (budget[1] += attrs.size()) > 512L * 1024 * 1024)
+                        throw new IOException("Migration backup exceeds file or size budget");
+                    java.nio.file.Path out = destination.resolve(root.relativize(file));
+                    try (java.io.InputStream in = Files.newInputStream(file, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                         java.io.OutputStream stream = Files.newOutputStream(out)) {
+                        byte[] buffer = new byte[65536];
+                        for (int n; (n = in.read(buffer)) >= 0;) {
+                            check();
+                            stream.write(buffer, 0, n);
+                        }
+                    }
+                    return java.nio.file.FileVisitResult.CONTINUE;
+                }
+            });
     }
 }

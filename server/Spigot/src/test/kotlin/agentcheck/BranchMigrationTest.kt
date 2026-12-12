@@ -98,6 +98,39 @@ class BranchMigrationTest {
         assertTrue(ourConfig.readText().contains("id: agent"), "应写入 agent 分支标识")
     }
 
+    @Test
+    fun legacyBackupMustNotCopyItsOwnDestinationOrPreviousBackups() {
+        val root = java.nio.file.Files.createTempDirectory("migration-self-copy").toFile()
+        val dir = File(root, "HuHoBotPenguin").apply { mkdirs() }
+        val config = File(dir, "config.yml").apply { writeText("chat-format:\n  from-game: 'fixture'\n") }
+        File(dir, "migration-backup/previous/keep.txt").apply {
+            parentFile.mkdirs(); writeText("old backup must remain untouched")
+        }
+        BranchMigration.setFlatYamlLoader(::yamlLoader)
+        assertTrue(BranchMigration.run(dir, config) { })
+        val snapshots = File(dir, "migration-backup").listFiles()!!.filter { it.name != "previous" }
+        assertEquals(1, snapshots.size)
+        val snapshot = File(snapshots.single(), dir.name)
+        assertTrue(File(snapshot, "config.yml").isFile)
+        assertTrue(!File(snapshot, "migration-backup").exists(), "snapshot must exclude all backup directories, including itself")
+        assertEquals("old backup must remain untouched", File(dir, "migration-backup/previous/keep.txt").readText())
+        assertEquals(false, BranchMigration.run(dir, config) { })
+    }
+
+    @Test
+    fun migrationBackupDoesNotFollowSymlinkOutsideSource() {
+        val root = java.nio.file.Files.createTempDirectory("migration-links").toFile()
+        val dir = File(root, "HuHoBotPenguin").apply { mkdirs() }
+        val config = File(dir, "config.yml").apply { writeText("chat-format:\n  from-game: 'fixture'\n") }
+        val external = File(root, "outside.txt").apply { writeText("do not copy outside data") }
+        java.nio.file.Files.createSymbolicLink(File(dir, "external-link").toPath(), external.toPath())
+        BranchMigration.setFlatYamlLoader(::yamlLoader)
+        BranchMigration.run(dir, config) { }
+        val snapshot = File(dir, "migration-backup").listFiles()!!.single().resolve(dir.name)
+        assertTrue(!File(snapshot, "external-link").exists(), "migration must not follow external symbolic links")
+        assertEquals("do not copy outside data", external.readText())
+    }
+
     /** 场景 3：全新安装不触发迁移。 */
     @Test
     fun freshInstallWithBranchMarkerSkips() {
