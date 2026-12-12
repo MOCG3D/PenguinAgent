@@ -134,10 +134,10 @@ public final class WebUiServer {
                 serveResource(exchange, "/webui/index.html", "text/html; charset=utf-8");
             } else if (path.equals("/app.js")) {
                 serveResource(exchange, "/webui/app.js", "application/javascript; charset=utf-8");
-            } else if (path.equals("/agent")) {
-                serveResource(exchange, "/webui/agent.html", "text/html; charset=utf-8");
-            } else if (path.equals("/agent.js")) {
-                serveResource(exchange, "/webui/agent.js", "application/javascript; charset=utf-8");
+            } else if (path.equals("/agent") || path.equals("/agent.html") || path.equals("/agent.js")) {
+                // Agent 指挥台已并入登录后的主控制台（侧边栏「Agent 指挥台」），旧独立路径一律重定向
+                exchange.getResponseHeaders().set("Location", "/");
+                respond(exchange, 302, "");
             } else if (path.equals("/style.css")) {
                 serveResource(exchange, "/webui/style.css", "text/css; charset=utf-8");
             } else if (path.equals("/manage") && method.equals("GET")) {

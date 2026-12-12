@@ -250,10 +250,11 @@ const SECTION_ICONS = {
 const VIRTUAL_META = {
     status: { title: "运行状态", icon: "i-grid", group: "工作台" },
     addons: { title: "附属插件中心", icon: "i-puzzle", group: "系统与扩展" },
+    "agent-console": { title: "Agent 指挥台", icon: "i-terminal", group: "工作台" },
 };
 
 const NAV_GROUPS = [
-    ["工作台", ["status"]],
+    ["工作台", ["status", "agent-console"]],
     ["机器人", ["bot", "server"]],
     ["群内体验", ["chat-format", "player-events", "server-notify", "motd", "markdown",
         "online-list", "inventory", "daily-report"]],
@@ -330,7 +331,7 @@ function keyMeta(key) {
 }
 
 function isKnown(key) {
-    return !!key && (key === "status" || key === "addons" || state.sectionMap.has(key));
+    return !!key && (key === "status" || key === "addons" || key === "agent-console" || state.sectionMap.has(key));
 }
 
 function readHash() {
@@ -616,6 +617,9 @@ async function activate(key, { force = false } = {}) {
             failed.appendChild(h("span", null, error.message));
             box.replaceChildren(failed);
         });
+    } else if (key === "agent-console") {
+        showPanel("agent");
+        if (window.AgentConsole) window.AgentConsole.activate();
     } else if (key === "addons") {
         showPanel("config");
         renderAddons();
@@ -637,6 +641,8 @@ function updateChrome(key) {
 function showPanel(which) {
     $("#status-panel").classList.toggle("hidden", which !== "status");
     $("#config-panel").classList.toggle("hidden", which !== "config");
+    const agentPanel = $("#agent-panel");
+    if (agentPanel) agentPanel.classList.toggle("hidden", which !== "agent");
 }
 
 function onHashChange() {
@@ -655,7 +661,7 @@ function markDirty(value) {
 function updateSaveUi() {
     // ai / memory 两页是即时保存的 RPC 卡片，不走全局"保存更改"
     const isConfig = !!state.active && state.active !== "status" && state.active !== "addons"
-        && state.active !== "ai" && state.active !== "memory"
+        && state.active !== "ai" && state.active !== "memory" && state.active !== "agent-console"
         && state.sectionMap.has(state.active);
     const save = $("#save-btn");
     if (save) save.classList.toggle("hidden", !isConfig);
@@ -2530,3 +2536,427 @@ function init() {
 }
 
 document.addEventListener("DOMContentLoaded", init);
+
+/* ============================================================
+   Agent 指挥台（登录后控制台内面板 · 由侧边栏「Agent 指挥台」进入）
+   空状态：星星 + 打通世界之路 + 输入框居中，按钮禁用
+   有消息：输入框落底 + 圆形 ↑ 发送
+   ============================================================ */
+
+window.AgentConsole = (function () {
+    const THINK_LEVELS = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+    const LEVEL_CN = { none: "无", minimal: "最低", low: "低", medium: "中", high: "高", xhigh: "超高", max: "最大" };
+
+    const el = {
+        panel: () => $("#agent-panel"),
+        stateChip: () => $("#ag-state-chip"),
+        thinkBtn: () => $("#ag-think-btn"),
+        thinkLevelWrap: () => $("#ag-think-level-wrap"),
+        thinkLevelBtn: () => $("#ag-think-level-btn"),
+        thinkLevelLabel: () => $("#ag-think-level-label"),
+        thinkPop: () => $("#ag-think-pop"),
+        thinkSlider: () => $("#ag-think-slider"),
+        searchBtn: () => $("#ag-search-btn"),
+        proBtn: () => $("#ag-pro-btn"),
+        ctxRing: () => $("#ag-ctx-ring"),
+        ctxPct: () => $("#ag-ctx-pct"),
+        historyBtn: () => $("#ag-history-btn"),
+        billingBtn: () => $("#ag-billing-btn"),
+        hero: () => $("#ag-hero"),
+        messages: () => $("#ag-messages"),
+        input: () => $("#ag-input"),
+        send: () => $("#ag-send"),
+        stop: () => $("#ag-stop"),
+        historyDrawer: () => $("#ag-history-drawer"),
+        billingDrawer: () => $("#ag-billing-drawer"),
+        scrim: () => $("#ag-scrim"),
+        sessionList: () => $("#ag-session-list"),
+        usedAmount: () => $("#ag-used-amount"),
+        remaining: () => $("#ag-remaining"),
+        billingUrl: () => $("#ag-billing-url"),
+        billingCurrency: () => $("#ag-billing-currency"),
+    };
+
+    const st = {
+        inited: false,
+        sessionId: sessionStorage.getItem("huhobot_agent_session") || "",
+        thinkEnabled: false,
+        thinkLevel: "low",
+        searchOn: false,
+        proOn: false,
+        pollTimer: null,
+        lastCount: 0,
+        busy: false,
+        timers: [],
+    };
+
+    function api(path, options) {
+        const headers = Object.assign({ "Content-Type": "application/json" }, options?.headers || {});
+        if (state.token) headers["Authorization"] = "Bearer " + state.token;
+        return fetch(path, Object.assign({ headers }, options || {}))
+            .then((r) => r.text().then((t) => {
+                let data = {};
+                try { data = JSON.parse(t); } catch (ignored) { }
+                return { ok: r.ok, status: r.status, data };
+            }));
+    }
+
+    /* ---------- 空状态切换 ---------- */
+    function applyEmptyState() {
+        const has = el.messages().children.length > 0;
+        el.panel().classList.toggle("is-empty", !has);
+        el.hero().classList.toggle("hidden", has);
+        el.messages().classList.toggle("hidden", !has);
+        // 空状态：工具栏按钮禁用（只能看）；输入框居中，打字后即可发送第一句
+        const disabled = !has;
+        [el.thinkBtn(), el.thinkLevelBtn(), el.searchBtn(), el.proBtn(),
+         el.historyBtn(), el.billingBtn()].forEach((b) => { if (b) b.disabled = disabled; });
+        el.send().disabled = !el.input().value.trim() || st.busy;
+        el.stop().disabled = !st.busy;
+    }
+
+    function addMsg(kind, text) {
+        const div = h("div", "agent-msg " + kind);
+        div.textContent = text;
+        el.messages().appendChild(div);
+        el.messages().scrollTop = el.messages().scrollHeight;
+        applyEmptyState();
+    }
+
+    function setStateChip(text, busy) {
+        const chip = el.stateChip();
+        if (!text) { chip.classList.add("hidden"); return; }
+        chip.classList.remove("hidden");
+        chip.classList.toggle("busy", !!busy);
+        chip.textContent = text;
+    }
+
+    /* ---------- 工具栏开关 ---------- */
+    function renderToggles() {
+        el.thinkBtn().classList.toggle("on", st.thinkEnabled);
+        el.thinkLevelWrap().classList.toggle("hidden", !st.thinkEnabled);
+        el.searchBtn().classList.toggle("on", st.searchOn);
+        el.proBtn().classList.toggle("on", st.proOn);
+        el.thinkLevelLabel().textContent = LEVEL_CN[st.thinkLevel] || st.thinkLevel;
+        renderThinkSlider();
+    }
+
+    function renderThinkSlider() {
+        renderThinkSliderAt(Math.max(0, THINK_LEVELS.indexOf(st.thinkLevel)));
+    }
+
+    /** 按指定档位渲染滑条（拖动时用滑条实际值，加载时用 st.thinkLevel）。 */
+    function renderThinkSliderAt(idx) {
+        const slider = el.thinkSlider();
+        slider.value = idx;
+        const pct = (idx / (THINK_LEVELS.length - 1)) * 100;
+        slider.style.setProperty("--think-pct", pct + "%");
+        el.thinkLevelLabel().textContent = LEVEL_CN[THINK_LEVELS[idx]] || THINK_LEVELS[idx];
+    }
+
+    async function saveThink() {
+        const level = st.thinkEnabled ? st.thinkLevel : "none";
+        await api("/api/agent/think", { method: "POST", body: JSON.stringify({ thinkLevel: level }) });
+    }
+
+    async function saveSearch() {
+        // 启用/停用：保留已配置的 provider；无 provider 时提示去 AI 配置页
+        if (st.searchOn) {
+            const cfg = await api("/api/agent/config");
+            const provider = cfg.data?.config?.searchProvider || "";
+            if (!provider) {
+                st.searchOn = false;
+                renderToggles();
+                toast("尚未配置搜索接口，请先到「AI 智算」页填写搜索 API", "warn");
+                return;
+            }
+        }
+        await api("/api/agent/config", { method: "POST", body: JSON.stringify({ searchEnabled: st.searchOn }) });
+    }
+
+    async function savePro() {
+        await api("/api/agent/config", { method: "POST", body: JSON.stringify({ agentPro: st.proOn }) });
+    }
+
+    /* ---------- 抽屉 ---------- */
+    function openDrawer(drawer) {
+        closeDrawers();
+        drawer.classList.remove("hidden");
+        el.scrim().classList.remove("hidden");
+    }
+    function closeDrawers() {
+        el.historyDrawer().classList.add("hidden");
+        el.billingDrawer().classList.add("hidden");
+        el.scrim().classList.add("hidden");
+    }
+
+    /* ---------- 会话历史 ---------- */
+    async function loadSessions() {
+        const r = await api("/api/agent/sessions");
+        const list = (r.ok && r.data.ok) ? (r.data.sessions || []) : [];
+        const box = el.sessionList();
+        box.replaceChildren();
+        if (!list.length) {
+            box.appendChild(h("p", "form-hint", "暂无历史对话")).style?.removeProperty;
+            const p = box.querySelector("p") || box.lastChild;
+            p.style.padding = "16px";
+            p.style.textAlign = "center";
+            return;
+        }
+        for (const s of list) {
+            const item = h("div", "agent-session-item" + (s.sessionId === st.sessionId ? " active" : ""));
+            const meta = h("div", "agent-meta");
+            const task = h("div", "agent-session-task", s.task || "（无任务描述）");
+            const time = h("div", "agent-session-time");
+            const dot = h("span", "session-dot " + (s.running ? "running" : (s.finished ? "done" : "stopped")));
+            time.appendChild(dot);
+            time.appendChild(h("span", null, new Date(s.createdAt || Date.now()).toLocaleString()));
+            meta.appendChild(task);
+            meta.appendChild(time);
+            item.appendChild(meta);
+            const del = h("button", "icon-btn");
+            del.type = "button";
+            del.title = "删除";
+            del.appendChild(icon("i-trash"));
+            del.addEventListener("click", async (e) => {
+                e.stopPropagation();
+                await api("/api/agent/session/" + encodeURIComponent(s.sessionId), { method: "DELETE" });
+                if (s.sessionId === st.sessionId) newChat();
+                loadSessions();
+            });
+            item.appendChild(del);
+            item.addEventListener("click", () => { switchSession(s.sessionId); closeDrawers(); });
+            box.appendChild(item);
+        }
+    }
+
+    function newChat() {
+        if (st.pollTimer) clearInterval(st.pollTimer);
+        st.sessionId = "";
+        st.lastCount = 0;
+        st.busy = false;
+        sessionStorage.removeItem("huhobot_agent_session");
+        el.messages().replaceChildren();
+        el.input().value = "";
+        el.send().classList.remove("hidden");
+        el.stop().classList.add("hidden");
+        setStateChip("");
+        applyEmptyState();
+    }
+
+    function switchSession(id) {
+        st.sessionId = id;
+        st.lastCount = 0;
+        sessionStorage.setItem("huhobot_agent_session", id);
+        el.messages().replaceChildren();
+        el.input().value = "";
+        applyEmptyState();
+        startPolling();
+    }
+
+    /* ---------- 计费 ---------- */
+    async function loadBilling() {
+        const r = await api("/api/billing/usage");
+        if (!r.ok || !r.data.ok) return;
+        const c = r.data.config || {};
+        const used = Number(c.usedAmount) || 0;
+        const remain = Number(c.remainingBalance) || 0;
+        const cur = c.currency || "USD";
+        el.usedAmount().textContent = used.toFixed(2) + " " + cur;
+        const rb = el.remaining();
+        rb.textContent = (remain <= 0 && c.billingUrl ? "余额不足" : "剩余 " + remain.toFixed(2) + " " + cur);
+        rb.classList.toggle("danger", !!c.billingUrl && remain <= 0);
+        el.billingUrl().value = c.billingUrl || "";
+        el.billingCurrency().value = c.currency || "";
+    }
+
+    /* ---------- 上下文圆环 ---------- */
+    async function loadCtx() {
+        const r = await api("/api/context/stats");
+        if (!r.ok || !r.data.ok) return;
+        const s = r.data.stats || {};
+        const pct = Math.round(s.usagePercent || 0);
+        const ring = el.ctxRing();
+        ring.style.setProperty("--ctx-pct", pct);
+        ring.classList.toggle("warn", pct >= 70 && pct < 88);
+        ring.classList.toggle("danger", pct >= 88);
+        el.ctxPct().textContent = pct + "%";
+    }
+
+    /* ---------- 发送与轮询 ---------- */
+    async function send() {
+        const text = el.input().value.trim();
+        if (!text || st.busy) return;
+        st.busy = true;
+        addMsg("user", text);
+        el.input().value = "";
+        autoGrow();
+        el.send().classList.add("hidden");
+        el.stop().classList.remove("hidden");
+        setStateChip("正在发起…", true);
+
+        const r = await api("/api/agent/start", { method: "POST", body: JSON.stringify({ task: text }) });
+        if (!r.ok || !r.data.ok) {
+            addMsg("sys", "发起失败：" + (r.data.error || "HTTP " + r.status));
+            st.busy = false;
+            el.send().classList.remove("hidden");
+            el.stop().classList.add("hidden");
+            setStateChip("");
+            applyEmptyState();
+            return;
+        }
+        st.sessionId = r.data.sessionId;
+        st.lastCount = 0;
+        sessionStorage.setItem("huhobot_agent_session", st.sessionId);
+        startPolling();
+    }
+
+    async function stopTask() {
+        if (!st.sessionId) return;
+        await api("/api/agent/stop", { method: "POST", body: JSON.stringify({ sessionId: st.sessionId }) });
+        addMsg("sys", "已请求停止。");
+    }
+
+    function startPolling() {
+        if (st.pollTimer) clearInterval(st.pollTimer);
+        st.pollTimer = setInterval(pollOnce, 1400);
+        pollOnce();
+    }
+
+    async function pollOnce() {
+        if (!st.sessionId) { if (st.pollTimer) clearInterval(st.pollTimer); return; }
+        const r = await api("/api/agent/session?id=" + encodeURIComponent(st.sessionId));
+        if (!r.ok || !r.data.ok) {
+            if (r.status === 404) {
+                addMsg("sys", "会话已结束或不存在。");
+                finishPoll();
+            }
+            return;
+        }
+        const s = r.data.session || {};
+        const out = s.output || [];
+        for (let i = st.lastCount; i < out.length; i++) addMsg("bot", out[i]);
+        st.lastCount = out.length;
+        const stateText = s.stopped ? "已停止" : s.finished ? "已完成"
+            : s.running ? "执行中 · 第 " + s.stepsUsed + " 步" : s.waiting ? "等待审批" : "排队中";
+        setStateChip(stateText, !s.finished && !s.stopped);
+        if (s.finished || s.stopped) finishPoll(stateText);
+    }
+
+    function finishPoll(stateText) {
+        if (st.pollTimer) clearInterval(st.pollTimer);
+        st.pollTimer = null;
+        st.busy = false;
+        el.send().classList.remove("hidden");
+        el.stop().classList.add("hidden");
+        if (stateText) setStateChip(stateText, false);
+        applyEmptyState();
+    }
+
+    function autoGrow() {
+        const t = el.input();
+        t.style.height = "auto";
+        t.style.height = Math.min(t.scrollHeight, 140) + "px";
+    }
+
+    /* ---------- 初始化 ---------- */
+    async function loadAll() {
+        const [thinkR, cfgR] = await Promise.all([
+            api("/api/agent/think"),
+            api("/api/agent/config"),
+        ]);
+        if (thinkR.ok && thinkR.data.ok) {
+            const c = thinkR.data.config || {};
+            const level = c.thinkLevel || "low";
+            st.thinkEnabled = level !== "none";
+            st.thinkLevel = st.thinkEnabled ? level : "low";
+        }
+        if (cfgR.ok && cfgR.data.ok) {
+            const c = cfgR.data.config || {};
+            st.searchOn = !!(c.searchProvider || "").trim();
+            st.proOn = !!c.agentPro;
+        }
+        renderToggles();
+        await Promise.all([loadCtx(), loadBilling(), loadSessions()]);
+    }
+
+    function bind() {
+        el.thinkBtn().addEventListener("click", () => {
+            st.thinkEnabled = !st.thinkEnabled;
+            renderToggles();
+            saveThink();
+        });
+        el.thinkLevelBtn().addEventListener("click", (e) => {
+            e.stopPropagation();
+            el.thinkPop().classList.toggle("hidden");
+        });
+        el.thinkPop().addEventListener("click", (e) => e.stopPropagation());
+        document.addEventListener("click", (e) => {
+            if (!el.thinkPop().classList.contains("hidden")
+                && !el.thinkLevelWrap().contains(e.target)) {
+                el.thinkPop().classList.add("hidden");
+            }
+        });
+        el.thinkSlider().addEventListener("input", () => {
+            // 拖动时按滑条实际位置实时渲染渐变与标签预览
+            renderThinkSliderAt(parseInt(el.thinkSlider().value, 10));
+        });
+        el.thinkSlider().addEventListener("change", () => {
+            st.thinkLevel = THINK_LEVELS[parseInt(el.thinkSlider().value, 10)] || "low";
+            renderThinkSliderAt(Math.max(0, THINK_LEVELS.indexOf(st.thinkLevel)));
+            saveThink();
+        });
+        el.searchBtn().addEventListener("click", () => {
+            st.searchOn = !st.searchOn;
+            renderToggles();
+            saveSearch();
+        });
+        el.proBtn().addEventListener("click", () => {
+            st.proOn = !st.proOn;
+            renderToggles();
+            savePro();
+        });
+        el.historyBtn().addEventListener("click", () => { loadSessions(); openDrawer(el.historyDrawer()); });
+        el.billingBtn().addEventListener("click", () => { loadBilling(); openDrawer(el.billingDrawer()); });
+        el.scrim().addEventListener("click", closeDrawers);
+        $$(".agent-drawer-close").forEach((b) => b.addEventListener("click", closeDrawers));
+
+        $("#ag-new-chat").addEventListener("click", () => { newChat(); loadSessions(); });
+        $("#ag-billing-save").addEventListener("click", async () => {
+            const r = await api("/api/billing/config", {
+                method: "POST",
+                body: JSON.stringify({
+                    billingUrl: el.billingUrl().value.trim(),
+                    currency: el.billingCurrency().value.trim() || "USD",
+                }),
+            });
+            toast(r.ok && r.data.ok ? "计费设置已保存" : "保存失败", r.ok ? "ok" : "error");
+            if (r.ok) loadBilling();
+        });
+
+        el.send().addEventListener("click", send);
+        el.stop().addEventListener("click", stopTask);
+        el.input().addEventListener("input", () => { autoGrow(); applyEmptyState(); });
+        el.input().addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                send();
+            }
+        });
+    }
+
+    function activate() {
+        if (!st.inited) {
+            bind();
+            st.inited = true;
+        }
+        applyEmptyState();
+        loadAll().catch(() => { });
+        if (st.sessionId) startPolling();
+        // 周期刷新上下文与计费
+        st.timers.forEach(clearInterval);
+        st.timers = [setInterval(() => { loadCtx(); loadBilling(); }, 8000)];
+    }
+
+    return { activate };
+})();

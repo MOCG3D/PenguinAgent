@@ -1131,6 +1131,11 @@ public final class AgentManager {
             ? (config.getSearchApiKey() == null || config.getSearchApiKey().isEmpty()
                 ? "" : "••••••••" + config.getSearchApiKey().substring(Math.max(0, config.getSearchApiKey().length() - 4)))
             : "••••••••" + WebUIConfigStore.searchApiKey().substring(Math.max(0, WebUIConfigStore.searchApiKey().length() - 4)));
+        // WebUI 开关状态（联网搜索/Agent Pro），持久化在 WebUIConfigStore
+        String searchEnabled = WebUIConfigStore.get("search.enabled");
+        out.put("searchEnabled", searchEnabled.isEmpty()
+            ? !config.getSearchProvider().trim().isEmpty() : "1".equals(searchEnabled));
+        out.put("agentPro", "1".equals(WebUIConfigStore.get("agent.pro")));
         return out;
     }
 
@@ -1141,6 +1146,8 @@ public final class AgentManager {
         if (changes.containsKey("searchProvider")) WebUIConfigStore.putSearchProvider(changes.getString("searchProvider"));
         if (changes.containsKey("searchApiUrl")) WebUIConfigStore.putSearchApiUrl(changes.getString("searchApiUrl"));
         if (changes.containsKey("searchApiKey")) WebUIConfigStore.putSearchApiKey(changes.getString("searchApiKey"));
+        if (changes.containsKey("searchEnabled")) WebUIConfigStore.put("search.enabled", changes.getBooleanValue("searchEnabled") ? "1" : "0");
+        if (changes.containsKey("agentPro")) WebUIConfigStore.put("agent.pro", changes.getBooleanValue("agentPro") ? "1" : "0");
         // baseUrl/apiKey/model/maxTokens/timeoutSeconds 由 AgentConfig（config.yml/ai.yml）管辖，此处不覆盖
         JSONObject result = new JSONObject();
         result.put("ok", true);

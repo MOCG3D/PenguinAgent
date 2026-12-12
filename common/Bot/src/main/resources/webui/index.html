@@ -52,6 +52,12 @@
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17h.01"/></symbol>
     <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h.01"/></symbol>
     <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M4 7l16 10M20 7 4 17"/><path d="m9 4.5 3 2 3-2M9 19.5l3-2 3 2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.9 6.3.7-4.7 4.3 1.3 6.1-5.6-3.2-5.6 3.2 1.3-6.1L3 9.6l6.3-.7z"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M14.8 9.2c-.5-.8-1.5-1.3-2.8-1.3-1.7 0-2.9.9-2.9 2.1 0 1.1.9 1.7 2.9 2 2.2.3 3.1.9 3.1 2.1 0 1.2-1.3 2.1-3.1 2.1-1.4 0-2.5-.5-3-1.4"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9.5 3.5A3 3 0 0 0 7 8a3.2 3.2 0 0 0-1.5 6A3 3 0 0 0 9 19.5c.8 0 1.5-.3 2-.8V4.6a2.6 2.6 0 0 0-1.5-1.1z"/><path d="M14.5 3.5A3 3 0 0 1 17 8a3.2 3.2 0 0 1 1.5 6A3 3 0 0 1 15 19.5c-.8 0-1.5-.3-2-.8V4.6a2.6 2.6 0 0 1 1.5-1.1z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
 </svg>
 
 <div id="app">
@@ -206,6 +212,105 @@
                         </div>
                     </div>
                     <div id="config-form" class="form"></div>
+                </section>
+
+                <!-- Agent 指挥台（登录后控制台内面板） -->
+                <section id="agent-panel" class="panel agent-panel hidden" aria-labelledby="agent-title">
+                    <div class="agent-toolbar">
+                        <div class="agent-toolbar-left">
+                            <h1 id="agent-title">Agent 指挥台</h1>
+                            <span id="ag-state-chip" class="agent-state-chip hidden"></span>
+                        </div>
+                        <div class="agent-toolbar-right">
+                            <button id="ag-think-btn" class="agent-chip" type="button" title="启用深度思考">
+                                <svg class="icon"><use href="#i-brain"></use></svg><span>深度思考</span>
+                            </button>
+                            <div class="think-level-wrap hidden" id="ag-think-level-wrap">
+                                <button id="ag-think-level-btn" class="agent-chip agent-chip-accent" type="button" title="思考程度">
+                                    <span>思考程度</span><span id="ag-think-level-label" class="chip-value">low</span>
+                                    <svg class="icon chip-caret"><use href="#i-chevron"></use></svg>
+                                </button>
+                                <div id="ag-think-pop" class="think-pop hidden" role="dialog" aria-label="思考程度">
+                                    <p class="think-pop-title">思考程度</p>
+                                    <input id="ag-think-slider" class="think-slider" type="range" min="0" max="6" step="1" value="2">
+                                    <div class="think-pop-scale"><span>无</span><span>最低</span><span>低</span><span>中</span><span>高</span><span>超高</span><span>最大</span></div>
+                                </div>
+                            </div>
+                            <button id="ag-search-btn" class="agent-chip" type="button" title="联网搜索">
+                                <svg class="icon"><use href="#i-globe"></use></svg><span>联网搜索</span>
+                            </button>
+                            <button id="ag-pro-btn" class="agent-chip" type="button" title="Agent Pro">
+                                <svg class="icon"><use href="#i-crown"></use></svg><span>Agent Pro</span>
+                            </button>
+                            <span class="agent-toolbar-sep" aria-hidden="true"></span>
+                            <div id="ag-ctx-ring" class="ctx-ring" title="上下文使用"><span id="ag-ctx-pct">0%</span></div>
+                            <button id="ag-history-btn" class="agent-chip" type="button" title="对话历史">
+                                <svg class="icon"><use href="#i-clock"></use></svg><span>历史</span>
+                            </button>
+                            <button id="ag-billing-btn" class="agent-chip" type="button" title="用量计费">
+                                <svg class="icon"><use href="#i-coin"></use></svg><span>用量计费</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="agent-stage">
+                        <div id="ag-hero" class="agent-hero">
+                            <svg class="icon agent-star" aria-hidden="true"><use href="#i-star"></use></svg>
+                            <p class="agent-slogan">打通世界之路</p>
+                            <p class="agent-hero-sub">查询类任务可直接执行；执行服务器命令请到 QQ 群发起审批。</p>
+                        </div>
+                        <div id="ag-messages" class="agent-messages hidden" aria-live="polite"></div>
+                        <div class="agent-dock">
+                            <div class="agent-inputbox">
+                                <textarea id="ag-input" rows="1" placeholder="给 Agent 下达任务…"></textarea>
+                                <button id="ag-stop" class="send-circle send-stop hidden" type="button" title="停止" disabled>
+                                    <svg class="icon"><use href="#i-stop"></use></svg>
+                                </button>
+                                <button id="ag-send" class="send-circle" type="button" title="发送" disabled>
+                                    <svg class="icon"><use href="#i-arrow-up"></use></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 对话历史抽屉（独立侧边栏，时钟按钮打开） -->
+                    <div id="ag-history-drawer" class="agent-drawer hidden" role="dialog" aria-label="对话历史">
+                        <div class="agent-drawer-head">
+                            <h3>对话历史</h3>
+                            <button id="ag-new-chat" class="agent-chip" type="button">
+                                <svg class="icon"><use href="#i-plus"></use></svg><span>新建对话</span>
+                            </button>
+                            <button class="icon-btn agent-drawer-close" type="button" data-drawer="ag-history-drawer" aria-label="关闭">
+                                <svg class="icon"><use href="#i-x"></use></svg>
+                            </button>
+                        </div>
+                        <div id="ag-session-list" class="agent-session-list"></div>
+                    </div>
+
+                    <!-- 用量计费抽屉 -->
+                    <div id="ag-billing-drawer" class="agent-drawer hidden" role="dialog" aria-label="用量计费">
+                        <div class="agent-drawer-head">
+                            <h3>用量与计费</h3>
+                            <button class="icon-btn agent-drawer-close" type="button" data-drawer="ag-billing-drawer" aria-label="关闭">
+                                <svg class="icon"><use href="#i-x"></use></svg>
+                            </button>
+                        </div>
+                        <div class="agent-drawer-body">
+                            <div class="billing-card">
+                                <p class="billing-label">已用金额</p>
+                                <p class="billing-amount"><span id="ag-used-amount">--</span></p>
+                                <p class="billing-label">剩余余额</p>
+                                <p class="billing-balance" id="ag-remaining">--</p>
+                            </div>
+                            <label class="field-label" for="ag-billing-url">计费接口后缀（自定义，如 /api/credits）</label>
+                            <input id="ag-billing-url" class="input" type="text" placeholder="留空表示上游无计费接口">
+                            <label class="field-label" for="ag-billing-currency">货币单位</label>
+                            <input id="ag-billing-currency" class="input" type="text" placeholder="USD / CNY">
+                            <button id="ag-billing-save" class="btn btn-primary btn-block" type="button">保存计费设置</button>
+                            <p class="form-hint">自动识别上游是否提供计费接口；未配置时仅显示本会话 token 用量。</p>
+                        </div>
+                    </div>
+                    <div id="ag-scrim" class="agent-scrim hidden"></div>
                 </section>
             </main>
         </div>
