@@ -492,6 +492,8 @@ public interface ConfigProvider {
     default String getAgentThinkVisibility() { return "log"; }
     default String getAgentThinkLevel() { return ""; }
     default String getAgentThinkParam() { return "reasoning_effort"; }
+    /** AI 接口协议路径：chat（默认）/ responses / claude / gemini。 */
+    default String getAgentWireApi() { return "chat"; }
     default boolean getAgentThinkGuide() { return false; }
     default String getAgentThinkGuidePrompt() { return ""; }
 

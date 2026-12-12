@@ -920,6 +920,11 @@ public class ConfigManager {
         String v = aiGetString("agent.model", "");
         return !v.trim().isEmpty() ? v : null;
     }
+    /** AI 接口协议路径：chat（默认）/ responses / claude / gemini。 */
+    public String agentWireApi() {
+        String v = aiGetString("agent.wire-api", "");
+        return !v.trim().isEmpty() ? v : "chat";
+    }
     public AgentCommandMode agentCommandMode() {
         AgentCommandMode mode = AgentCommandMode.from(aiGetString("agent.command-mode", ""));
         return mode != null ? mode : AgentCommandMode.MANUAL;

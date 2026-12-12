@@ -1920,6 +1920,9 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
     public String getAgentModel() { return configManager.agentModel(); }
 
     @Override
+    public String getAgentWireApi() { return configManager.agentWireApi(); }
+
+    @Override
     public AgentCommandMode getAgentCommandMode() { return configManager.agentCommandMode(); }
 
     @Override

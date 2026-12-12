@@ -310,7 +310,7 @@ public interface HuHoBot extends LoggerProvider, ConfigProvider, CommandProvider
             HuHoBot.buildRequestParams(
                 getAgentParam("agent.params.temperature"), getAgentParam("agent.params.top-p"),
                 getAgentParam("agent.params.frequency-penalty"), getAgentParam("agent.params.presence-penalty")),
-            "chat",
+            getAgentWireApi(),
             getAgentMemoryGraphEnabled(),
             getAgentMemoryBank(),
             getAgentMemoryGraphInject());
