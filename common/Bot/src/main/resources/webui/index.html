@@ -234,6 +234,12 @@
                             <button id="ag-billing-btn" class="agent-chip" type="button" title="用量计费">
                                 <svg class="icon"><use href="#i-coin"></use></svg><span>用量计费</span>
                             </button>
+                            <button id="ag-memory-link" class="agent-chip chip-labeled" type="button" title="记忆库">
+                                <svg class="icon"><use href="#i-spark"></use></svg><span>记忆库</span>
+                            </button>
+                            <button id="ag-ai-link" class="agent-chip chip-labeled" type="button" title="AI 配置">
+                                <svg class="icon"><use href="#i-key"></use></svg><span>AI 配置</span>
+                            </button>
                         </div>
                     </div>
 
@@ -245,10 +251,16 @@
                         </div>
                         <div id="ag-messages" class="agent-messages hidden" aria-live="polite"></div>
                         <div class="agent-dock">
-                            <!-- 屏幕中心：输入框垂直居中，按钮在输入框左下角，发送在右下角 -->
+                            <!-- 屏幕中心：输入框垂直居中，占三行（占位文字 / 空行 / 按钮） -->
                             <div class="agent-center-stage">
                                 <div class="agent-input-center">
-                                    <div class="agent-input-row">
+                                    <div class="agent-input-line1">
+                                        <span class="agent-input-placeholder">给 Agent 下达任务…</span>
+                                    </div>
+                                    <div class="agent-input-line2">
+                                        <span class="agent-input-spacer"></span>
+                                    </div>
+                                    <div class="agent-input-line3">
                                         <!-- 左下角功能按钮组（有文字标签） -->
                                         <div class="agent-input-tools-left">
                                             <button id="ag-think-btn" class="agent-chip chip-labeled" type="button" title="深度思考">
@@ -272,18 +284,15 @@
                                                 <svg class="icon"><use href="#i-crown"></use></svg><span>Agent Pro</span>
                                             </button>
                                         </div>
-                                        <!-- 输入框 -->
-                                        <textarea id="ag-input" rows="3" placeholder="给 Agent 下达任务…"></textarea>
-                                    </div>
-                                    <!-- 右下角：停止/发送圆形按钮 -->
-                                    <div class="agent-send-row">
-                                        <button id="ag-stop" class="send-circle send-stop hidden" type="button" title="停止" disabled>
-                                            <svg class="icon"><use href="#i-stop"></use></svg>
-                                        </button>
+                                        <!-- 右下角：发送圆形按钮 -->
                                         <button id="ag-send" class="send-circle" type="button" title="发送" disabled>
                                             <svg class="icon"><use href="#i-arrow-up"></use></svg>
                                         </button>
                                     </div>
+                                    <!-- 运行中停止按钮（覆盖在发送按钮位置） -->
+                                    <button id="ag-stop" class="send-circle send-stop hidden" type="button" title="停止" disabled>
+                                        <svg class="icon"><use href="#i-stop"></use></svg>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -301,14 +310,6 @@
                             </button>
                         </div>
                         <div id="ag-session-list" class="agent-session-list"></div>
-                        <div class="agent-drawer-foot">
-                            <button id="ag-memory-link" class="agent-chip" type="button">
-                                <svg class="icon"><use href="#i-spark"></use></svg><span>记忆库</span>
-                            </button>
-                            <button id="ag-ai-link" class="agent-chip" type="button">
-                                <svg class="icon"><use href="#i-key"></use></svg><span>AI 配置</span>
-                            </button>
-                        </div>
                     </div>
 
                     <!-- 用量计费抽屉 -->
