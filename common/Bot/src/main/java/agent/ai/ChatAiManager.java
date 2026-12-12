@@ -152,7 +152,7 @@ public final class ChatAiManager {
                 false, "", "", AgentThinkVisibility.LOG, false, "",
                 new AgentContextConfig(4000, 20, "", 10),
                 null, 120, 15, 300, "", null, "", "", "", false, "",
-                plugin.getAgentExtraHeaders(), null, null, null, null, null, null,
+                plugin.getAgentExtraHeaders(), null, null, null, null, null, null, "chat",
                 false, "default", 0);
         } catch (Throwable t) {
             return null;

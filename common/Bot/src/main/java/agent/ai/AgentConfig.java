@@ -38,6 +38,8 @@ public final class AgentConfig {
     public final List<String> backupApiKeys;
     public final String backupModel;
     public final JSONObject requestParams;
+    /** AI 接口协议路径："chat"（默认）/ "responses" → /chat/completions 或 /responses。 */
+    public final String wireApi;
     public final boolean memoryGraphEnabled;
     public final String memoryGraphBank;
     public final int memoryGraphInject;
@@ -51,8 +53,8 @@ public final class AgentConfig {
                        String searchProvider, String searchApiUrl, String searchApiKey, boolean searchFetchPages,
                        String searchJsCode, Map<String, String> extraHeaders, List<String> extraApiKeys,
                        List<String> fallbackModels, String backupBaseUrl, List<String> backupApiKeys,
-                       String backupModel, JSONObject requestParams, boolean memoryGraphEnabled,
-                       String memoryGraphBank, int memoryGraphInject) {
+                       String backupModel, JSONObject requestParams, String wireApi,
+                       boolean memoryGraphEnabled, String memoryGraphBank, int memoryGraphInject) {
         this.enabled = enabled;
         this.baseUrl = baseUrl;
         this.apiKey = apiKey;
@@ -83,6 +85,7 @@ public final class AgentConfig {
         this.backupApiKeys = backupApiKeys == null ? Collections.<String>emptyList() : backupApiKeys;
         this.backupModel = backupModel;
         this.requestParams = requestParams;
+        this.wireApi = wireApi == null || wireApi.trim().isEmpty() ? "chat" : wireApi.trim();
         this.memoryGraphEnabled = memoryGraphEnabled;
         this.memoryGraphBank = memoryGraphBank == null ? "default" : memoryGraphBank;
         this.memoryGraphInject = memoryGraphInject;
@@ -118,6 +121,7 @@ public final class AgentConfig {
     public List<String> getBackupApiKeys() { return backupApiKeys; }
     public String getBackupModel() { return backupModel; }
     public JSONObject getRequestParams() { return requestParams; }
+    public String getWireApi() { return wireApi; }
     public boolean isMemoryGraphEnabled() { return memoryGraphEnabled; }
     public String getMemoryGraphBank() { return memoryGraphBank; }
     public int getMemoryGraphInject() { return memoryGraphInject; }
@@ -131,7 +135,7 @@ public final class AgentConfig {
         this(enabled, baseUrl, apiKey, model, commandMode, think, thinkLevel, thinkParam,
             thinkVisibility, thinkGuide, thinkGuidePrompt, context, maxTokens, timeoutSeconds,
             maxSteps, maxWaitSeconds, "", null, "", null, null, false, "",
-            java.util.Collections.<String, String>emptyMap(), null, null, null, null, null, null,
+            java.util.Collections.<String, String>emptyMap(), null, null, null, null, null, null, "chat",
             false, "default", 0);
     }
 

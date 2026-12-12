@@ -42,6 +42,8 @@ public final class AgentApiClient {
     private final int timeoutSeconds;
     private final Map<String, String> extraHeaders;
     private final JSONObject requestParams;
+    /** 协议路径："chat" → /chat/completions（默认）；"responses" → /responses（OpenAI Responses API）。 */
+    private final String wireApi;
 
     /** 诊断用：最近一次成功请求使用的 endpoint 描述。 */
     public volatile String lastEndpoint = null;
@@ -77,13 +79,25 @@ public final class AgentApiClient {
     public AgentApiClient(String baseUrl, String apiKey, String model, String thinkLevel, String thinkParam,
                           Integer maxTokens, int timeoutSeconds, Map<String, String> extraHeaders,
                           AiEndpointChain chain, JSONObject requestParams) {
+        this(baseUrl, apiKey, model, thinkLevel, thinkParam, maxTokens, timeoutSeconds, extraHeaders, chain, requestParams, "chat");
+    }
+
+    public AgentApiClient(String baseUrl, String apiKey, String model, String thinkLevel, String thinkParam,
+                          Integer maxTokens, int timeoutSeconds, Map<String, String> extraHeaders,
+                          AiEndpointChain chain, JSONObject requestParams, String wireApi) {
         this.thinkLevel = thinkLevel == null ? "" : thinkLevel;
         this.thinkParam = thinkParam == null ? "" : thinkParam;
         this.maxTokens = maxTokens;
         this.timeoutSeconds = timeoutSeconds;
         this.extraHeaders = extraHeaders == null ? Collections.emptyMap() : extraHeaders;
         this.requestParams = requestParams;
+        this.wireApi = wireApi == null || wireApi.trim().isEmpty() ? "chat" : wireApi.trim();
         this.endpoints = chain != null ? chain : AiEndpointChain.single(baseUrl, apiKey, model);
+    }
+
+    /** 当前协议对应的 HTTP 路径：/chat/completions 或 /responses。 */
+    public String wirePath() {
+        return "responses".equalsIgnoreCase(wireApi) ? "/responses" : "/chat/completions";
     }
 
     /** 调用 chat/completions，返回模型正文、推理思考与工具调用。 */
@@ -194,7 +208,7 @@ public final class AgentApiClient {
     }
 
     private String post(String baseUrl, String apiKey, String json) {
-        String url = baseUrl.replaceAll("/+$", "") + "/chat/completions";
+        String url = baseUrl.replaceAll("/+$", "") + wirePath();
         int timeoutMillis = Math.min(Math.max(timeoutSeconds, 30), 600) * 1000;
         HttpURLConnection connection;
         try {

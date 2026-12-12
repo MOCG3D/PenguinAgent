@@ -270,10 +270,10 @@ public final class AgentManager {
         AgentApiClient client;
         if (config.getEffectiveThink()) {
             client = new AgentApiClient(config.baseUrl, config.apiKey, config.model, config.thinkLevel, config.thinkParam,
-                config.maxTokens, config.timeoutSeconds, config.extraHeaders, config.endpointChain(), null);
+                config.maxTokens, config.timeoutSeconds, config.extraHeaders, config.endpointChain(), null, config.getWireApi());
         } else {
             client = new AgentApiClient(config.baseUrl, config.apiKey, config.model, "", "",
-                config.maxTokens, config.timeoutSeconds, config.extraHeaders, config.endpointChain(), null);
+                config.maxTokens, config.timeoutSeconds, config.extraHeaders, config.endpointChain(), null, config.getWireApi());
         }
         MediaPipeline.Config mediaConfig = MediaPipeline.fromProvider(plugin);
         JSONArray allTools = AgentTools.buildTools();
