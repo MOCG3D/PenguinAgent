@@ -2928,13 +2928,25 @@ window.AgentConsole = (function () {
         $$(".agent-drawer-close").forEach((b) => b.addEventListener("click", closeDrawers));
 
         $("#ag-new-chat").addEventListener("click", () => { newChat(); loadSessions(); });
-        $("#ag-memory-link").addEventListener("click", () => {
+        $("#ag-memory-link").addEventListener("click", async () => {
             closeDrawers();
-            setTimeout(() => activate("memory", { force: true }), 120);
+            await new Promise((r) => setTimeout(r, 200));
+            try {
+                await activate("memory", { force: true });
+            } catch (e) {
+                console.error("跳转记忆库失败:", e);
+                toast("跳转记忆库失败", "error");
+            }
         });
-        $("#ag-ai-link").addEventListener("click", () => {
+        $("#ag-ai-link").addEventListener("click", async () => {
             closeDrawers();
-            setTimeout(() => activate("ai", { force: true }), 120);
+            await new Promise((r) => setTimeout(r, 200));
+            try {
+                await activate("ai", { force: true });
+            } catch (e) {
+                console.error("跳转AI配置失败:", e);
+                toast("跳转AI配置失败", "error");
+            }
         });
         $("#ag-billing-save").addEventListener("click", async () => {
             const r = await api("/api/billing/config", {
