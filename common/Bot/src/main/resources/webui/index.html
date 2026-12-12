@@ -222,28 +222,12 @@
                             <span id="ag-state-chip" class="agent-state-chip hidden"></span>
                         </div>
                         <div class="agent-toolbar-right">
-                            <button id="ag-think-btn" class="agent-chip" type="button" title="启用深度思考">
-                                <svg class="icon"><use href="#i-brain"></use></svg><span>深度思考</span>
-                            </button>
-                            <div class="think-level-wrap hidden" id="ag-think-level-wrap">
-                                <button id="ag-think-level-btn" class="agent-chip agent-chip-accent" type="button" title="思考程度">
-                                    <span>思考程度</span><span id="ag-think-level-label" class="chip-value">low</span>
-                                    <svg class="icon chip-caret"><use href="#i-chevron"></use></svg>
-                                </button>
-                                <div id="ag-think-pop" class="think-pop hidden" role="dialog" aria-label="思考程度">
-                                    <p class="think-pop-title">思考程度</p>
-                                    <input id="ag-think-slider" class="think-slider" type="range" min="0" max="6" step="1" value="2">
-                                    <div class="think-pop-scale"><span>无</span><span>最低</span><span>低</span><span>中</span><span>高</span><span>超高</span><span>最大</span></div>
-                                </div>
+                            <div class="agent-stats">
+                                <div id="ag-ctx-ring" class="ctx-ring" title="上下文使用率"><span id="ag-ctx-pct">0%</span></div>
+                                <div class="agent-stat-item" title="输出速度"><span id="ag-tps">0</span><small>tok/s</small></div>
+                                <div class="agent-stat-item" title="总上下文 / 对话次数"><span id="ag-total-tokens">0</span><small>tokens</small></div>
+                                <div class="agent-stat-item" title="对话次数"><span id="ag-turns">0</span><small>对话</small></div>
                             </div>
-                            <button id="ag-search-btn" class="agent-chip" type="button" title="联网搜索">
-                                <svg class="icon"><use href="#i-globe"></use></svg><span>联网搜索</span>
-                            </button>
-                            <button id="ag-pro-btn" class="agent-chip" type="button" title="Agent Pro">
-                                <svg class="icon"><use href="#i-crown"></use></svg><span>Agent Pro</span>
-                            </button>
-                            <span class="agent-toolbar-sep" aria-hidden="true"></span>
-                            <div id="ag-ctx-ring" class="ctx-ring" title="上下文使用"><span id="ag-ctx-pct">0%</span></div>
                             <button id="ag-history-btn" class="agent-chip" type="button" title="对话历史">
                                 <svg class="icon"><use href="#i-clock"></use></svg><span>历史</span>
                             </button>
@@ -262,6 +246,28 @@
                         <div id="ag-messages" class="agent-messages hidden" aria-live="polite"></div>
                         <div class="agent-dock">
                             <div class="agent-inputbox">
+                                <div class="agent-input-tools">
+                                    <button id="ag-think-btn" class="agent-chip" type="button" title="深度思考">
+                                        <svg class="icon"><use href="#i-brain"></use></svg><span>深度思考</span>
+                                    </button>
+                                    <div class="think-level-wrap hidden" id="ag-think-level-wrap">
+                                        <button id="ag-think-level-btn" class="agent-chip agent-chip-accent" type="button" title="思考程度">
+                                            <span id="ag-think-level-label" class="chip-value">低</span>
+                                            <svg class="icon chip-caret"><use href="#i-chevron"></use></svg>
+                                        </button>
+                                        <div id="ag-think-pop" class="think-pop hidden" role="dialog" aria-label="思考程度">
+                                            <p class="think-pop-title">思考程度</p>
+                                            <input id="ag-think-slider" class="think-slider" type="range" min="0" max="6" step="1" value="2">
+                                            <div class="think-pop-scale"><span>无</span><span>最低</span><span>低</span><span>中</span><span>高</span><span>超高</span><span>最大</span></div>
+                                        </div>
+                                    </div>
+                                    <button id="ag-search-btn" class="agent-chip" type="button" title="联网搜索">
+                                        <svg class="icon"><use href="#i-globe"></use></svg><span>联网搜索</span>
+                                    </button>
+                                    <button id="ag-pro-btn" class="agent-chip" type="button" title="Agent Pro">
+                                        <svg class="icon"><use href="#i-crown"></use></svg><span>Agent Pro</span>
+                                    </button>
+                                </div>
                                 <textarea id="ag-input" rows="1" placeholder="给 Agent 下达任务…"></textarea>
                                 <button id="ag-stop" class="send-circle send-stop hidden" type="button" title="停止" disabled>
                                     <svg class="icon"><use href="#i-stop"></use></svg>
@@ -285,6 +291,14 @@
                             </button>
                         </div>
                         <div id="ag-session-list" class="agent-session-list"></div>
+                        <div class="agent-drawer-foot">
+                            <button id="ag-memory-link" class="agent-chip" type="button">
+                                <svg class="icon"><use href="#i-spark"></use></svg><span>记忆库</span>
+                            </button>
+                            <button id="ag-ai-link" class="agent-chip" type="button">
+                                <svg class="icon"><use href="#i-key"></use></svg><span>AI 配置</span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- 用量计费抽屉 -->

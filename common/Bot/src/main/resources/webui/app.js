@@ -2560,6 +2560,9 @@ window.AgentConsole = (function () {
         proBtn: () => $("#ag-pro-btn"),
         ctxRing: () => $("#ag-ctx-ring"),
         ctxPct: () => $("#ag-ctx-pct"),
+        tps: () => $("#ag-tps"),
+        totalTokens: () => $("#ag-total-tokens"),
+        turns: () => $("#ag-turns"),
         historyBtn: () => $("#ag-history-btn"),
         billingBtn: () => $("#ag-billing-btn"),
         hero: () => $("#ag-hero"),
@@ -2607,10 +2610,7 @@ window.AgentConsole = (function () {
         el.panel().classList.toggle("is-empty", !has);
         el.hero().classList.toggle("hidden", has);
         el.messages().classList.toggle("hidden", !has);
-        // 空状态：工具栏按钮禁用（只能看）；输入框居中，打字后即可发送第一句
-        const disabled = !has;
-        [el.thinkBtn(), el.thinkLevelBtn(), el.searchBtn(), el.proBtn(),
-         el.historyBtn(), el.billingBtn()].forEach((b) => { if (b) b.disabled = disabled; });
+        // 功能按钮始终可点（发消息前也能配置深度思考/搜索/Pro）
         el.send().disabled = !el.input().value.trim() || st.busy;
         el.stop().disabled = !st.busy;
     }
@@ -2694,6 +2694,8 @@ window.AgentConsole = (function () {
     async function loadSessions() {
         const r = await api("/api/agent/sessions");
         const list = (r.ok && r.data.ok) ? (r.data.sessions || []) : [];
+        // 顶栏对话次数
+        if (el.turns()) el.turns().textContent = String(list.length);
         const box = el.sessionList();
         box.replaceChildren();
         if (!list.length) {
@@ -2770,7 +2772,7 @@ window.AgentConsole = (function () {
         el.billingCurrency().value = c.currency || "";
     }
 
-    /* ---------- 上下文圆环 ---------- */
+    /* ---------- 上下文圆环 + 顶栏统计 ---------- */
     async function loadCtx() {
         const r = await api("/api/context/stats");
         if (!r.ok || !r.data.ok) return;
@@ -2781,6 +2783,8 @@ window.AgentConsole = (function () {
         ring.classList.toggle("warn", pct >= 70 && pct < 88);
         ring.classList.toggle("danger", pct >= 88);
         el.ctxPct().textContent = pct + "%";
+        if (el.tps()) el.tps().textContent = (Number(s.tokensPerSecond) || 0).toFixed(1);
+        if (el.totalTokens()) el.totalTokens().textContent = String(s.totalTokens || s.promptTokens || 0);
     }
 
     /* ---------- 发送与轮询 ---------- */
@@ -2917,11 +2921,14 @@ window.AgentConsole = (function () {
             savePro();
         });
         el.historyBtn().addEventListener("click", () => { loadSessions(); openDrawer(el.historyDrawer()); });
+        // 历史抽屉底部跳转：记忆库 / AI 配置（走主控制台路由）
         el.billingBtn().addEventListener("click", () => { loadBilling(); openDrawer(el.billingDrawer()); });
         el.scrim().addEventListener("click", closeDrawers);
         $$(".agent-drawer-close").forEach((b) => b.addEventListener("click", closeDrawers));
 
         $("#ag-new-chat").addEventListener("click", () => { newChat(); loadSessions(); });
+        $("#ag-memory-link").addEventListener("click", () => { closeDrawers(); activate("memory", { force: true }).catch(() => { }); });
+        $("#ag-ai-link").addEventListener("click", () => { closeDrawers(); activate("ai", { force: true }).catch(() => { }); });
         $("#ag-billing-save").addEventListener("click", async () => {
             const r = await api("/api/billing/config", {
                 method: "POST",

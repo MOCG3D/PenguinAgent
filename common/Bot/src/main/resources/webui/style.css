@@ -2778,3 +2778,53 @@ body.mg-env-page .env-banner {
     .agent-msg { max-width: 92%; }
     .agent-drawer { width: 100%; }
 }
+
+/* ============================================================
+   Agent 指挥台 v2：按钮在输入框左侧 · 顶栏统计 · 手机适配
+   ============================================================ */
+
+/* 顶栏统计组 */
+.agent-stats { display: flex; align-items: center; gap: 12px; margin-right: 2px; }
+.agent-stat-item { display: flex; align-items: baseline; gap: 3px; color: var(--text); }
+.agent-stat-item span { font-size: 13px; font-weight: 700; font-family: var(--mono); }
+.agent-stat-item small { font-size: 10px; color: var(--faint); }
+
+/* 输入框左侧按钮组 */
+.agent-input-tools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.agent-input-tools .agent-chip { padding: 5px 10px; font-size: 12px; }
+
+/* 思考程度弹窗：输入框在底部，向上弹出 */
+.think-level-wrap .think-pop { top: auto; bottom: calc(100% + 10px); }
+
+/* 手机适配 */
+@media (max-width: 720px) {
+    .agent-toolbar { padding: 10px 12px; gap: 6px; }
+    .agent-toolbar-left h1 { font-size: 14px; }
+    .agent-toolbar-right { width: 100%; justify-content: flex-end; }
+    .agent-stats { gap: 8px; margin-right: 0; flex: 1; justify-content: flex-start; }
+    .agent-stat-item span { font-size: 11.5px; }
+    .agent-chip span:not(.chip-value) { display: none; }
+    .agent-chip { padding: 6px 8px; }
+    .agent-chip .icon { width: 16px; height: 16px; }
+    .agent-dock { padding: 8px 10px 12px; }
+    /* 输入工具换行到输入框上方，可横向滚动 */
+    .agent-inputbox { flex-wrap: wrap; border-radius: 16px; padding: 8px 10px; }
+    .agent-input-tools { flex-basis: 100%; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .agent-input-tools::-webkit-scrollbar { display: none; }
+    #ag-input { font-size: 16px; } /* 防止 iOS 聚焦缩放 */
+    .send-circle { width: 40px; height: 40px; }
+    .agent-drawer { width: 100%; }
+    .agent-msg { max-width: 94%; font-size: 14px; }
+    .agent-hero .agent-slogan { font-size: 24px; }
+    .think-level-wrap .think-pop { position: fixed; left: 10px; right: 10px; bottom: auto; top: auto; width: auto; z-index: 60; }
+    .think-pop-scale span { font-size: 9.5px; }
+}
+
+/* 平板窄屏 */
+@media (min-width: 721px) and (max-width: 1024px) {
+    .agent-stats { gap: 8px; }
+    .agent-stat-item span { font-size: 12px; }
+    .agent-input-tools .agent-chip span:not(.chip-value) { display: none; }
+}
+
+.agent-drawer-foot { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); }
