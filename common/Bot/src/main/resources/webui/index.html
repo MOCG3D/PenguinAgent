@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#070b14">
     <meta name="color-scheme" content="dark">
     <title>HuHoBot · 管理控制台</title>
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/style.css?v=6">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐧</text></svg>">
 </head>
 <body>
@@ -260,9 +260,9 @@
                                     </div>
                                     <!-- 第二行：空行（占位，保持三行结构） -->
                                     <div class="agent-input-line2"></div>
-                                    <!-- 第三行：左下角功能按钮 + 右下角发送按钮 -->
+                                    <!-- 第三行：左下角功能按钮组 + 右下角发送按钮 -->
                                     <div class="agent-input-line3">
-                                        <!-- 左下角功能按钮组（有文字标签） -->
+                                        <!-- 左下角功能按钮组（有文字标签，紧贴输入框左下角） -->
                                         <div class="agent-input-tools-left">
                                             <button id="ag-think-btn" class="agent-chip chip-labeled" type="button" title="深度思考">
                                                 <svg class="icon"><use href="#i-brain"></use></svg><span>深度思考</span>
@@ -285,6 +285,8 @@
                                                 <svg class="icon"><use href="#i-crown"></use></svg><span>Agent Pro</span>
                                             </button>
                                         </div>
+                                        <!-- 输入框本身（第三行中间，占满剩余空间） -->
+                                        <textarea id="ag-input" rows="3" placeholder="给 Agent 下达任务…"></textarea>
                                         <!-- 右下角：发送圆形按钮 -->
                                         <div class="agent-send-controls">
                                             <button id="ag-stop" class="send-circle send-stop hidden" type="button" title="停止" disabled>

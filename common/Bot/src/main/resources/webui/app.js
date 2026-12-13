@@ -331,7 +331,7 @@ function keyMeta(key) {
 }
 
 function isKnown(key) {
-    return !!key && (key === "status" || key === "addons" || key === "agent-console" || state.sectionMap.has(key));
+    return !!key && (key === "status" || key === "addons" || key === "agent-console" || key === "memory" || key === "ai" || state.sectionMap.has(key));
 }
 
 function readHash() {
