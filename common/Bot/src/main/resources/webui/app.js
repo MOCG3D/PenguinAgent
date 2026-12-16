@@ -2878,7 +2878,10 @@ window.AgentConsole = (function () {
         }
         if (cfgR.ok && cfgR.data.ok) {
             const c = cfgR.data.config || {};
-            st.searchOn = !!(c.searchProvider || "").trim();
+            // 开关优先取持久化的 search.enabled；缺失时按「已配置 provider」推导
+            st.searchOn = (c.searchEnabled !== undefined && c.searchEnabled !== null)
+                ? !!c.searchEnabled
+                : !!(c.searchProvider || "").trim();
             st.proOn = !!c.agentPro;
         }
         renderToggles();
@@ -2928,13 +2931,19 @@ window.AgentConsole = (function () {
         $$(".agent-drawer-close").forEach((b) => b.addEventListener("click", closeDrawers));
 
         $("#ag-new-chat").addEventListener("click", () => { newChat(); loadSessions(); });
-        $("#ag-memory-link").addEventListener("click", () => {
+        $("#ag-memory-link").addEventListener("click", async () => {
             closeDrawers();
-            location.hash = "#memory";
+            if (!isKnown("memory")) await ensureSchema();
+            if (!isKnown("memory")) { toast("记忆库页面未加载，请刷新后重试", "error"); return; }
+            writeHash("memory");
+            await activate("memory", { force: true });
         });
-        $("#ag-ai-link").addEventListener("click", () => {
+        $("#ag-ai-link").addEventListener("click", async () => {
             closeDrawers();
-            location.hash = "#ai";
+            if (!isKnown("ai")) await ensureSchema();
+            if (!isKnown("ai")) { toast("AI 配置页面未加载，请刷新后重试", "error"); return; }
+            writeHash("ai");
+            await activate("ai", { force: true });
         });
         $("#ag-billing-save").addEventListener("click", async () => {
             const r = await api("/api/billing/config", {

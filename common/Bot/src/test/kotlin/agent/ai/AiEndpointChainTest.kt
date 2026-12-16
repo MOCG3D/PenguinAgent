@@ -41,7 +41,7 @@ class AiEndpointChainTest {
             "", "", "", false, "", emptyMap(),
             listOf("primary-key", "key2", " "),
             listOf("m-fallback", "m-main"),
-            "https://backup.example", emptyList(), null, null,
+            "https://backup.example", emptyList(), null, null, "chat",
             false, "default", 0
         )
         assertEquals(
