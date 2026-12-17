@@ -172,4 +172,123 @@ class QqMockGatewayTest {
         val role = CommandRepositories.memberRoles.role("mock-group", "mock-sender")
         assertEquals("owner", role)
     }
+
+    /* ─────────── 补齐至 18 条用例 ─────────── */
+
+    @Test
+    fun `用例1_空内容消息不抛异常`() {
+        val plugin = probePlugin()
+        noThrow { handler(plugin).onGroupMessage(event("")) }
+    }
+
+    @Test
+    fun `用例2_纯空白消息不抛异常`() {
+        val plugin = probePlugin()
+        noThrow { handler(plugin).onGroupMessage(event("   \n\t  ")) }
+    }
+
+    @Test
+    fun `用例3_未配置命令前缀的裸命令不抛异常`() {
+        val plugin = probePlugin()
+        noThrow { handler(plugin).onGroupMessage(event("帮助")) }
+    }
+
+    @Test
+    fun `用例4_重复斜杠命令不抛异常`() {
+        val plugin = probePlugin()
+        noThrow { handler(plugin).onGroupMessage(event("//帮助")) }
+    }
+
+    @Test
+    fun `用例8_带参数命令（白名单添加）不抛异常`() {
+        val plugin = probePlugin()
+        noThrow { handler(plugin).onGroupMessage(event("/白名单添加 Steve")) }
+    }
+
+    @Test
+    fun `用例10_记忆查看空库不抛异常`() {
+        val plugin = probePlugin()
+        noThrow { handler(plugin).onGroupMessage(event("/记忆查看")) }
+    }
+
+    @Test
+    fun `用例11_记忆添加无内容不抛异常`() {
+        val plugin = probePlugin()
+        noThrow { handler(plugin).onGroupMessage(event("/记忆添加")) }
+    }
+
+    @Test
+    fun `用例12_超长消息不抛异常`() {
+        val plugin = probePlugin()
+        noThrow { handler(plugin).onGroupMessage(event("a".repeat(6000))) }
+    }
+
+    @Test
+    fun `用例13_多行消息（含命令）不抛异常`() {
+        val plugin = probePlugin()
+        noThrow { handler(plugin).onGroupMessage(event("第一行\n第二行\n/帮助\n第四行")) }
+    }
+
+    @Test
+    fun `用例14_违禁词消息进入审核链路不抛异常`() {
+        val plugin = Proxy.newProxyInstance(
+            javaClass.classLoader,
+            arrayOf(HuHoBot::class.java)
+        ) { _, method, _ ->
+            when (method.name) {
+                "isBlacklistBlockMessages" -> false
+                "getBlacklistOpenIds" -> emptyList<String>()
+                "addGroupOpenId" -> true
+                "getGroupOpenIdList" -> emptyList<String>()
+                "isAllowedGroup" -> true
+                "audit" -> agent.events.commands.SensitiveFilter.SensitiveAuditResult(
+                    "badword", "", listOf("badword"), true, false, ""
+                )
+                "log_warning" -> Unit
+                "isModerationNotifyUserEnabled" -> false
+                "getChatAiEnabled" -> false
+                "getCommandList" -> emptyMap<String, Boolean>()
+                else -> when (method.returnType) {
+                    java.lang.Boolean.TYPE -> false
+                    java.lang.Integer.TYPE -> 0
+                    else -> null
+                }
+            }
+        } as HuHoBot
+        noThrow { handler(plugin).onGroupMessage(event("这是一条包含敏感词的测试消息")) }
+    }
+
+    @Test
+    fun `用例16_非白名单群消息被忽略不抛异常`() {
+        val plugin = Proxy.newProxyInstance(
+            javaClass.classLoader,
+            arrayOf(HuHoBot::class.java)
+        ) { _, method, _ ->
+            when (method.name) {
+                "isBlacklistBlockMessages" -> false
+                "getBlacklistOpenIds" -> emptyList<String>()
+                "addGroupOpenId" -> false
+                "getGroupOpenIdList" -> emptyList<String>()
+                "isAllowedGroup" -> false
+                "audit" -> agent.events.commands.SensitiveFilter.SensitiveAuditResult(
+                    "", "", emptyList(), false, false, ""
+                )
+                "log_warning" -> Unit
+                "isModerationNotifyUserEnabled" -> false
+                "getChatAiEnabled" -> false
+                else -> when (method.returnType) {
+                    java.lang.Boolean.TYPE -> false
+                    java.lang.Integer.TYPE -> 0
+                    else -> null
+                }
+            }
+        } as HuHoBot
+        noThrow { handler(plugin).onGroupMessage(event("/帮助", groupId = "unknown-group")) }
+    }
+
+    @Test
+    fun `用例19_特殊字符与 emoji 混合消息不抛异常`() {
+        val plugin = probePlugin()
+        noThrow { handler(plugin).onGroupMessage(event("<script>alert(1)</script> 🐧 \"quoted\" & 'single'")) }
+    }
 }

@@ -781,16 +781,20 @@ public final class QClient {
     /** Called by moderation after the inbound event supplied the ID; the operator never has to copy it. */
     public static void autoRecallInbound(String groupOpenId, String messageId, String reason) {
         if (groupOpenId.trim().isEmpty() || messageId.trim().isEmpty()) return;
-        if (!BotShared.getPlugin().isModerationAutoRecallEnabled()) return;
+        agent.HuHoBot shared = BotShared.getPluginOrNull();
+        if (shared == null || !shared.isModerationAutoRecallEnabled()) return;
         new Thread(() -> {
             try {
                 Starter starter0 = getStarter();
                 if (starter0 == null) return;
                 String error = GroupManagementApi.recallMessage(starter0, groupOpenId, messageId);
-                if (error != null) BotShared.getPlugin().log_warning("自动撤回失败（" + reason + "）：" + error);
-                else BotShared.getPlugin().log_info("已自动撤回群消息（原因：" + reason + "）");
+                agent.HuHoBot p = BotShared.getPluginOrNull();
+                if (p == null) return;
+                if (error != null) p.log_warning("自动撤回失败（" + reason + "）：" + error);
+                else p.log_info("已自动撤回群消息（原因：" + reason + "）");
             } catch (Throwable t) {
-                BotShared.getPlugin().log_warning("自动撤回异常（" + reason + "）：" + t.getMessage());
+                agent.HuHoBot p = BotShared.getPluginOrNull();
+                if (p != null) p.log_warning("自动撤回异常（" + reason + "）：" + t.getMessage());
             }
         }).start();
     }
