@@ -40,6 +40,10 @@
     --radius-sm: 9px;
     --radius-xs: 7px;
 
+    --content-pad-x: clamp(20px, 3.4vw, 46px);
+    --content-pad-t: 30px;
+    --content-pad-b: 72px;
+
     --font: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI",
             "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
@@ -958,15 +962,39 @@ code {
 .content {
     flex: 1;
     min-height: 0;
-    padding: 30px clamp(20px, 3.4vw, 46px) 72px;
+    position: relative;
+    padding: var(--content-pad-t) var(--content-pad-x) var(--content-pad-b);
     overflow-y: auto;
     overscroll-behavior: contain;
 }
+
+/* Agent 指挥台：铺满内容区（去掉 .content 的 padding、禁用滚动），
+   否则输入框无法在「屏幕中心」居中且竖屏会被 padding 推到右缘 */
+#agent-panel.agent-panel {
+    display: flex;
+    flex-direction: column;
+    /* 铺满 .content 可视区：反向抵消 padding；高度用 calc 补偿上下 padding。
+       box-sizing:border-box + height:calc(100%+pt+pb) = 内容盒 100% + padding 补偿 */
+    margin: calc(-1 * var(--content-pad-t)) calc(-1 * var(--content-pad-x)) calc(-1 * var(--content-pad-b));
+    height: calc(100% + var(--content-pad-t) + var(--content-pad-b));
+    min-height: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+#agent-panel.agent-panel .agent-stage { flex: 1; min-height: 0; }
+
+/* Agent 面板不受通用 panel 的 max-width/margin:auto 限制 */
+#agent-panel.agent-panel .agent-stage { flex: 1; min-height: 0; }
 
 .content > .panel {
     width: 100%;
     max-width: 1180px;
     margin: 0 auto;
+}
+/* Agent 指挥台铺满内容区，不走通用 panel 的居中限宽 */
+.content > #agent-panel {
+    max-width: none;
+    margin: calc(-1 * var(--content-pad-t)) calc(-1 * var(--content-pad-x)) calc(-1 * var(--content-pad-b));
 }
 
 .page-head {
@@ -2649,13 +2677,13 @@ body.mg-env-page .env-banner {
 .ctx-ring {
     width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
-    background: conic-gradient(var(--accent) calc(var(--ctx-pct, 0) * 1%), var(--surface-3) 0);
+    background: conic-gradient(var(--accent) calc(var(--ctx-pct, 0) * 3.6deg), var(--surface-3) 0);
     position: relative;
 }
 .ctx-ring::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--surface); }
 .ctx-ring span { position: relative; z-index: 1; font-size: 10px; font-weight: 700; color: var(--text); }
-.ctx-ring.warn { background: conic-gradient(var(--warn) calc(var(--ctx-pct, 0) * 1%), var(--surface-3) 0); }
-.ctx-ring.danger { background: conic-gradient(var(--danger) calc(var(--ctx-pct, 0) * 1%), var(--surface-3) 0); animation: ag-pulse 1.2s ease-in-out infinite; }
+.ctx-ring.warn { background: conic-gradient(var(--warn) calc(var(--ctx-pct, 0) * 3.6deg), var(--surface-3) 0); }
+.ctx-ring.danger { background: conic-gradient(var(--danger) calc(var(--ctx-pct, 0) * 3.6deg), var(--surface-3) 0); animation: ag-pulse 1.2s ease-in-out infinite; }
 @keyframes ag-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 
 .agent-messages { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
@@ -2664,14 +2692,38 @@ body.mg-env-page .env-banner {
 .agent-msg.bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
 .agent-msg.sys { align-self: center; background: transparent; color: var(--faint); font-size: 12px; padding: 2px 10px; }
 
-.agent-hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; }
+.agent-hero { flex: 0 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px 24px; text-align: center; }
+/* 矮屏（如 720p）：hero 文案缩小，保证 dock 仍在视觉中心 */
+@media (max-height: 800px) {
+    .agent-star { width: 34px; height: 34px; }
+    .agent-slogan { font-size: 24px; }
+    .agent-hero { padding: 10px 24px; }
+}
 .agent-star { width: 44px; height: 44px; color: var(--accent); filter: drop-shadow(0 0 14px rgba(103,232,249,.45)); }
 .agent-slogan { font-size: 30px; font-weight: 800; letter-spacing: 2px; margin: 4px 0 0; color: var(--text); }
 .agent-hero-sub { margin: 0; font-size: 12.5px; color: var(--faint); max-width: 420px; line-height: 1.6; }
 
 /* 输入坞：空状态 → 输入框屏幕中心；有消息 → 落底部 */
 .agent-dock { padding: 12px 18px 16px; flex-shrink: 0; }
-.agent-panel.is-empty .agent-dock { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 24px; }
+/* 有消息后 dock 贴底（不再居中） */
+.agent-panel:not(.is-empty) .agent-dock { margin-top: auto; }
+/* stage 是 column flex：hero → messages → dock，dock 必须排在最后并贴底 */
+.agent-stage { display: flex; flex-direction: column; }
+/* 空态：dock 绝对居中于 stage 正中，hero 只负责文案不参与高度瓜分 */
+.agent-panel.is-empty .agent-dock {
+    /* 相对 agent-panel（最近的定位祖先）居中，避免超出内容区 */
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(640px, calc(100% - 32px));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px;
+    min-height: 0;
+    z-index: 2;
+}
 .agent-panel.is-empty .agent-input-center { width: 100%; max-width: 560px; }
 
 /* 第一行：给 Agent 下达任务 */
@@ -2709,9 +2761,13 @@ body.mg-env-page .env-banner {
 
 /* 思考程度弹窗（桌面端向上） */
 .think-level-wrap { position: relative; }
+.think-level-wrap { position: relative; }
 .think-level-wrap .think-pop {
-    position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
-    width: 250px; background: var(--surface-3); border: 1px solid var(--line-strong);
+    position: absolute; bottom: calc(100% + 10px);
+    /* 贴父级左缘展开，避免 translateX(-50%) 在靠边按钮上溢出左边界 */
+    left: 0; transform: none;
+    width: min(250px, calc(100vw - 48px));
+    background: var(--surface-3); border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm); padding: 12px 14px; z-index: 30;
     box-shadow: 0 -8px 28px rgba(0,0,0,.5);
 }
@@ -2756,6 +2812,8 @@ body.mg-env-page .env-banner {
 
 /* ---- 手机端：弹窗 fixed 全宽，所有元素不溢出 ---- */
 @media (max-width: 720px) {
+    /* 手机端 .content padding 不同，同步覆盖变量，保证负 margin 与 padding 同源 */
+    :root { --content-pad-x: 12px; --content-pad-t: 10px; --content-pad-b: 12px; }
     #agent-panel.agent-panel { overflow: hidden; }
     .agent-toolbar { padding: 10px 12px; gap: 6px; }
     .agent-toolbar-left h1 { font-size: 14px; }

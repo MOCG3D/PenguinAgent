@@ -2767,7 +2767,9 @@ window.AgentConsole = (function () {
         const cur = c.currency || "USD";
         el.usedAmount().textContent = used.toFixed(2) + " " + cur;
         const rb = el.remaining();
-        rb.textContent = (remain <= 0 && c.billingUrl ? "余额不足" : "剩余 " + remain.toFixed(2) + " " + cur);
+        // 无计费接口时不下「余额不足」结论：只在检测到计费接口且余额 <=0 时才告警
+        rb.textContent = remain > 0 ? ("剩余 " + remain.toFixed(2) + " " + cur)
+            : (c.billingUrl ? "余额不足" : ("剩余 " + remain.toFixed(2) + " " + cur));
         rb.classList.toggle("danger", !!c.billingUrl && remain <= 0);
         el.billingUrl().value = c.billingUrl || "";
         el.billingCurrency().value = c.currency || "";
@@ -2784,7 +2786,7 @@ window.AgentConsole = (function () {
         ring.classList.toggle("warn", pct >= 70 && pct < 88);
         ring.classList.toggle("danger", pct >= 88);
         el.ctxPct().textContent = pct + "%";
-        if (el.tps()) el.tps().textContent = (Number(s.tokensPerSecond) || 0).toFixed(1);
+        if (el.tps()) el.tps().textContent = Number(s.tokensPerSecond || 0).toFixed(1);
         if (el.totalTokens()) el.totalTokens().textContent = String(s.totalTokens || s.promptTokens || 0);
     }
 
