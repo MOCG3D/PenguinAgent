@@ -234,12 +234,6 @@
                             <button id="ag-billing-btn" class="agent-chip" type="button" title="用量计费">
                                 <svg class="icon"><use href="#i-coin"></use></svg><span>用量计费</span>
                             </button>
-                            <button id="ag-memory-link" class="agent-chip chip-labeled" type="button" title="记忆库">
-                                <svg class="icon"><use href="#i-spark"></use></svg><span>记忆库</span>
-                            </button>
-                            <button id="ag-ai-link" class="agent-chip chip-labeled" type="button" title="AI 配置">
-                                <svg class="icon"><use href="#i-key"></use></svg><span>AI 配置</span>
-                            </button>
                         </div>
                     </div>
 
@@ -304,6 +298,14 @@
                             </button>
                         </div>
                         <div id="ag-session-list" class="agent-session-list"></div>
+                        <div class="agent-drawer-foot">
+                            <button id="ag-memory-link" class="agent-chip chip-labeled" type="button" title="跳转到记忆库" onpointerdown="window.__agGo && window.__agGo('memory'); return false;" onclick="window.__agGo && window.__agGo('memory'); return false;">
+                                <svg class="icon"><use href="#i-spark"></use></svg><span>记忆库</span>
+                            </button>
+                            <button id="ag-ai-link" class="agent-chip chip-labeled" type="button" title="跳转到 AI 配置" onpointerdown="window.__agGo && window.__agGo('ai'); return false;" onclick="window.__agGo && window.__agGo('ai'); return false;">
+                                <svg class="icon"><use href="#i-key"></use></svg><span>AI 配置</span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- 用量计费抽屉 -->
@@ -325,7 +327,7 @@
                             <input id="ag-billing-url" class="input" type="text" placeholder="留空表示上游无计费接口">
                             <label class="field-label" for="ag-billing-currency">货币单位</label>
                             <input id="ag-billing-currency" class="input" type="text" placeholder="USD / CNY">
-                            <button id="ag-billing-save" class="btn btn-primary btn-block" type="button">保存计费设置</button>
+                            <button id="ag-billing-save" class="btn btn-primary btn-block" type="button" onpointerdown="window.__agSaveBilling && window.__agSaveBilling(); return false;" onclick="window.__agSaveBilling && window.__agSaveBilling(); return false;">保存计费设置</button>
                             <p class="form-hint">自动识别上游是否提供计费接口；未配置时仅显示本会话 token 用量。</p>
                         </div>
                     </div>

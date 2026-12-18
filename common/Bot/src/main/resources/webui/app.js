@@ -574,7 +574,13 @@ function updateNavActive() {
 /* ───────────────────────── 路由 ───────────────────────── */
 
 async function activate(key, { force = false } = {}) {
-    if (!isKnown(key)) return;
+    if (!isKnown(key)) {
+        // 兜底：分节未加载时给出可读提示 + toast，而不是静默 return（用户会以为按钮坏了）
+        if (!isKnown(key)) {
+            toast("「" + (key === "ai" ? "AI 配置" : key === "memory" ? "记忆库" : key) + "」分节未加载，请刷新页面重试", "error");
+        }
+        // 注意：这里不能裸 return undefined —— 调用方会 .catch()，必须返回 Promise
+    }
     const seq = ++state.navSeq;
 
     if (!force && !(await confirmDiscard())) {
@@ -708,7 +714,18 @@ function groupFields(section) {
 }
 
 function renderSection(section) {
-    if (!section) return;
+    if (!section) {
+        // 兜底：schema 未注入该分节时给出可读提示，而不是白屏
+        showPanel("config");
+        const form = $("#config-form");
+        form.replaceChildren();
+        form.dataset.section = "";
+        $("#config-section-title").textContent = "配置";
+        const desc = $("#config-section-desc");
+        desc.textContent = "该配置分节尚未加载，请刷新页面重试。";
+        desc.classList.remove("hidden");
+        return;
+    }
     showPanel("config");
     $("#config-section-title").textContent = section.title || "配置";
     const desc = $("#config-section-desc");
@@ -1478,6 +1495,7 @@ function collectChanges() {
     const changes = {};
     const form = $("#config-form");
     const section = state.sectionMap.get(form.dataset.section);
+    if (!section) { toast("该配置分节未加载，请刷新页面", "error"); return; }
     if (!section) return changes;
 
     for (const field of section.fields || []) {
@@ -1551,6 +1569,7 @@ function collectChanges() {
 async function saveConfig() {
     if (!state.active || state.active === "status" || state.active === "addons") return;
     const section = state.sectionMap.get(state.active);
+    if (!section) { toast("该配置分节未加载，请刷新页面", "error"); return; }
     if (!section) return;
     const changes = collectChanges();
     if (!Object.keys(changes).length) {
@@ -2543,6 +2562,32 @@ document.addEventListener("DOMContentLoaded", init);
    有消息：输入框落底 + 圆形 ↑ 发送
    ============================================================ */
 
+/* 全局跳转入口：HTML 内联 onclick/onpointerdown 直接调用，不依赖 bind()/事件委托时序 */
+window.__agSaveBilling = async function () {
+    const closeFn = window.__agCloseDrawers;
+    try {
+        const billingUrl = (document.getElementById("ag-billing-url") || {}).value || "";
+        const currency = (document.getElementById("ag-billing-currency") || {}).value || "";
+        const r = await (window.__agApi || (async () => ({ ok: false })))("/api/billing/config", {
+            method: "POST",
+            body: JSON.stringify({ billingUrl: String(billingUrl).trim(), currency: String(currency).trim() || "USD" }),
+        });
+        if (window.toast) window.toast(r.ok ? "计费设置已保存" : "保存失败", r.ok ? "ok" : "error");
+        if (typeof closeFn === "function") closeFn();
+    } catch (e) {
+        if (window.toast) window.toast("保存失败：" + (e && e.message ? e.message : e), "error");
+    }
+};
+window.__agGo = async function (key) {
+    const closeFn = window.__agCloseDrawers;
+    if (typeof closeFn === "function") { try { closeFn(); } catch (e) { } }
+    try {
+        await window.activate(key, { force: true });
+    } catch (e) {
+        if (window.toast) window.toast("打开失败：" + (e && e.message ? e.message : e), "error");
+    }
+};
+
 window.AgentConsole = (function () {
     const THINK_LEVELS = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
     const LEVEL_CN = { none: "无", minimal: "最低", low: "低", medium: "中", high: "高", xhigh: "超高", max: "最大" };
@@ -2936,31 +2981,6 @@ window.AgentConsole = (function () {
         $$(".agent-drawer-close").forEach((b) => b.addEventListener("click", closeDrawers));
 
         $("#ag-new-chat").addEventListener("click", () => { newChat(); loadSessions(); });
-        $("#ag-memory-link").addEventListener("click", async () => {
-            closeDrawers();
-            if (!isKnown("memory")) await ensureSchema();
-            if (!isKnown("memory")) { toast("记忆库页面未加载，请刷新后重试", "error"); return; }
-            writeHash("memory");
-            await activate("memory", { force: true });
-        });
-        $("#ag-ai-link").addEventListener("click", async () => {
-            closeDrawers();
-            if (!isKnown("ai")) await ensureSchema();
-            if (!isKnown("ai")) { toast("AI 配置页面未加载，请刷新后重试", "error"); return; }
-            writeHash("ai");
-            await activate("ai", { force: true });
-        });
-        $("#ag-billing-save").addEventListener("click", async () => {
-            const r = await api("/api/billing/config", {
-                method: "POST",
-                body: JSON.stringify({
-                    billingUrl: el.billingUrl().value.trim(),
-                    currency: el.billingCurrency().value.trim() || "USD",
-                }),
-            });
-            toast(r.ok && r.data.ok ? "计费设置已保存" : "保存失败", r.ok ? "ok" : "error");
-            if (r.ok) loadBilling();
-        });
 
         el.send().addEventListener("click", send);
         el.stop().addEventListener("click", stopTask);
@@ -2986,5 +3006,7 @@ window.AgentConsole = (function () {
         st.timers = [setInterval(() => { loadCtx(); loadBilling(); }, 8000)];
     }
 
-    return { activate };
+    window.__agCloseDrawers = closeDrawers;
+    window.__agApi = api;
+    return { activate, closeDrawers };
 })();
