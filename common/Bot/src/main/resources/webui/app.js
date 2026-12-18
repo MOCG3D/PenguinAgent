@@ -2568,6 +2568,7 @@ window.AgentConsole = (function () {
         hero: () => $("#ag-hero"),
         messages: () => $("#ag-messages"),
         input: () => $("#ag-input"),
+        inputbox: () => $(".agent-inputbox"),
         send: () => $("#ag-send"),
         stop: () => $("#ag-stop"),
         historyDrawer: () => $("#ag-history-drawer"),
@@ -2609,6 +2610,7 @@ window.AgentConsole = (function () {
         const has = el.messages().children.length > 0;
         el.panel().classList.toggle("is-empty", !has);
         el.panel().classList.toggle("has-msg", has);
+        el.inputbox().classList.toggle("has-text", !!el.input().value.trim());
         el.hero().classList.toggle("hidden", has);
         el.messages().classList.toggle("hidden", !has);
         // 功能按钮始终可点（发消息前也能配置深度思考/搜索/Pro）
@@ -2864,6 +2866,7 @@ window.AgentConsole = (function () {
         const t = el.input();
         t.style.height = "auto";
         t.style.height = Math.min(t.scrollHeight, 140) + "px";
+        el.inputbox().classList.toggle("has-text", !!t.value.trim());
     }
 
     /* ---------- 初始化 ---------- */

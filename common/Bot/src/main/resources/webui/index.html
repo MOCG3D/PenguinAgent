@@ -251,10 +251,11 @@
                         </div>
                         <div id="ag-messages" class="agent-messages hidden" aria-live="polite"></div>
                         <div class="agent-dock">
-                            <div class="agent-input-center">
-                                <div class="agent-input-line1"><span class="agent-input-placeholder">给 Agent 下达任务…</span></div>
-                                <div class="agent-input-line2"></div>
-                                <div class="agent-input-line3">
+<div class="agent-inputbox">
+                                <!-- 空态提示：发送前显示在框内顶部 -->
+                                <div class="agent-input-hint">给 Agent 下达任务…</div>
+                                <textarea id="ag-input" rows="1" placeholder=""></textarea>
+                                <div class="agent-input-bottom">
                                     <div class="agent-input-tools-left">
                                         <button id="ag-think-btn" class="agent-chip chip-labeled" type="button" title="深度思考">
                                             <svg class="icon"><use href="#i-brain"></use></svg><span>深度思考</span>
@@ -277,7 +278,6 @@
                                             <svg class="icon"><use href="#i-crown"></use></svg><span>Agent Pro</span>
                                         </button>
                                     </div>
-                                    <textarea id="ag-input" rows="1" placeholder=""></textarea>
                                     <div class="agent-send-controls">
                                         <button id="ag-stop" class="send-circle send-stop hidden" type="button" title="停止" disabled>
                                             <svg class="icon"><use href="#i-stop"></use></svg>
