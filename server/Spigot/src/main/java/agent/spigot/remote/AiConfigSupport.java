@@ -222,6 +222,14 @@ public final class AiConfigSupport {
                     args.getString("label") != null ? args.getString("label") : "关联"));
                 return out;
             }
+            case "unlink": {
+                JSONObject out = new JSONObject();
+                out.put("ok", graph.disconnect(
+                    args.getString("from") != null ? args.getString("from") : "",
+                    args.getString("to") != null ? args.getString("to") : "",
+                    args.getString("label")));
+                return out;
+            }
             default:
                 throw new RemoteDenied(400, "不支持的记忆操作：" + action);
         }

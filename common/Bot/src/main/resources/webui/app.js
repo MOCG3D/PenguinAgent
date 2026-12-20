@@ -796,7 +796,8 @@ function aiYmlCard() {
 }
 
 function memoryCard() {
-    const w = h("div"); const st = h("p", "muted", "正在读取记忆库…"); w.appendChild(st);
+    const w = h("div", "mg-workbench");
+    const st = h("p", "muted", "正在读取记忆库…"); w.appendChild(st);
     (async () => {
         try {
             const ai = await aiRpc("ai.config.read").catch(() => ({ values: {} }));
@@ -808,16 +809,24 @@ function memoryCard() {
             setEnvPage(isEnv);
             const banner = h("div", isEnv ? "env-banner" : "memory-banner",
                 isEnv ? dcy("5q2j5Zyo5rex5rW35Lit6YGo5ri44oCm4oCm") + "（" + (data.nodes || []).length + " " + dcy("5q616K6w5b+G5rKJ55yg5LqO5q2k") + "）"
-                      : "记忆库：" + bank + "（" + (data.nodes || []).length + " 条记忆）");
+                      : "记忆库：" + bank + "（" + (data.nodes || []).length + " 条记忆 · " + (data.links || []).length + " 条连接）");
             if (typeof isEnv !== "undefined" && isEnv) banner.setAttribute("data-em", dcy("8J+Qsw=="));
             w.appendChild(banner);
+
+            /* ── 编辑器（图形/列表共用） ── */
             const editor = h("div", "memory-editor hidden");
             const ti = h("input"); ti.placeholder = "记忆标题";
             const bi = document.createElement("textarea"); bi.rows = 3; bi.placeholder = "记忆正文";
             const tg = h("input"); tg.placeholder = "标签（逗号分隔）";
-            editor.append(ti, bi, tg);
             const sb = h("button", null, "保存"); sb.type = "button";
             let eid = "";
+            const openEditor = (node) => {
+                eid = node ? node.id : "";
+                ti.value = node ? node.title : "";
+                bi.value = node ? node.body : "";
+                tg.value = node ? (node.tags || []).join(",") : "";
+                editor.classList.remove("hidden"); ti.focus();
+            };
             sb.onclick = async () => {
                 sb.disabled = true;
                 try {
@@ -826,27 +835,337 @@ function memoryCard() {
                     editor.classList.add("hidden"); await renderSection(state.sectionMap.get("memory"));
                 } catch (e) { toast(e.message, "error", 3000); } finally { sb.disabled = false; }
             };
-            editor.append(sb);
+            editor.append(ti, bi, tg, sb);
             const ab = h("button", "memory-new-btn", "＋ 新建记忆"); ab.type = "button";
-            ab.onclick = () => { eid = ""; ti.value = ""; bi.value = ""; tg.value = ""; editor.classList.remove("hidden"); ti.focus(); };
-            w.appendChild(ab); w.appendChild(editor);
-            for (const node of data.nodes || []) {
-                const row = h("div", "memory-node");
-                row.appendChild(h("strong", null, node.title));
-                row.appendChild(h("span", "muted", (node.tags || []).join("、")));
-                row.appendChild(h("p", null, node.body));
-                const act = h("div", "memory-actions");
-                const eb = h("button", null, "编辑"); eb.type = "button";
-                eb.onclick = () => { eid = node.id; ti.value = node.title; bi.value = node.body; tg.value = (node.tags || []).join(","); editor.classList.remove("hidden"); };
-                const db = h("button", null, "删除"); db.type = "button";
-                db.onclick = async () => { await aiRpc("memory.graph.write", { bank, action: "delete", id: node.id }); await renderSection(state.sectionMap.get("memory")); };
-                act.append(eb, db); row.appendChild(act);
-                w.appendChild(row);
+            ab.onclick = () => openEditor(null);
+
+            /* ── 视图切换：图形 / 列表 ── */
+            const viewBar = h("div", "mg-viewbar");
+            const gBtn = h("button", "mg-viewbtn active", "图形"); gBtn.type = "button";
+            const lBtn = h("button", "mg-viewbtn", "列表"); lBtn.type = "button";
+            const graphWrap = h("div", "mg-graphwrap");
+            const listWrap = h("div", "mg-listwrap hidden");
+            gBtn.onclick = () => { gBtn.classList.add("active"); lBtn.classList.remove("active"); graphWrap.classList.remove("hidden"); listWrap.classList.add("hidden"); };
+            lBtn.onclick = () => { lBtn.classList.add("active"); gBtn.classList.remove("active"); listWrap.classList.remove("hidden"); graphWrap.classList.add("hidden"); };
+            viewBar.append(gBtn, lBtn);
+
+            w.append(ab, editor, viewBar, graphWrap, listWrap);
+
+            /* ── 节点图工作台 ── */
+            renderMemoryGraph(graphWrap, data, bank);
+            /* ── 列表视图（保留原语义） ── */
+            renderMemoryList(listWrap, data, bank, openEditor);
+
+            if (!(data.nodes || []).length) {
+                graphWrap.appendChild(h("p", "muted", "记忆库为空；点「＋ 新建记忆」开始积累，建两个以上节点即可连线成网。"));
             }
-            if (!(data.nodes || []).length) w.appendChild(h("p", "muted", "记忆库为空；点「＋ 新建记忆」开始积累。"));
         } catch (e) { w.replaceChildren(h("p", "muted", "读取失败：" + e.message)); }
     })();
     return w;
+}
+
+/* ── 节点位置持久化（后端 Node 无坐标，前端 localStorage 保存） ── */
+function memoryPosKey(bank) { return "mg.pos." + bank; }
+function loadMemoryPos(bank) {
+    try { return JSON.parse(localStorage.getItem(memoryPosKey(bank)) || "{}") || {}; }
+    catch (e) { return {}; }
+}
+function saveMemoryPos(bank, pos) {
+    try { localStorage.setItem(memoryPosKey(bank), JSON.stringify(pos)); } catch (e) { }
+}
+/* 圆形默认布局 */
+function defaultMemoryLayout(count) {
+    const out = [];
+    const cx = 320, cy = 240;
+    if (count === 1) return [{ x: cx, y: cy }];
+    const rx = Math.min(280, 90 + count * 14), ry = Math.min(190, 70 + count * 10);
+    for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count - Math.PI / 2;
+        out.push({ x: cx + Math.round(Math.cos(a) * rx), y: cy + Math.round(Math.sin(a) * ry) });
+    }
+    return out;
+}
+
+const MG_NODE_W = 132, MG_NODE_H = 44;
+
+function renderMemoryGraph(container, data, bank) {
+    const nodes = data.nodes || [], links = data.links || [];
+    const pos = loadMemoryPos(bank);
+    const layout = defaultMemoryLayout(nodes.length);
+    nodes.forEach((n, i) => { if (!pos[n.id]) pos[n.id] = layout[i] || { x: 40 + (i % 5) * 150, y: 40 + Math.floor(i / 5) * 90 }; });
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const mk = (tag) => document.createElementNS(svgNS, tag);
+    const svg = mk("svg");
+    svg.setAttribute("class", "mg-canvas");
+    svg.setAttribute("viewBox", "0 0 660 480");
+    svg.setAttribute("data-testid", "memory-graph-svg");
+
+    const lineLayer = mk("g");
+    const nodeLayer = mk("g");
+    svg.append(lineLayer, nodeLayer);
+
+    let selected = null;      // 选中节点 id
+    let linkingFrom = null;   // 连线模式源节点 id
+    const linkEls = [];       // { el, labelEl, link }
+
+    /* ── 连接线 ── */
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const redrawLinks = () => {
+        for (const item of linkEls) { item.el.remove(); item.labelEl.remove(); }
+        linkEls.length = 0;
+        for (const link of links) {
+            const a = pos[link.from], b = pos[link.to];
+            if (!a || !b) continue;
+            const el = mk("line");
+            el.setAttribute("x1", a.x + MG_NODE_W / 2); el.setAttribute("y1", a.y + MG_NODE_H / 2);
+            el.setAttribute("x2", b.x + MG_NODE_W / 2); el.setAttribute("y2", b.y + MG_NODE_H / 2);
+            el.setAttribute("class", "mg-link");
+            el.setAttribute("data-testid", "memory-link");
+            const labelEl = mk("text");
+            labelEl.setAttribute("x", (a.x + b.x) / 2 + MG_NODE_W / 2 - 12);
+            labelEl.setAttribute("y", (a.y + b.y) / 2 + MG_NODE_H / 2 - 6);
+            labelEl.setAttribute("class", "mg-link-label");
+            labelEl.textContent = link.label || "关联";
+            const removeLink = async (ev) => {
+                ev.stopPropagation();
+                if (!window.confirm("删除连接「" + (link.label || "关联") + "」？")) return;
+                try {
+                    await aiRpc("memory.graph.write", { bank, action: "unlink", from: link.from, to: link.to, label: link.label || "" });
+                    toast("连接已删除", "success");
+                    await renderSection(state.sectionMap.get("memory"));
+                } catch (e) { toast(e.message, "error", 3000); }
+            };
+            el.addEventListener("click", removeLink);
+            labelEl.addEventListener("click", removeLink);
+            lineLayer.append(el, labelEl);
+            linkEls.push({ el, labelEl, link });
+        }
+    };
+
+    /* ── 节点 ── */
+    const nodeEls = new Map();
+    for (const node of nodes) {
+        const g = mk("g");
+        g.setAttribute("class", "mg-node");
+        g.setAttribute("transform", "translate(" + pos[node.id].x + "," + pos[node.id].y + ")");
+        g.setAttribute("data-id", node.id);
+        g.setAttribute("data-testid", "memory-node");
+        const rect = mk("rect");
+        rect.setAttribute("width", MG_NODE_W); rect.setAttribute("height", MG_NODE_H);
+        rect.setAttribute("rx", 10);
+        const title = mk("text");
+        title.setAttribute("x", 10); title.setAttribute("y", 19);
+        title.setAttribute("class", "mg-node-title");
+        title.textContent = node.title.length > 12 ? node.title.slice(0, 11) + "…" : node.title;
+        const sub = mk("text");
+        sub.setAttribute("x", 10); sub.setAttribute("y", 34);
+        sub.setAttribute("class", "mg-node-sub");
+        const tagText = (node.tags || []).join("、");
+        sub.textContent = tagText ? (tagText.length > 14 ? tagText.slice(0, 13) + "…" : tagText) : (node.body || "").slice(0, 14);
+        g.append(rect, title, sub);
+        nodeLayer.appendChild(g);
+        nodeEls.set(node.id, g);
+
+        /* 拖拽 + 点选 */
+        let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
+        g.addEventListener("pointerdown", (ev) => {
+            ev.preventDefault();
+            dragging = true; moved = false;
+            sx = ev.clientX; sy = ev.clientY;
+            ox = pos[node.id].x; oy = pos[node.id].y;
+            try { g.setPointerCapture(ev.pointerId); } catch (e) { }
+        });
+        g.addEventListener("pointermove", (ev) => {
+            if (!dragging) return;
+            const dx = ev.clientX - sx, dy = ev.clientY - sy;
+            if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+            if (!moved) return;
+            const scale = svg.getBoundingClientRect().width / 660 || 1;
+            pos[node.id] = {
+                x: Math.max(0, Math.min(660 - MG_NODE_W, ox + Math.round(dx / scale))),
+                y: Math.max(0, Math.min(480 - MG_NODE_H, oy + Math.round(dy / scale)))
+            };
+            g.setAttribute("transform", "translate(" + pos[node.id].x + "," + pos[node.id].y + ")");
+            redrawLinks();
+        });
+        g.addEventListener("pointerup", (ev) => {
+            dragging = false;
+            try { g.releasePointerCapture(ev.pointerId); } catch (e) { }
+            if (moved) { saveMemoryPos(bank, pos); return; }
+            onNodeClick(node);
+        });
+    }
+
+    /* ── 点选/连线逻辑 ── */
+    const side = h("div", "mg-side");
+    const renderSide = () => {
+        side.replaceChildren();
+        if (linkingFrom) {
+            const src = byId.get(linkingFrom);
+            side.appendChild(h("p", "mg-side-title", "连线模式"));
+            side.appendChild(h("p", "muted", "从「" + (src ? src.title : linkingFrom) + "」出发：点击目标节点完成连线，再点一次源节点取消。"));
+            const cancel = h("button", "mg-side-btn", "取消连线"); cancel.type = "button";
+            cancel.onclick = () => { linkingFrom = null; renderSide(); syncNodeClasses(); };
+            side.appendChild(cancel);
+            return;
+        }
+        if (!selected) {
+            side.appendChild(h("p", "mg-side-title", "工作台"));
+            side.appendChild(h("p", "muted", "拖动节点调整布局；点击节点查看详情与连线；点击连线可删除。"));
+        } else {
+            const node = byId.get(selected);
+            if (!node) { selected = null; renderSide(); return; }
+            side.appendChild(h("p", "mg-side-title", node.title));
+            const body = h("p", "mg-side-body", node.body || "（无正文）");
+            side.appendChild(body);
+            if ((node.tags || []).length) side.appendChild(h("p", "muted", "标签：" + node.tags.join("、")));
+            /* 一跳邻居 */
+            const outs = links.filter(l => l.from === selected);
+            const ins = links.filter(l => l.to === selected);
+            if (outs.length) {
+                side.appendChild(h("p", "mg-side-sub", "→ 指向"));
+                for (const l of outs) {
+                    const t = byId.get(l.to);
+                    const row = h("p", "mg-side-link", "→ " + (t ? t.title : l.to) + (l.label ? "（" + l.label + "）" : ""));
+                    side.appendChild(row);
+                }
+            }
+            if (ins.length) {
+                side.appendChild(h("p", "mg-side-sub", "← 来自"));
+                for (const l of ins) {
+                    const t = byId.get(l.from);
+                    side.appendChild(h("p", "mg-side-link", "← " + (t ? t.title : l.from) + (l.label ? "（" + l.label + "）" : "")));
+                }
+            }
+            const row = h("div", "mg-side-actions");
+            const linkBtn = h("button", "mg-side-btn", "连线"); linkBtn.type = "button";
+            linkBtn.onclick = () => { linkingFrom = selected; renderSide(); syncNodeClasses(); };
+            const editBtn = h("button", "mg-side-btn", "编辑"); editBtn.type = "button";
+            editBtn.onclick = () => {
+                const editorEl = container.parentElement ? container.parentElement.querySelector(".memory-editor") : null;
+                if (editorEl) {
+                    editorEl.classList.remove("hidden");
+                    const inputs = editorEl.querySelectorAll("input,textarea");
+                    if (inputs.length >= 3) {
+                        inputs[0].value = node.title; inputs[1].value = node.body;
+                        inputs[2].value = (node.tags || []).join(",");
+                    }
+                    const save = editorEl.querySelector("button");
+                    if (save) save.dataset.editId = node.id;
+                    editorEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }
+            };
+            const delBtn = h("button", "mg-side-btn danger", "删除"); delBtn.type = "button";
+            delBtn.onclick = async () => {
+                if (!window.confirm("删除记忆「" + node.title + "」及其全部连接？")) return;
+                try {
+                    await aiRpc("memory.graph.write", { bank, action: "delete", id: node.id });
+                    toast("记忆已删除", "success");
+                    await renderSection(state.sectionMap.get("memory"));
+                } catch (e) { toast(e.message, "error", 3000); }
+            };
+            row.append(linkBtn, editBtn, delBtn);
+            side.appendChild(row);
+        }
+        /* 工作流链路（无环路径自动检测） */
+        const chains = detectMemoryChains(nodes, links);
+        if (chains.length) {
+            side.appendChild(h("p", "mg-side-sub", "工作流链路"));
+            const list = h("div", "mg-chains");
+            chains.slice(0, 8).forEach((chain, ci) => {
+                const names = chain.map(l => byId.get(l.to) ? byId.get(l.to).title : l.to);
+                const start = byId.get(chain[0].from);
+                const item = h("div", "mg-chain");
+                item.appendChild(h("span", "mg-chain-index", "链 " + (ci + 1)));
+                item.appendChild(h("span", "mg-chain-path",
+                    (start ? start.title : "") + " → " + names.join(" → ")));
+                list.appendChild(item);
+            });
+            side.appendChild(list);
+        }
+    };
+    const onNodeClick = async (node) => {
+        if (linkingFrom && linkingFrom !== node.id) {
+            const label = window.prompt("连接说明（如：之后/引用/相似），留空为「关联」：", "");
+            if (label === null) { linkingFrom = null; renderSide(); syncNodeClasses(); return; }
+            try {
+                await aiRpc("memory.graph.write", { bank, action: "link", from: linkingFrom, to: node.id, label: label.trim() || "关联" });
+                toast("连接已建立", "success");
+                linkingFrom = null;
+                await renderSection(state.sectionMap.get("memory"));
+            } catch (e) { toast(e.message, "error", 3000); linkingFrom = null; renderSide(); syncNodeClasses(); }
+            return;
+        }
+        if (linkingFrom === node.id) { linkingFrom = null; selected = node.id; renderSide(); syncNodeClasses(); return; }
+        selected = (selected === node.id) ? null : node.id;
+        renderSide(); syncNodeClasses();
+    };
+    const syncNodeClasses = () => {
+        for (const [id, g] of nodeEls) {
+            g.classList.toggle("selected", id === selected);
+            g.classList.toggle("linking", id === linkingFrom);
+        }
+    };
+
+    const wrap = h("div", "mg-board");
+    wrap.append(svg, side);
+    container.appendChild(wrap);
+    redrawLinks(); renderSide(); syncNodeClasses();
+}
+
+/* 链路检测：从无入边节点出发的简单路径（深度≤5，最多 24 条） */
+function detectMemoryChains(nodes, links) {
+    const incoming = new Map();
+    for (const n of nodes) incoming.set(n.id, 0);
+    for (const l of links) incoming.set(l.to, (incoming.get(l.to) || 0) + 1);
+    const adj = new Map();
+    for (const l of links) {
+        if (!adj.has(l.from)) adj.set(l.from, []);
+        adj.get(l.from).push(l);
+    }
+    const starts = nodes.filter(n => (incoming.get(n.id) || 0) === 0 && adj.has(n.id)).map(n => n.id);
+    const chains = [];
+    const visit = (id, path, depth) => {
+        if (depth > 5 || chains.length >= 24) return;
+        const outs = adj.get(id) || [];
+        if (!outs.length) { if (path.length >= 2) chains.push(path.slice()); return; }
+        for (const l of outs) {
+            if (path.some(p => p.id === l.id + ":" + l.to) || path.some(p => p.to === l.to && p.from === l.from)) {
+                if (path.length >= 2) chains.push(path.slice());
+                continue;
+            }
+            path.push(l); visit(l.to, path, depth + 1); path.pop();
+        }
+    };
+    for (const s of starts) visit(s, [], 0);
+    return chains;
+}
+
+/* ── 列表视图 ── */
+function renderMemoryList(container, data, bank, openEditor) {
+    container.replaceChildren();
+    const nodes = data.nodes || [];
+    for (const node of nodes) {
+        const row = h("div", "memory-node");
+        row.appendChild(h("strong", null, node.title));
+        row.appendChild(h("span", "muted", (node.tags || []).join("、")));
+        row.appendChild(h("p", null, node.body));
+        const act = h("div", "memory-actions");
+        const eb = h("button", null, "编辑"); eb.type = "button";
+        eb.onclick = () => openEditor(node);
+        const db = h("button", null, "删除"); db.type = "button";
+        db.onclick = async () => {
+            if (!window.confirm("删除记忆「" + node.title + "」？")) return;
+            try {
+                await aiRpc("memory.graph.write", { bank, action: "delete", id: node.id });
+                await renderSection(state.sectionMap.get("memory"));
+            } catch (e) { toast(e.message, "error", 3000); }
+        };
+        act.append(eb, db); row.appendChild(act);
+        container.appendChild(row);
+    }
+    if (!nodes.length) container.appendChild(h("p", "muted", "记忆库为空。"));
 }
 
 /* ───────────────────────── AI 配置（ai.yml）与记忆库 ───────────────────────── */

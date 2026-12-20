@@ -293,6 +293,28 @@ public final class MemoryGraph {
     }
 
     /** 节点及其一跳邻居（含连接标签），供 AI 沿蜘蛛网探索。 */
+    /** 删除一条连接：from/to 必填，label 为空时删除该方向全部连接。 */
+    public boolean disconnect(String from, String to, String label) {
+        lock.lock();
+        try {
+            Graph g = load();
+            if (from == null || to == null || !g.nodes.containsKey(from) || !g.nodes.containsKey(to)) return false;
+            String trimmed = label == null ? "" : label.trim();
+            boolean changed = false;
+            java.util.Iterator<Link> it = g.links.iterator();
+            while (it.hasNext()) {
+                Link l = it.next();
+                boolean match = l.from.equals(from) && l.to.equals(to)
+                    && (trimmed.isEmpty() || l.label.equals(trimmed));
+                if (match) { it.remove(); changed = true; }
+            }
+            if (changed) persist(g);
+            return changed;
+        } finally {
+            lock.unlock();
+        }
+    }
+
     public Neighbors neighbors(String id) {
         lock.lock();
         try {
