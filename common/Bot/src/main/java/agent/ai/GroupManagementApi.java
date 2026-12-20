@@ -252,6 +252,20 @@ public final class GroupManagementApi {
     }
 
     /** 撤回群消息。返回 null 表示成功。 */
+    /** 单聊消息撤回：DELETE /v2/users/{openid}/messages/{message_id}（官方 api-v2）。 */
+    public static String recallC2cMessage(Starter starter, String userOpenId, String messageId) {
+        try {
+            JSONObject resp = request(starter, "DELETE", "/v2/users/" + userOpenId + "/messages/" + messageId);
+            Integer code = resp.getInteger("code");
+            if (code == null) code = resp.getInteger("err_code");
+            if (code == null || code == 0) return null;
+            String msg = resp.getString("message");
+            return "错误码 " + code + "：" + (msg != null ? msg : "");
+        } catch (Throwable error) {
+            return error.getMessage() != null ? error.getMessage() : "未知错误";
+        }
+    }
+
     public static String recallMessage(Starter starter, String groupOpenId, String messageId) {
         try {
             JSONObject resp = request(starter, "DELETE", "/v2/groups/" + groupOpenId + "/messages/" + messageId);

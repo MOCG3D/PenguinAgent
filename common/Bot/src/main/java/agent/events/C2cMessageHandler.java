@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 import io.github.kloping.qqbot.impl.ListenerHost;
 import io.github.kloping.qqbot.api.v2.FriendMessageEvent;
+import io.github.kloping.qqbot.api.v2.C2cMsgReceiveEvent;
+import io.github.kloping.qqbot.api.v2.C2cMsgRejectEvent;
 import io.github.kloping.qqbot.entities.qqpd.message.RawMessage;
 
 /**
@@ -36,6 +38,24 @@ public class C2cMessageHandler extends ListenerHost {
 
     public C2cMessageHandler(HuHoBot plugin) {
         this.plugin = plugin;
+    }
+
+    /** 用户在资料卡开启「主动消息」推送开关时触发（官方 C2C_MSG_RECEIVE，Intent GROUP_AND_C2C_EVENT）。 */
+    @io.github.kloping.qqbot.impl.ListenerHost.EventReceiver
+    public void onC2cPushReceive(C2cMsgReceiveEvent event) {
+        String openid = null;
+        try { openid = event.getOpenId(); } catch (Throwable ignored) { }
+        QClient.noteC2cPushOptIn(openid, true);
+        plugin.log_info("用户 " + openid + " 已开启主动消息推送，可向其发送主动消息");
+    }
+
+    /** 用户在资料卡关闭「主动消息」推送开关时触发（官方 C2C_MSG_REJECT）。关闭后主动消息一律发送失败。 */
+    @io.github.kloping.qqbot.impl.ListenerHost.EventReceiver
+    public void onC2cPushReject(C2cMsgRejectEvent event) {
+        String openid = null;
+        try { openid = event.getOpenId(); } catch (Throwable ignored) { }
+        QClient.noteC2cPushOptIn(openid, false);
+        plugin.log_info("用户 " + openid + " 已关闭主动消息推送，后续主动消息将不再发送");
     }
 
     /**
@@ -158,6 +178,10 @@ public class C2cMessageHandler extends ListenerHost {
             plugin.log_warning("已拦截一条 QQ 单聊违规消息（openid=" + uid
                 + "，命中=" + moderation.matchedWords.size() + " 条"
                 + (moderation.aiBlocked ? "，AI复核" : "") + "）");
+            // 审核自动撤回：单聊撤回机器人无需管理员身份（官方 api-v2 撤回接口）
+            if (plugin.isModerationAutoRecallEnabled() && messageId != null && !messageId.isEmpty()) {
+                QClient.recallC2cMessage(uid, messageId);
+            }
             if (plugin.isModerationNotifyUserEnabled()) {
                 reply(uid, "你的消息包含违规内容，已被拦截。");
             }

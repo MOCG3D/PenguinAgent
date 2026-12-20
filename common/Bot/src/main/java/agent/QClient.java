@@ -687,6 +687,31 @@ public final class QClient {
             return false;
         }
         if (url.trim().isEmpty()) return false;
+        // 官方规则：srv_send_msg=true 会直接发送并占用主动消息额度（每月 4 条/群）。
+        // 两步法：先上传（srv_send_msg=false）拿 file_info，再以 msg_type=7 带 msg_id 被动发送——不占主动额度。
+        try {
+            JSONObject upload = new JSONObject();
+            upload.put("file_type", 3);
+            upload.put("url", url);
+            upload.put("srv_send_msg", false);
+            V2Result uploaded = starter.getBot().groupBaseV2.sendFile(groupOpenId, JSON.toJSONString(upload), Channel.SEND_MESSAGE_HEADERS);
+            String fileInfo = uploaded != null ? uploaded.getFile_info() : null;
+            if (fileInfo != null && !fileInfo.trim().isEmpty()) {
+                V2MsgData payload = new V2MsgData().setMsg_type(7)
+                    .setMedia(new V2MsgData.Media(fileInfo));
+                Pair<String, Integer> passive = !"active".equals(plugin.getSendPolicy())
+                    ? takePassiveSlot(groupOpenId, null) : null;
+                if (passive != null) {
+                    payload.setMsg_id(passive.getFirst()).setMsg_seq(passive.getSecond());
+                }
+                starter.getBot().groupBaseV2.send(groupOpenId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
+                return true;
+            }
+            plugin.log_warning("语音上传未返回 file_info，回退一步法直接发送");
+        } catch (Exception error) {
+            plugin.log_warning("语音两步法失败，回退一步法: " + error.getMessage());
+        }
+        // 回退：一步法（srv_send_msg=true，占用主动消息额度）
         try {
             JSONObject body = new JSONObject();
             body.put("file_type", 3);
@@ -812,6 +837,46 @@ public final class QClient {
         }, KEYBOARD_RECALL_DELAY_SECONDS, TimeUnit.SECONDS);
         ScheduledFuture<?> prev = PENDING_RECALLS.put(messageId, future);
         if (prev != null) prev.cancel(false);
+    }
+
+    /**
+     * 单聊消息撤回（官方 DELETE /v2/users/{openid}/messages/{message_id}）。
+     * 与群撤回不同：单聊撤回机器人自己发出的消息不需要管理员身份。
+     */
+    public static void recallC2cMessage(String userOpenId, String messageId) {
+        if (userOpenId == null || userOpenId.trim().isEmpty()) return;
+        if (messageId == null || messageId.trim().isEmpty()) return;
+        if (starter == null) return;
+        new Thread(() -> {
+            agent.HuHoBot plugin = BotShared.getPlugin();
+            try {
+                Starter current = getStarter();
+                if (current == null) return;
+                String error = agent.ai.GroupManagementApi.recallC2cMessage(current, userOpenId, messageId);
+                if (error != null) plugin.log_warning("撤回单聊消息失败：" + error);
+            } catch (Throwable t) {
+                plugin.log_warning("撤回单聊消息异常：" + t.getMessage());
+            }
+        }).start();
+    }
+
+    /**
+     * 单聊主动消息授权状态（C2C_MSG_RECEIVE=开启 / C2C_MSG_REJECT=关闭）。
+     * 官方规则：用户在资料卡关闭主动消息后，主动消息一律发送失败——
+     * 记录状态避免向已拒绝用户浪费主动消息额度。
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> C2C_PUSH_OPT_IN =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void noteC2cPushOptIn(String userOpenId, boolean optedIn) {
+        if (userOpenId == null || userOpenId.trim().isEmpty()) return;
+        C2C_PUSH_OPT_IN.put(userOpenId, optedIn);
+    }
+
+    /** 该用户是否已明确开启主动消息推送；未知返回 true（保持既有行为）。 */
+    public static boolean isC2cPushOptedIn(String userOpenId) {
+        Boolean v = C2C_PUSH_OPT_IN.get(userOpenId);
+        return v == null || v;
     }
 
     /** 立即撤回消息，并取消已安排的自动撤回。 */
