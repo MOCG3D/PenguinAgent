@@ -5,6 +5,7 @@ import agent.ai.GroupManagementApi;
 import agent.addon.Addon;
 import agent.addon.AddonManager;
 import agent.datapack.BindingInfo;
+import agent.events.C2cMessageHandler;
 import agent.events.GroupMessageHandler;
 import agent.events.commands.BaseCommand;
 import agent.events.commands.CustomCommandRegistry;
@@ -300,6 +301,7 @@ public final class QClient {
                 plugin.log_warning("QQ 模拟网关已启用：WS=ws://127.0.0.1:9001，HTTP=https://127.0.0.1:8443");
             }
             starter.registerListenerHost(groupMessageHandler);
+            starter.registerListenerHost(new C2cMessageHandler(plugin));
             starter.registerListenerHost(new AgentInteractionListener());
             // 辅助处理器（非 ListenerHost）：由 Group/C2c 事件入口在解析富媒体/语音时调用
             voiceMessageHandler = new VoiceMessageHandler(plugin);

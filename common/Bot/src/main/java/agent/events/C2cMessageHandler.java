@@ -6,7 +6,11 @@ import agent.QClient;
 import agent.ai.ChatAiManager;
 import agent.datapack.BindingInfo;
 import agent.state.CommandRepositories;
+import java.util.ArrayList;
+import java.util.List;
 import io.github.kloping.qqbot.impl.ListenerHost;
+import io.github.kloping.qqbot.api.v2.FriendMessageEvent;
+import io.github.kloping.qqbot.entities.qqpd.message.RawMessage;
 
 /**
  * QQ 单聊（C2C）消息事件入口。
@@ -32,6 +36,99 @@ public class C2cMessageHandler extends ListenerHost {
 
     public C2cMessageHandler(HuHoBot plugin) {
         this.plugin = plugin;
+    }
+
+    /**
+     * SDK 单聊事件入口（QQ 官方 API v2：C2C_MESSAGE_RECEIVE）。
+     *
+     * 负责从事件里提取 发送者/昵称/文本/附件，把语音走 QQ 自带转写
+     * （asr_refer_text，缺失时回退 ai.yml media.asr 通路），图片走 OCR，
+     * 然后把组装后的文本交给 {@link #onC2cMessage} 复用同一套命令/AI/记忆流程。
+     */
+    @io.github.kloping.qqbot.impl.ListenerHost.EventReceiver
+    public void onFriendMessage(FriendMessageEvent event) {
+        String uid = null;
+        try {
+            if (event.getSender() != null) {
+                uid = event.getSender().getOpenid();
+                if (uid == null || uid.isEmpty()) uid = event.getSender().getId();
+            }
+        } catch (Throwable ignored) { }
+        if (uid == null || uid.trim().isEmpty()) return;
+
+        // 昵称：v2 单聊 Contact 不带 username，从 metadata 兜底
+        String nick = null;
+        try {
+            if (event.getSender() != null && event.getSender().getMeta() != null) {
+                com.alibaba.fastjson.JSONObject meta = event.getSender().getMeta();
+                nick = meta.getString("username");
+                if (nick == null || nick.isEmpty()) nick = meta.getString("nickname");
+            }
+        } catch (Throwable ignored) { }
+        if (nick == null || nick.trim().isEmpty()) nick = "QQ用户";
+
+        // FriendMessageEvent 接口不暴露 raw 访问，实现类 BaseFriendMessageEvent 才有
+        final io.github.kloping.qqbot.impl.message.v2.BaseFriendMessageEvent base =
+            event instanceof io.github.kloping.qqbot.impl.message.v2.BaseFriendMessageEvent
+                ? (io.github.kloping.qqbot.impl.message.v2.BaseFriendMessageEvent) event : null;
+
+        String messageId = null;
+        if (base != null) {
+            try { messageId = base.getMsgId(); } catch (Throwable ignored) { }
+            if (messageId == null || messageId.isEmpty()) {
+                try { messageId = base.getRawMessage().getId(); } catch (Throwable ignored) { }
+            }
+        }
+
+        // 文本 + 附件组装（与群聊同一套占位/转写语义）
+        List<String> parts = new ArrayList<>();
+        String text = null;
+        if (base != null) {
+            try { text = base.getRawMessage().getContent(); } catch (Throwable ignored) { }
+        }
+        if (text != null && !text.trim().isEmpty()) parts.add(text.trim());
+
+        try {
+            RawMessage raw = base != null ? base.getRawMessage() : null;
+            io.github.kloping.qqbot.entities.qqpd.message.MessageAttachment[] attachments = raw != null ? raw.getAttachments() : null;
+            if (attachments != null && attachments.length > 0) {
+                agent.provider.ConfigProvider mediaPlugin = agent.provider.BotShared.getPluginOrNull();
+                agent.ai.MediaPipeline.Config mediaConfig = mediaPlugin != null
+                    ? agent.ai.MediaPipeline.fromProvider(mediaPlugin)
+                    : new agent.ai.MediaPipeline.Config();
+                for (io.github.kloping.qqbot.entities.qqpd.message.MessageAttachment att : attachments) {
+                    if (att == null) continue;
+                    String contentType = att.getContent_type() != null ? att.getContent_type() : "";
+                    String attUrlRaw = att.getUrl();
+                    String attUrl = attUrlRaw != null && attUrlRaw.startsWith("https") ? attUrlRaw : null;
+                    if ("voice".equals(contentType)) {
+                        // 优先 QQ 自带转写；缺失走 media.asr 通路；都没有保留 [语音] 占位
+                        String asrText = att.getAsr_refer_text();
+                        asrText = asrText != null ? asrText.trim() : "";
+                        if (asrText.isEmpty() && attUrl != null) {
+                            asrText = agent.ai.MediaPipeline.transcribe(mediaConfig, attUrl);
+                        }
+                        parts.add(asrText != null && !asrText.isEmpty()
+                            ? "[语音消息] [" + asrText + "]" : "[语音消息]");
+                    } else if ("image/gif".equals(contentType)) {
+                        parts.add("[表情包]");
+                    } else if (contentType.startsWith("video/")) {
+                        parts.add("[视频]");
+                    } else if (contentType.startsWith("image/")) {
+                        String ocrText = attUrl != null ? agent.ai.MediaPipeline.ocr(mediaConfig, attUrl) : null;
+                        parts.add(ocrText != null ? "[图片] " + ocrText : "[图片]");
+                    } else {
+                        String filename = att.getFilename() != null ? att.getFilename() : "文件";
+                        parts.add("[文件: " + filename + "]");
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            plugin.log_warning("单聊附件解析失败: " + t.getMessage());
+        }
+
+        if (parts.isEmpty()) return;
+        onC2cMessage(uid, nick, String.join(" ", parts), messageId);
     }
 
     /** 单聊消息入口：由 QClient 的 SDK 事件适配器调用。 */
