@@ -259,7 +259,7 @@ public final class QClient {
         installSequenceAllocator(event -> {
             String group = event.getGroupOpenId() != null ? event.getGroupOpenId() : event.getGroupId();
             Pair<String, Integer> slot = PASSIVE_REPLIES.take(group,
-                plugin.getGroupPassiveReplyLimit(group), event.getRawMessage().getId());
+                effectiveGroupPassiveLimit(group), event.getRawMessage().getId());
             if (slot != null) return slot.getSecond();
             throw new IllegalStateException("该群消息的被动回复窗口已过期或额度耗尽，请重新发送查询；不要重用 msg_seq");
         });
@@ -478,7 +478,91 @@ public final class QClient {
     private static Pair<String, Integer> takePassiveSlot(String groupOpenId, String messageId) {
         agent.HuHoBot plugin = BotShared.getPlugin();
         if ("active".equals(plugin.getSendPolicy())) return null;
-        return PASSIVE_REPLIES.take(groupOpenId, plugin.getGroupPassiveReplyLimit(groupOpenId), messageId);
+        return PASSIVE_REPLIES.take(groupOpenId, effectiveGroupPassiveLimit(groupOpenId), messageId);
+    }
+
+    /** 单聊被动槽位：官方单聊限额 4 次/60 分钟（群聊是 5 次，勿混用）。 */
+    private static Pair<String, Integer> takeC2cPassiveSlot(String userOpenId) {
+        agent.HuHoBot plugin = BotShared.getPlugin();
+        if ("active".equals(plugin.getSendPolicy())) return null;
+        return PASSIVE_REPLIES.take(userOpenId, Math.max(1, plugin.getC2cPassiveReplyLimit()), null);
+    }
+
+    /**
+     * 群被动有效限额：官方规则——每条群消息 60 分钟内可回复 5 次，
+     * 机器人账号是该群群主或管理员时提升为 50 次。
+     * 机器人身份通过 GroupBaseV2.getBotState 查询并缓存（10 分钟 TTL，查询失败用配置默认值）。
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<String, BotGroupState> BOT_GROUP_STATES =
+        new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long BOT_STATE_TTL_MS = 10 * 60_000L;
+
+    private static final class BotGroupState {
+        final String memberRole;
+        final Boolean allowProactiveMsg;
+        final long fetchedAt;
+        BotGroupState(String memberRole, Boolean allowProactiveMsg, long fetchedAt) {
+            this.memberRole = memberRole;
+            this.allowProactiveMsg = allowProactiveMsg;
+            this.fetchedAt = fetchedAt;
+        }
+        boolean isAdminLike() {
+            if (memberRole == null) return false;
+            String r = memberRole.trim().toLowerCase(java.util.Locale.ROOT);
+            return r.equals("owner") || r.equals("admin") || r.equals("administrator");
+        }
+    }
+
+    private static BotGroupState fetchBotGroupState(String groupOpenId) {
+        try {
+            Object stateObj = starter.getBot().groupBaseV2.getBotState(groupOpenId);
+            io.github.kloping.qqbot.entities.qqpd.v2.data.GroupBotState state =
+                (io.github.kloping.qqbot.entities.qqpd.v2.data.GroupBotState) stateObj;
+            if (state == null) return null;
+            return new BotGroupState(state.getMemberRole(), state.getAllowProactiveMsg(), System.currentTimeMillis());
+        } catch (Throwable t) {
+            agent.HuHoBot plugin = BotShared.getPluginOrNull();
+            if (plugin != null) plugin.log_warning("查询机器人群状态失败（按默认被动限额处理）: " + t.getMessage());
+            return null;
+        }
+    }
+
+    private static int effectiveGroupPassiveLimit(String groupOpenId) {
+        agent.HuHoBot plugin = BotShared.getPlugin();
+        int base = Math.max(1, plugin.getGroupPassiveReplyLimit(groupOpenId));
+        if (starter == null) return base;
+        BotGroupState cached = BOT_GROUP_STATES.get(groupOpenId);
+        long now = System.currentTimeMillis();
+        if (cached == null || now - cached.fetchedAt > BOT_STATE_TTL_MS) {
+            BotGroupState fetched = fetchBotGroupState(groupOpenId);
+            if (fetched != null) {
+                BOT_GROUP_STATES.put(groupOpenId, fetched);
+                cached = fetched;
+            }
+        }
+        if (cached != null && cached.isAdminLike()) {
+            // 官方：机器人管理员身份时群被动可回复 50 次
+            return Math.max(base, 50);
+        }
+        return base;
+    }
+
+    /**
+     * 该群是否允许主动消息（群主在机器人设置页开启「允许发送主动消息」）。
+     * 状态未知（未查询到）时返回 true，保持既有行为；明确 false 时主动消息一律失败，可直接跳过。
+     */
+    public static boolean isGroupProactiveAllowed(String groupOpenId) {
+        if (starter == null) return true;
+        BotGroupState cached = BOT_GROUP_STATES.get(groupOpenId);
+        long now = System.currentTimeMillis();
+        if (cached == null || now - cached.fetchedAt > BOT_STATE_TTL_MS) {
+            BotGroupState fetched = fetchBotGroupState(groupOpenId);
+            if (fetched != null) {
+                BOT_GROUP_STATES.put(groupOpenId, fetched);
+                cached = fetched;
+            }
+        }
+        return cached == null || cached.allowProactiveMsg == null || cached.allowProactiveMsg;
     }
 
     /** Every QClient transport uses the same sequence ledger, including Agent cards. */
@@ -557,9 +641,10 @@ public final class QClient {
         agent.HuHoBot plugin = BotShared.getPlugin();
         Markdown markdown = new Markdown().setContent(content);
         V2MsgData payload = new V2MsgData().setMsg_type(2).setMarkdown(markdown);
-        // 被动优先：节省主动消息额度；超时/超量自动转主动
+        // 被动优先：官方单聊被动 60 分钟内每条消息最多回复 4 次（区别于群聊 5 次），
+        // 超量自动回退主动发送（官方：单关系 20/qpm、每日 1000 条/用户，用户可关闭「允许主动发送」）
         Pair<String, Integer> passive = !"active".equals(plugin.getSendPolicy())
-            ? takePassiveSlot(userOpenId, null) : null;
+            ? takeC2cPassiveSlot(userOpenId) : null;
         if (passive != null) {
             payload.setMsg_id(passive.getFirst()).setMsg_seq(passive.getSecond());
         }
@@ -687,7 +772,7 @@ public final class QClient {
             return false;
         }
         if (url.trim().isEmpty()) return false;
-        // 官方规则：srv_send_msg=true 会直接发送并占用主动消息额度（每月 4 条/群）。
+        // 官方规则：srv_send_msg=true 会直接发送并占用主动消息额度（群聊单关系 20/qpm、每日 1000 条/群）。
         // 两步法：先上传（srv_send_msg=false）拿 file_info，再以 msg_type=7 带 msg_id 被动发送——不占主动额度。
         try {
             JSONObject upload = new JSONObject();

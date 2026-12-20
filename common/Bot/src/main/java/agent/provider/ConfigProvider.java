@@ -429,6 +429,12 @@ public interface ConfigProvider {
     /** 50 only for explicitly confirmed developer-admin groups, never inferred from bot role. */
     default int getGroupPassiveReplyLimit(String groupOpenId) { return 5; }
 
+    /**
+     * 单聊被动回复次数上限（官方 api-v2 概述页：单聊 60 分钟内每条消息最多回复 4 次；
+     * 群聊是 5 次、机器人管理员身份时 50 次——不要与群聊共用此值）。
+     */
+    default int getC2cPassiveReplyLimit() { return 4; }
+
     // ------------------------------------------------------ 退群解绑与黑名单
 
     default boolean isMemberCheckEnabled() { return false; }
