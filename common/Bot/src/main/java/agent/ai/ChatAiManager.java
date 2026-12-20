@@ -112,7 +112,8 @@ public final class ChatAiManager {
         AgentApiClient client = new AgentApiClient(config.baseUrl, config.apiKey, config.model,
             "", "", config.maxTokens, config.timeoutSeconds, null, config.endpointChain(), null);
         String transcript = AgentContextManager.renderTranscript(messages);
-        String prompt = "请把以下群聊记录压缩成一份简洁的摘要（保留关键信息和上下文）：\n\n" + transcript;
+        // 结构化压缩模板（与 Agent 上下文压缩同源）：实体对照/关键事实逐字保留，防压缩丢信息
+        String prompt = config.effectiveCompressPrompt() + "\n\n【待压缩的群聊记录】\n" + transcript;
         List<JSONObject> msgs = new ArrayList<>();
         msgs.add(msg("user", prompt));
         try {
