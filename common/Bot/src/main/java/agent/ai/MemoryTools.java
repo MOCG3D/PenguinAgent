@@ -23,6 +23,14 @@ public final class MemoryTools {
 
     private MemoryTools() { }
 
+    /** 清空指定记忆库的全部节点与连接。 */
+    public static void forgetAll(agent.HuHoBot plugin, String bank) {
+        MemoryGraph g = graph(plugin, bank);
+        for (MemoryGraph.Node node : g.all()) {
+            g.remove(node.id);
+        }
+    }
+
     public static MemoryGraph graph(agent.HuHoBot plugin, String bank) {
         String clean = bank == null || bank.trim().isEmpty() ? "default" : bank.trim();
         if (!BANK_PATTERN.matcher(clean).matches()) {

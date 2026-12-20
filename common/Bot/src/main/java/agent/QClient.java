@@ -18,6 +18,9 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import io.github.kloping.qqbot.Starter;
 import io.github.kloping.qqbot.api.Intents;
+import agent.events.channel.ChannelMessageHandler;
+import agent.events.voice.VoiceMessageHandler;
+import agent.events.richmedia.RichMediaHandler;
 import io.github.kloping.qqbot.api.event.ConnectedEvent;
 import io.github.kloping.qqbot.api.v2.GroupMessageEvent;
 import io.github.kloping.qqbot.entities.ex.Keyboard;
@@ -61,6 +64,9 @@ public final class QClient {
 
     private static Starter starter = null;
     private static GroupMessageHandler groupMessageHandler = null;
+    private static ChannelMessageHandler channelMessageHandler = null;
+    private static VoiceMessageHandler voiceMessageHandler = null;
+    private static RichMediaHandler richMediaHandler = null;
 
     /** WebSocket 网关是否已完成鉴权（收到 READY 帧）。 */
     private static volatile boolean connectedReady = false;
@@ -295,6 +301,9 @@ public final class QClient {
             }
             starter.registerListenerHost(groupMessageHandler);
             starter.registerListenerHost(new AgentInteractionListener());
+            // 辅助处理器（非 ListenerHost）：由 Group/C2c 事件入口在解析富媒体/语音时调用
+            voiceMessageHandler = new VoiceMessageHandler(plugin);
+            richMediaHandler = new RichMediaHandler(plugin);
             starter.registerListenerHost(new ListenerHost() {
                 @ListenerHost.EventReceiver
                 public void onConnected(ConnectedEvent event) {
@@ -528,6 +537,55 @@ public final class QClient {
                                 + " 次发送失败，已自动从 bot.groups 移除；如需恢复请重新添加该群");
                         }
                     }
+                }
+            }
+        }).start();
+    }
+
+    /**
+     * 发送单聊（C2C）文本消息。
+     *
+     * 单聊频控：60 分钟最多 4 条被动回复、每月每用户 4 条主动消息，
+     * 因此同样走被动优先策略（takePassiveSlot），失败回退一次主动发送。
+     */
+    public static void sendTextToC2c(String userOpenId, String content) {
+        if (starter == null) return;
+        if (userOpenId == null || userOpenId.trim().isEmpty()) return;
+        if (content == null || content.trim().isEmpty()) return;
+        agent.HuHoBot plugin = BotShared.getPlugin();
+        Markdown markdown = new Markdown().setContent(content);
+        V2MsgData payload = new V2MsgData().setMsg_type(2).setMarkdown(markdown);
+        // 被动优先：节省主动消息额度；超时/超量自动转主动
+        Pair<String, Integer> passive = !"active".equals(plugin.getSendPolicy())
+            ? takePassiveSlot(userOpenId, null) : null;
+        if (passive != null) {
+            payload.setMsg_id(passive.getFirst()).setMsg_seq(passive.getSecond());
+        }
+        new Thread(() -> {
+            boolean delivered = false;
+            try {
+                try {
+                    starter.getBot().userBaseV2.send(userOpenId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
+                    delivered = true;
+                } catch (Exception first) {
+                    // 发送失败自动重试一次（网络抖动/瞬时限频常见）
+                    Thread.sleep(500);
+                    starter.getBot().userBaseV2.send(userOpenId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
+                    delivered = true;
+                }
+            } catch (Exception e) {
+                if (passive != null) {
+                    // 被动通道失败（窗口过期/seq 冲突）→ 回退一次主动发送
+                    try {
+                        V2MsgData activePayload = new V2MsgData().setMsg_type(2).setMarkdown(markdown);
+                        starter.getBot().userBaseV2.send(userOpenId, JSON.toJSONString(activePayload), Channel.SEND_MESSAGE_HEADERS);
+                        delivered = true;
+                        plugin.log_warning("单聊被动回复失败已回退主动发送: " + e.getMessage());
+                    } catch (Throwable t) {
+                        plugin.log_error("向QQ用户 " + userOpenId + " 发送单聊消息失败: " + t.getMessage());
+                    }
+                } else {
+                    plugin.log_error("向QQ用户 " + userOpenId + " 发送单聊消息失败: " + e.getMessage());
                 }
             }
         }).start();
