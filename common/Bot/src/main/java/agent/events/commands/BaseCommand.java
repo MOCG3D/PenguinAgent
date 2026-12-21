@@ -32,7 +32,8 @@ public abstract class BaseCommand {
     public enum DispatchResult { NOT_HANDLED, HANDLED, CUSTOM_COMMAND }
 
     private static final Map<String, RegisteredCommand> ALL_REGISTERED_COMMANDS = new ConcurrentHashMap<>();
-    private static final Pattern MENTION = Pattern.compile("<@!?[^>]+>");
+    /** 入站 @ 兼容官方新格式 &lt;qqbot-at-user id="…" /&gt; 与旧格式 &lt;@id&gt;。 */
+    private static final Pattern MENTION = Pattern.compile("<qqbot-at-user\\s+id=\"[^\"]+\"\\s*/>|<@!?[^>]+>");
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
     public static List<RegisteredCommand> allCommands() {

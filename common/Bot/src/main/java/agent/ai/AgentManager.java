@@ -534,6 +534,8 @@ public final class AgentManager {
                     case AgentTools.TOOL_GET_GROUP_INFO:
                     case AgentTools.TOOL_GET_BOT_STATE:
                     case AgentTools.TOOL_GET_GROUP_ANNOUNCES:
+                    case AgentTools.TOOL_GET_USER_INFO:
+                    case AgentTools.TOOL_AT_ALL_MEMBERS:
                     case AgentTools.TOOL_GET_JOIN_REQUESTS:
                     case AgentTools.TOOL_APPROVE_JOIN_REQUEST:
                     case AgentTools.TOOL_GET_MUTE_STATUS:
@@ -573,11 +575,14 @@ public final class AgentManager {
         }
     }
 
+    /** 供测试与调用方判断某工具是否需要人工审批。 */
+    public static boolean isDangerousTool(String toolName) { return DANGEROUS_TOOLS.contains(toolName); }
+
     private static final Set<String> DANGEROUS_TOOLS = new HashSet<>(Arrays.asList(
         AgentTools.TOOL_SET_MEMBER_MUTE, AgentTools.TOOL_APPROVE_JOIN_REQUEST,
         AgentTools.TOOL_CREATE_AUTO_APPROVE_POLICY, AgentTools.TOOL_UPDATE_AUTO_APPROVE_POLICY,
         AgentTools.TOOL_DELETE_AUTO_APPROVE_POLICY, AgentTools.TOOL_EXECUTE_AUTO_APPROVE_POLICY,
-        AgentTools.TOOL_UPDATE_WHITELIST_USERS));
+        AgentTools.TOOL_UPDATE_WHITELIST_USERS, AgentTools.TOOL_AT_ALL_MEMBERS));
 
     private static <T> List<T> lastN(List<T> list, int n) {
         return list.size() <= n ? list : list.subList(list.size() - n, list.size());
@@ -695,6 +700,8 @@ public final class AgentManager {
             case AgentTools.TOOL_GET_GROUP_INFO: r = AgentTools.getGroupInfo(starter, query, defaultGroupOpenId); break;
             case AgentTools.TOOL_GET_BOT_STATE: r = AgentTools.getBotState(starter, query, defaultGroupOpenId); break;
             case AgentTools.TOOL_GET_GROUP_ANNOUNCES: r = AgentTools.getGroupAnnounces(starter, query, defaultGroupOpenId); break;
+            case AgentTools.TOOL_GET_USER_INFO: r = AgentTools.getUserInfo(starter, query); break;
+            case AgentTools.TOOL_AT_ALL_MEMBERS: r = AgentTools.atAllMembers(starter, query, defaultGroupOpenId); break;
             case AgentTools.TOOL_GET_JOIN_REQUESTS: r = AgentTools.getJoinRequests(starter, query, defaultGroupOpenId); break;
             case AgentTools.TOOL_APPROVE_JOIN_REQUEST: r = AgentTools.approveJoinRequest(starter, query, defaultGroupOpenId); break;
             case AgentTools.TOOL_GET_MUTE_STATUS: r = AgentTools.getMuteStatus(starter, query, defaultGroupOpenId); break;

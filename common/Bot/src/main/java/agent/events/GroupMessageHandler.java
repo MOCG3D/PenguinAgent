@@ -30,7 +30,57 @@ import java.util.regex.Pattern;
 
 /** QQ 群消息事件入口，负责群限制、命令分发和全量聊天转发（Java 手写版）。 */
 public class GroupMessageHandler extends ListenerHost {
-    private static final Pattern MENTION_TAG = Pattern.compile("<@!?[^>]+>");
+    /** 入站 @ 标记：同时兼容旧格式 &lt;@id&gt; 与官方新格式 &lt;qqbot-at-user id="…" /&gt;。 */
+    private static final Pattern MENTION_TAG = Pattern.compile("<qqbot-at-user\\s+id=\"[^\"]+\"\\s*/>|<@!?[^>]+>");
+
+    /** 入站 msg_id 去重（官方：相同 msg_id 可能多次推送，结合 msg_seq 去重）。 */
+    private static final SeenMsgIds SEEN_MSG_IDS = new SeenMsgIds(4096, 5 * 60_000L);
+
+    /** 固定容量 + TTL 的 msg_id 去重表：record 返回 true 表示首次出现。 */
+    public static final class SeenMsgIds {
+        private final java.util.concurrent.ConcurrentMap<String, Long> map = new java.util.concurrent.ConcurrentHashMap<>();
+        private final java.util.ArrayDeque<String> order = new java.util.ArrayDeque<>();
+        private final int capacity;
+        private final long ttlMs;
+        private final Object lock = new Object();
+
+        public SeenMsgIds(int capacity, long ttlMs) {
+            this.capacity = capacity;
+            this.ttlMs = ttlMs;
+        }
+
+        public boolean record(String id) {
+            long now = System.currentTimeMillis();
+            Long prev;
+            synchronized (lock) {
+                // 先判过期：已过期条目视为首次出现（官方 msg_id 重复推送按新事件处理）
+                Long existing = map.get(id);
+                if (existing != null && now - existing > ttlMs) {
+                    map.remove(id);
+                    order.remove(id);
+                    existing = null;
+                }
+                prev = existing != null ? existing : map.putIfAbsent(id, now);
+                if (prev == null) {
+                    order.addLast(id);
+                    while (order.size() > capacity) {
+                        String oldest = order.pollFirst();
+                        if (oldest != null) map.remove(oldest);
+                    }
+                }
+                // 顺带清理过期项（均摊）
+                while (!order.isEmpty()) {
+                    Long ts = map.get(order.peekFirst());
+                    if (ts != null && now - ts > ttlMs) {
+                        map.remove(order.pollFirst());
+                    } else {
+                        break;
+                    }
+                }
+            }
+            return prev == null;
+        }
+    }
     private static final Pattern OPEN_ID_PATTERN = Pattern.compile("[0-9A-Fa-f]{20,}");
     private static final Pattern FACE_TYPE = Pattern.compile("<faceType=[^>]*>");
     private static final Pattern IMAGE_TAG = Pattern.compile("<image[^>]*>");
@@ -105,6 +155,11 @@ public class GroupMessageHandler extends ListenerHost {
     /** 公域机器人只有在被 @ 时才会收到此事件。 */
     @io.github.kloping.qqbot.impl.ListenerHost.EventReceiver
     public void onGroupMessage(GroupMessageEvent event) {
+        // 官方：相同 msg_id 可能多次推送，去重（5 分钟滑动窗口，兼顾 60 分钟被动窗口内的 seq 语义）
+        String inboundId = event.getRawMessage() != null ? event.getRawMessage().getId() : null;
+        if (inboundId != null && !SEEN_MSG_IDS.record(inboundId)) {
+            return; // 重复推送，直接忽略
+        }
         String groupId = getGroupId(event);
         String content = getRawContent(event);
         if (content == null) return;

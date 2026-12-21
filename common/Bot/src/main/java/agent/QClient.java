@@ -235,6 +235,39 @@ public final class QClient {
     }
 
     /** Optional SDK hook: absent in older qqpd-bot-java builds, so resolve it reflectively. */
+    /**
+     * access_token 定时预刷新：官方默认 7200 秒生命周期，临期前 60 秒内获取会得到新 token
+     * 且旧 token 在这 60 秒内仍有效。SDK 的 Start0.getHeaders() 只在过期后才刷新（无余量），
+     * 这里提前主动续期（每 6900 秒，留 300 秒余量），避免过期后集中失败重试造成链路抖动。
+     */
+    private static void startTokenRefresher(agent.HuHoBot plugin) {
+        if (TOKEN_REFRESHER != null) {
+            TOKEN_REFRESHER.cancel(false);
+        }
+        // 模拟网关下没有真实鉴权端点，跳过
+        if (plugin != null && plugin.isQqMockGateway()) return;
+        TOKEN_REFRESHER = TOKEN_REFRESHER_SCHED.scheduleWithFixedDelay(() -> {
+            try {
+                io.github.kloping.qqbot.Start0 start0 = starter.APPLICATION.INSTANCE
+                    .getContextManager().getContextEntity(io.github.kloping.qqbot.Start0.class);
+                if (start0 != null) {
+                    start0.updateToken();
+                    if (plugin != null) plugin.log_info("access_token 已按官方策略提前续期（每 115 分钟）");
+                }
+            } catch (Throwable t) {
+                if (plugin != null) plugin.log_warning("access_token 预刷新失败（SDK 将在过期后自动重取）: " + t.getMessage());
+            }
+        }, 6900, 6900, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private static final java.util.concurrent.ScheduledExecutorService TOKEN_REFRESHER_SCHED =
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "HuHoBot-TokenRefresher");
+            t.setDaemon(true);
+            return t;
+        });
+    private static java.util.concurrent.ScheduledFuture<?> TOKEN_REFRESHER;
+
     private static void installSequenceAllocator(
             java.util.function.Function<GroupMessageEvent, Integer> allocator) {
         try {
@@ -285,6 +318,7 @@ public final class QClient {
             LoggerImpl.INSTANCE.setLogLevel(1);
             if (logFilePattern != null) LoggerImpl.INSTANCE.setOutFile(logFilePattern);
             starter.run();
+            startTokenRefresher(plugin);
             if (plugin.isQqMockGateway()) {
                 // SDK HTTP 客户端用 @HttpClient("{...Starter.net}") 值占位符：每次请求按路径
                 // 从 contextManager 取 base，所以这里要同时更新实例字段与框架注册的实体。
@@ -351,7 +385,7 @@ public final class QClient {
         // QQ markdown cannot render colour; strip it instead of leaking raw § codes.
         String plain = format.getStripColourCodes() ? agent.tools.McColours.strip(filtered) : filtered;
 
-        // 检测 @昵称并转换为 QQ @格式 <@openid>
+        // 检测 @昵称并转换为 QQ @格式 <qqbot-at-user id="openid" />（官方新格式，旧 <@id> 即将弃用）
         String processed = resolveAtMentions(plain);
 
         // 绑定：查找发送者是否绑定到某个 QQ 用户
@@ -367,12 +401,20 @@ public final class QClient {
         V2MsgData payload = new V2MsgData().setMsg_type(2).setMarkdown(markdown);
         new Thread(() -> {
             for (String groupId : plugin.getGroupOpenIdList()) {
-                try {
-                    attachPassive(payload, groupId, null);
-                    starter.getBot().groupBaseV2.send(groupId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
-                } catch (Exception e) {
-                    plugin.log_error("向QQ群 " + groupId + " 转发游戏聊天失败: " + e.getMessage());
-                }
+                // 每群独立串行 lane，互不阻塞；拿到被动槽位即时转发（保聊天实时性），否则按主动节流
+                agent.messaging.OutboundThrottle.submitAuto(groupId,
+                    () -> {
+                        attachPassive(payload, groupId, null);
+                        return payload.getMsg_id() != null;
+                    },
+                    () -> {
+                        try {
+                            starter.getBot().groupBaseV2.send(groupId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
+                        } catch (Exception e) {
+                            plugin.log_error("向QQ群 " + groupId + " 转发游戏聊天失败: " + e.getMessage());
+                        }
+                    },
+                    () -> plugin.log_warning("群 " + groupId + " 今日主动额度已达 1000 条上限，游戏聊天转发降级不发送"));
             }
         }).start();
     }
@@ -406,7 +448,7 @@ public final class QClient {
         }
     }
 
-    /** 将消息中的 @昵称 转换为 QQ 的 <@openid> 格式。 */
+    /** 将消息中的 @昵称 转换为 QQ 官方新格式 &lt;qqbot-at-user id="openid" /&gt;（群场景用 member_openid）。 */
     private static String resolveAtMentions(String text) {
         String result = text;
         List<Pair<String, String>> allMembers = NicknameManager.all();
@@ -416,7 +458,7 @@ public final class QClient {
             for (Pair<String, String> p : sorted) {
                 String nickname = java.util.regex.Matcher.quoteReplacement(p.getFirst());
                 Pattern pattern = Pattern.compile("@" + nickname + "(?=\\s|[，。！？、；：,.!?;:]|$)");
-                result = pattern.matcher(result).replaceAll("<@" + p.getSecond() + ">");
+                result = pattern.matcher(result).replaceAll("<qqbot-at-user id=\"" + p.getSecond() + "\" />");
             }
         }
         // 匹配绑定的 MC 玩家名：@PlayerName 或 PlayerName → <@openid>（绑定全局共享）
@@ -424,7 +466,7 @@ public final class QClient {
             for (String mcName : e.getValue().getPlayerNames()) {
                 Pattern pattern = Pattern.compile("(?<![<a-zA-Z0-9])@?"
                     + java.util.regex.Matcher.quoteReplacement(mcName) + "(?![>a-zA-Z0-9])");
-                result = pattern.matcher(result).replaceAll("<@" + e.getKey() + ">");
+                result = pattern.matcher(result).replaceAll("<qqbot-at-user id=\"" + e.getKey() + "\" />");
             }
         }
         // 处理直接输入的 @openid：尝试转为昵称，找不到就去掉
@@ -591,7 +633,8 @@ public final class QClient {
         if (passive != null) {
             payload.setMsg_id(passive.getFirst()).setMsg_seq(passive.getSecond());
         }
-        new Thread(() -> {
+        // 官方频控：同群串行 + 主动消息随机延迟/冷却 + 每日 1000 条/群 + Bot 级分钟窗口
+        agent.messaging.OutboundThrottle.submit(groupOpenId, passive != null, () -> {
             boolean delivered = false;
             try {
                 try {
@@ -604,14 +647,20 @@ public final class QClient {
                 }
             } catch (Exception e) {
                 if (passive != null) {
-                    // 被动通道失败（窗口过期/seq 冲突）→ 回退一次主动发送
-                    try {
-                        V2MsgData activePayload = new V2MsgData().setMsg_type(2).setMarkdown(markdown);
-                        starter.getBot().groupBaseV2.send(groupOpenId, JSON.toJSONString(activePayload), Channel.SEND_MESSAGE_HEADERS);
+                    // 被动通道失败（窗口过期/seq 冲突）→ 回退一次主动发送（走节流，占用主动额度）
+                    boolean queued = agent.messaging.OutboundThrottle.submit(groupOpenId, false, () -> {
+                        try {
+                            V2MsgData activePayload = new V2MsgData().setMsg_type(2).setMarkdown(markdown);
+                            starter.getBot().groupBaseV2.send(groupOpenId, JSON.toJSONString(activePayload), Channel.SEND_MESSAGE_HEADERS);
+                        } catch (Throwable t) {
+                            plugin.log_error("向QQ群 " + groupOpenId + " 发送消息失败: " + t.getMessage());
+                        }
+                    });
+                    if (queued) {
                         delivered = true;
                         plugin.log_warning("被动回复失败已回退主动发送: " + e.getMessage());
-                    } catch (Throwable t) {
-                        plugin.log_error("向QQ群 " + groupOpenId + " 发送消息失败: " + t.getMessage());
+                    } else {
+                        plugin.log_warning("被动回复失败且主动额度已耗尽，本条降级放弃: " + e.getMessage());
                     }
                 } else {
                     plugin.log_error("向QQ群 " + groupOpenId + " 发送消息失败: " + e.getMessage());
@@ -632,7 +681,7 @@ public final class QClient {
                     }
                 }
             }
-        }).start();
+        });
     }
 
     /**
@@ -671,7 +720,8 @@ public final class QClient {
         if (passive != null) {
             payload.setMsg_id(passive.getFirst()).setMsg_seq(passive.getSecond());
         }
-        new Thread(() -> {
+        // 官方频控：单用户串行 + 主动随机延迟/冷却 3s + 每日 1000 条/用户 + Bot 级分钟窗口
+        agent.messaging.OutboundThrottle.submit(userOpenId, passive != null, () -> {
             boolean delivered = false;
             try {
                 try {
@@ -685,20 +735,26 @@ public final class QClient {
                 }
             } catch (Exception e) {
                 if (passive != null) {
-                    // 被动通道失败（窗口过期/seq 冲突）→ 回退一次主动发送
-                    try {
-                        V2MsgData activePayload = new V2MsgData().setMsg_type(2).setMarkdown(markdown);
-                        starter.getBot().userBaseV2.send(userOpenId, JSON.toJSONString(activePayload), Channel.SEND_MESSAGE_HEADERS);
+                    // 被动通道失败（窗口过期/seq 冲突）→ 回退一次主动发送（走节流，占用主动额度）
+                    boolean queued = agent.messaging.OutboundThrottle.submit(userOpenId, false, () -> {
+                        try {
+                            V2MsgData activePayload = new V2MsgData().setMsg_type(2).setMarkdown(markdown);
+                            starter.getBot().userBaseV2.send(userOpenId, JSON.toJSONString(activePayload), Channel.SEND_MESSAGE_HEADERS);
+                        } catch (Throwable t) {
+                            plugin.log_error("向QQ用户 " + userOpenId + " 发送单聊消息失败: " + t.getMessage());
+                        }
+                    });
+                    if (queued) {
                         delivered = true;
                         plugin.log_warning("单聊被动回复失败已回退主动发送: " + e.getMessage());
-                    } catch (Throwable t) {
-                        plugin.log_error("向QQ用户 " + userOpenId + " 发送单聊消息失败: " + t.getMessage());
+                    } else {
+                        plugin.log_warning("单聊被动回复失败且主动额度已耗尽，本条降级放弃: " + e.getMessage());
                     }
                 } else {
                     plugin.log_error("向QQ用户 " + userOpenId + " 发送单聊消息失败: " + e.getMessage());
                 }
             }
-        }).start();
+        });
     }
 
     /** 官方 suggest_prompt 约束：单条消息最多 3 条建议，每条最多 20 个汉字。 */
@@ -724,17 +780,25 @@ public final class QClient {
         V2MsgData payload = new V2MsgData().setMsg_type(2).setMarkdown(markdown);
         new Thread(() -> {
             for (String groupId : plugin.getGroupOpenIdList()) {
-                try {
-                    attachPassive(payload, groupId, null);
-                    try {
-                        starter.getBot().groupBaseV2.send(groupId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
-                    } catch (Exception first) {
-                        Thread.sleep(500);
-                        starter.getBot().groupBaseV2.send(groupId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
-                    }
-                } catch (Exception e) {
-                    plugin.log_error("向QQ群 " + groupId + " " + action + "失败（已重试1次）: " + e.getMessage());
-                }
+                // 每群独立串行 lane，互不阻塞；拿到被动槽位按被动节奏，否则按主动节流+每日额度
+                agent.messaging.OutboundThrottle.submitAuto(groupId,
+                    () -> {
+                        attachPassive(payload, groupId, null);
+                        return payload.getMsg_id() != null;
+                    },
+                    () -> {
+                        try {
+                            try {
+                                starter.getBot().groupBaseV2.send(groupId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
+                            } catch (Exception first) {
+                                Thread.sleep(500);
+                                starter.getBot().groupBaseV2.send(groupId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
+                            }
+                        } catch (Exception e) {
+                            plugin.log_error("向QQ群 " + groupId + " " + action + "失败（已重试1次）: " + e.getMessage());
+                        }
+                    },
+                    () -> plugin.log_warning("群 " + groupId + " 今日主动额度已达 1000 条上限，" + action + "降级不发送"));
             }
         }).start();
     }
@@ -1021,7 +1085,16 @@ public final class QClient {
                 return;
             }
             String error = GroupManagementApi.recallMessage(current, groupOpenId, messageId);
-            if (error != null) plugin.log_warning("撤回QQ群消息失败：" + error + "（机器人需为群管理员，消息不能超过2分钟）");
+            if (error != null) {
+                // 官方错误码分类：40064004=超2分钟不可撤回；40064xxx 其余=操作频繁/权限关闭/已撤回
+                if (error.contains("40064004")) {
+                    plugin.log_warning("撤回失败：消息发送已超过 2 分钟，不可撤回（40064004），不再重试");
+                } else if (error.contains("40064")) {
+                    plugin.log_warning("撤回失败：" + error + "（操作频繁/无权限/已被撤回，均不可重试）");
+                } else {
+                    plugin.log_warning("撤回QQ群消息失败：" + error + "（机器人需为群管理员，消息不能超过2分钟）");
+                }
+            }
         } catch (Exception error) {
             plugin.log_warning("撤回QQ群消息异常：" + error.getMessage());
         }
@@ -1057,7 +1130,7 @@ public final class QClient {
             ? event.getSender().getOpenid()
             : (event.getSender() != null ? event.getSender().getId() : null);
         if (member == null) return false;
-        V2MsgData payload = new V2MsgData().setContent("<@" + member + "> " + text);
+        V2MsgData payload = new V2MsgData().setContent("<qqbot-at-user id=\"" + member + "\" /> " + text);
         attachPassive(payload, groupId, event.getRawMessage().getId());
         try {
             starter.getBot().groupBaseV2.send(groupId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);

@@ -123,7 +123,7 @@ public final class UnbindConfirmation {
             logInfo("解绑确认被他人点击：发起者=" + request.userOpenId + "，点击者=" + userOpenId);
             respond.invoke(InteractionOutcome.SILENT.code);
             String mention = sameGroup && userOpenId != null && !userOpenId.trim().isEmpty()
-                ? "<@" + userOpenId + "> " : "";
+                ? "<qqbot-at-user id=\"" + userOpenId + "\" /> " : "";
             QClient.sendTextToGroup(request.groupOpenId, mention + "这不是你的绑定信息，请让发起者本人操作");
             return InteractionOutcome.SILENT;
         }

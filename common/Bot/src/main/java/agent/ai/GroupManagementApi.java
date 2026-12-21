@@ -88,6 +88,37 @@ public final class GroupManagementApi {
         return request(starter, "GET", "/v2/groups/" + groupOpenId + "/bot_state");
     }
 
+    /** 获取用户基本信息（官方 20261116 新增：GET /v2/users/{user_openid}/info）。 */
+    public static JSONObject getUserInfo(Starter starter, String userOpenId) {
+        return request(starter, "GET", "/v2/users/" + userOpenId + "/info");
+    }
+
+    /**
+     * 机器人管理员权限校验（bot_state.admin_permissions）。
+     * 权限项固定 3 个：remove_member / recall_others_message / at_all_members。
+     * @return true=该项权限已获群主授权；查询失败时返回 false（保守拒绝高风险操作）。
+     */
+    public static boolean hasAdminPermission(Starter starter, String groupOpenId, String permissionKey) {
+        try {
+            JSONObject state = getBotState(starter, groupOpenId);
+            JSONObject perms = state != null ? state.getJSONObject("admin_permissions") : null;
+            if (perms == null) return false;
+            JSONObject item = perms.getJSONObject(permissionKey);
+            if (item == null) {
+                // 兼容数组形态 [{key, authorized}] 或直接布尔
+                Object raw = perms.get(permissionKey);
+                if (raw instanceof Boolean) return (Boolean) raw;
+                return false;
+            }
+            Object auth = item.get("authorized");
+            if (auth instanceof Boolean) return (Boolean) auth;
+            Object status = item.get("status");
+            return "authorized".equals(status) || "granted".equals(status);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     // ── 群成员 ──
 
     /** 查询群成员在当前群里的身份。返回 null 表示查询失败（不抛异常）。 */

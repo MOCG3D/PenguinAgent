@@ -205,8 +205,17 @@ public class AdministrationCommands extends CommandSupport {
             reply(plugin, event, "QQ 机器人尚未就绪，稍后再试");
             return;
         }
+        // 撤回"他人消息"需机器人管理员权限项 recall_others_message 已获群主授权；先校验避免撞无权限错误
+        if (!agent.ai.GroupManagementApi.hasAdminPermission(starter, groupId(event), "recall_others_message")) {
+            reply(plugin, event, "撤回他人消息需要机器人为群管理员且群主已授权「撤回成员消息」权限（recall_others_message），本次未执行");
+            return;
+        }
         String error = agent.ai.GroupManagementApi.recallMessage(starter, groupId(event), messageId);
-        reply(plugin, event, error == null ? "已撤回该消息" : "撤回失败：" + error);
+        if (error != null && error.contains("40064004")) {
+            reply(plugin, event, "撤回失败：该消息发送已超过 2 分钟，不可撤回（不再重试）");
+        } else {
+            reply(plugin, event, error == null ? "已撤回该消息" : "撤回失败：" + error);
+        }
     }
 
     /** 取 @ 的成员 openid，没有 @ 时用参数文本（openid）。 */

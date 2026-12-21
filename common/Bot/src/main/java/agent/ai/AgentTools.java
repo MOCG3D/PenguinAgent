@@ -37,6 +37,8 @@ public final class AgentTools {
     public static final String TOOL_GET_GROUP_INFO = "get_group_info";
     public static final String TOOL_GET_BOT_STATE = "get_bot_state";
     public static final String TOOL_GET_GROUP_ANNOUNCES = "get_group_announces";
+    public static final String TOOL_GET_USER_INFO = "get_user_info";
+    public static final String TOOL_AT_ALL_MEMBERS = "at_all_members";
     public static final String TOOL_GET_JOIN_REQUESTS = "get_join_requests";
     public static final String TOOL_APPROVE_JOIN_REQUEST = "approve_join_request";
     public static final String TOOL_GET_MUTE_STATUS = "get_mute_status";
@@ -279,6 +281,70 @@ public final class AgentTools {
         } catch (Exception e) { return new ToolResult("获取群公告失败: " + e.getMessage(), "", ""); }
     }
 
+    public static ToolResult getUserInfo(Starter starter, JSONObject query) {
+        String userOpenId = query.getString("user_openid");
+        if (userOpenId == null || userOpenId.trim().isEmpty()) return new ToolResult("请指定 user_openid。", "", "");
+        try {
+            JSONObject info = GroupManagementApi.getUserInfo(starter, userOpenId.trim());
+            String nickname = info != null ? info.getString("nickname") : null;
+            String avatar = info != null ? info.getString("avatar") : null;
+            if (nickname == null && avatar == null) return new ToolResult("未获取到用户信息（用户可能不存在或不在机器人的可见范围）。", "", "");
+            // 官方要求：OpenID 用代码框包裹便于复制；头像 URL 一并展示供发送 Markdown 图片
+            StringBuilder sb = new StringBuilder();
+            if (nickname != null && !nickname.isEmpty()) sb.append("昵称: ").append(nickname).append('\n');
+            if (avatar != null && !avatar.isEmpty()) {
+                sb.append("头像: ").append(avatar).append('\n');
+                sb.append("头像 Markdown: ![头像 #200px #200px](").append(avatar).append(")\n");
+            }
+            sb.append("OpenID: `").append(userOpenId.trim()).append('`');
+            return new ToolResult(sb.toString(), "用户信息", sb.toString());
+        } catch (Exception e) {
+            return new ToolResult("获取用户信息失败: " + e.getMessage(), "", "");
+        }
+    }
+
+    /** @全体成员：权限前置 + 每群自然日 1 次（官方 20261026）。 */
+    public static ToolResult atAllMembers(Starter starter, JSONObject query, String defaultGroupOpenId) {
+        String groupOpenId = resolveGroupId(query, defaultGroupOpenId);
+        if (groupOpenId.isEmpty()) return new ToolResult("请指定 group_openid。", "", "");
+        if (!GroupManagementApi.hasAdminPermission(starter, groupOpenId, "at_all_members")) {
+            return new ToolResult("@全体需要机器人为群管理员且已获群主授权（admin_permissions.at_all_members），本次未执行。", "", "");
+        }
+        if (!consumeAtAllQuota(groupOpenId)) {
+            return new ToolResult("该群今天已经 @过全体成员（每群每个自然日仅 1 次），请明天再试。", "", "");
+        }
+        String text = query.getString("text");
+        String content = (text == null || text.trim().isEmpty())
+            ? "<qqbot-at-everyone />"
+            : text.trim() + "\n<qqbot-at-everyone />";
+        try {
+            agent.QClient.sendTextToGroup(groupOpenId, content);
+            return new ToolResult("已在群内发送 @全体成员消息（今日额度已用）。", "@全体", content);
+        } catch (Exception e) {
+            return new ToolResult("@全体发送失败: " + e.getMessage() + "（额度已回退）", "", "");
+        }
+    }
+
+    /** @全体 每群自然日 1 次计数（key = group_openid，value = [dayKey, used]）。 */
+    private static final java.util.concurrent.ConcurrentMap<String, java.util.concurrent.atomic.AtomicLongArray> AT_ALL_QUOTA = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static boolean consumeAtAllQuota(String groupOpenId) {
+        long today = atAllDayKey();
+        java.util.concurrent.atomic.AtomicLongArray slot = AT_ALL_QUOTA.computeIfAbsent(groupOpenId,
+            k -> new java.util.concurrent.atomic.AtomicLongArray(new long[]{today, 0}));
+        // CAS(index 1: 0→1)，自然日翻转时先重置
+        if (slot.get(0) != today) {
+            slot.set(0, today);
+            slot.set(1, 0);
+        }
+        return slot.compareAndSet(1, 0, 1);
+    }
+
+    private static long atAllDayKey() {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        return c.get(java.util.Calendar.YEAR) * 1000L + c.get(java.util.Calendar.DAY_OF_YEAR);
+    }
+
     public static ToolResult getJoinRequests(Starter starter, JSONObject query, String defaultGroupOpenId) {
         String groupOpenId = resolveGroupId(query, defaultGroupOpenId);
         if (groupOpenId.isEmpty()) return new ToolResult("请指定 group_openid。", "", "");
@@ -395,6 +461,10 @@ public final class AgentTools {
             new String[]{"group_openid"}, new String[]{"群 OpenID"}));
         tools.add(simpleToolWithParams(TOOL_GET_GROUP_ANNOUNCES, "查询 QQ 群公告列表（含入群须知），按时间倒序，支持游标分页。",
             new String[]{"group_openid", "cursor", "limit"}, new String[]{"群 OpenID", "分页游标，首页传空", "每页数量，默认 10，最大 50"}));
+        tools.add(simpleToolWithParams(TOOL_GET_USER_INFO, "获取 QQ 用户基本信息（昵称、头像等）。头像 URL 与 OpenID 会以代码框展示便于复制。",
+            new String[]{"user_openid"}, new String[]{"用户 OpenID（必填，群场景用 member_openid）"}));
+        tools.add(simpleToolWithParams(TOOL_AT_ALL_MEMBERS, "在群内 @全体成员（消息尾部插入 <qqbot-at-everyone />）。要求机器人为群管理员且已获群主授权，每群每个自然日仅可发送 1 次。",
+            new String[]{"text", "group_openid"}, new String[]{"随 @全体 一起发送的消息正文", "群 OpenID"}));
         tools.add(simpleToolWithParams(TOOL_GET_JOIN_REQUESTS, "拉取入群申请列表。",
             new String[]{"group_openid", "cursor", "limit"}, new String[]{"群 OpenID", "分页游标", "每页数量"}));
         tools.add(simpleToolWithParams(TOOL_APPROVE_JOIN_REQUEST, "审批入群申请。",
