@@ -443,7 +443,10 @@ public final class QClient {
         if (starter == null) return;
         agent.HuHoBot plugin = BotShared.getPlugin();
         if (!plugin.getPlayerEventFormat().getJoinEnabled()) return;
-        sendTextToGroups(plugin.formatPlayerJoinMessage(escapeMarkdown(playerName)), "发送玩家进服通知");
+        agent.provider.PlayerEventFormat fmt = plugin.getPlayerEventFormat();
+        agent.messaging.BroadcastAggregator.enqueue(plugin, "join",
+            plugin.formatPlayerJoinMessage(escapeMarkdown(playerName)),
+            fmt.getBroadcastAggregateWindowSeconds(), fmt.getBroadcastAggregateMaxLines());
     }
 
     /** 按配置向所有 QQ 群发送玩家退服通知。 */
@@ -451,7 +454,10 @@ public final class QClient {
         if (starter == null) return;
         agent.HuHoBot plugin = BotShared.getPlugin();
         if (!plugin.getPlayerEventFormat().getQuitEnabled()) return;
-        sendTextToGroups(plugin.formatPlayerQuitMessage(escapeMarkdown(playerName)), "发送玩家退服通知");
+        agent.provider.PlayerEventFormat fmt = plugin.getPlayerEventFormat();
+        agent.messaging.BroadcastAggregator.enqueue(plugin, "quit",
+            plugin.formatPlayerQuitMessage(escapeMarkdown(playerName)),
+            fmt.getBroadcastAggregateWindowSeconds(), fmt.getBroadcastAggregateMaxLines());
     }
 
     /** 按配置向所有 QQ 群发送玩家死亡播报。 */
@@ -468,7 +474,8 @@ public final class QClient {
             chosen != null ? escapeMarkdown(chosen) : null,
             killerName != null ? escapeMarkdown(killerName) : null
         );
-        sendTextToGroups(text, "发送玩家死亡播报");
+        agent.messaging.BroadcastAggregator.enqueue(plugin, "death", text,
+            format.getBroadcastAggregateWindowSeconds(), format.getBroadcastAggregateMaxLines());
     }
 
     public static void noteInbound(String groupOpenId, String msgId) {
@@ -635,12 +642,28 @@ public final class QClient {
      * 因此同样走被动优先策略（takePassiveSlot），失败回退一次主动发送。
      */
     public static void sendTextToC2c(String userOpenId, String content) {
+        sendTextToC2c(userOpenId, content, null);
+    }
+
+    /**
+     * 单聊发送，可携带官方 suggest_prompt 自动建议（20261218 新增）：
+     * 最多 3 条、每条最多 20 个汉字，超出部分静默丢弃。
+     */
+    public static void sendTextToC2c(String userOpenId, String content, java.util.List<String> suggestions) {
         if (starter == null) return;
         if (userOpenId == null || userOpenId.trim().isEmpty()) return;
         if (content == null || content.trim().isEmpty()) return;
         agent.HuHoBot plugin = BotShared.getPlugin();
         Markdown markdown = new Markdown().setContent(content);
-        V2MsgData payload = new V2MsgData().setMsg_type(2).setMarkdown(markdown);
+        java.util.List<String> clean = sanitizeSuggestions(suggestions);
+        V2MsgData payload;
+        if (clean != null) {
+            agent.messaging.C2cMsgData withSuggestions = new agent.messaging.C2cMsgData();
+            withSuggestions.setSuggest_prompt(clean);
+            payload = withSuggestions.setMsg_type(2).setMarkdown(markdown);
+        } else {
+            payload = new V2MsgData().setMsg_type(2).setMarkdown(markdown);
+        }
         // 被动优先：官方单聊被动 60 分钟内每条消息最多回复 4 次（区别于群聊 5 次），
         // 超量自动回退主动发送（官方：单关系 20/qpm、每日 1000 条/用户，用户可关闭「允许主动发送」）
         Pair<String, Integer> passive = !"active".equals(plugin.getSendPolicy())
@@ -678,7 +701,23 @@ public final class QClient {
         }).start();
     }
 
+    /** 官方 suggest_prompt 约束：单条消息最多 3 条建议，每条最多 20 个汉字。 */
+    private static java.util.List<String> sanitizeSuggestions(java.util.List<String> suggestions) {
+        if (suggestions == null || suggestions.isEmpty()) return null;
+        java.util.List<String> out = new ArrayList<>();
+        for (String raw : suggestions) {
+            if (raw == null) continue;
+            String trimmed = raw.trim();
+            if (trimmed.isEmpty()) continue;
+            if (trimmed.length() > 20) trimmed = trimmed.substring(0, 20);
+            if (!out.contains(trimmed)) out.add(trimmed);
+            if (out.size() >= 3) break;
+        }
+        return out.isEmpty() ? null : out;
+    }
+
     public static void sendTextToGroups(String content, String action) {
+        if (starter == null) return;
         if (content.trim().isEmpty()) return;
         agent.HuHoBot plugin = BotShared.getPlugin();
         Markdown markdown = new Markdown().setContent(content);

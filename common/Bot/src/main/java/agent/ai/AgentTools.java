@@ -36,6 +36,7 @@ public final class AgentTools {
     public static final String TOOL_LIST_MEMORY = "list_memory";
     public static final String TOOL_GET_GROUP_INFO = "get_group_info";
     public static final String TOOL_GET_BOT_STATE = "get_bot_state";
+    public static final String TOOL_GET_GROUP_ANNOUNCES = "get_group_announces";
     public static final String TOOL_GET_JOIN_REQUESTS = "get_join_requests";
     public static final String TOOL_APPROVE_JOIN_REQUEST = "approve_join_request";
     public static final String TOOL_GET_MUTE_STATUS = "get_mute_status";
@@ -244,6 +245,40 @@ public final class AgentTools {
         } catch (Exception e) { return new ToolResult("获取机器人状态失败: " + e.getMessage(), "", ""); }
     }
 
+    public static ToolResult getGroupAnnounces(Starter starter, JSONObject query, String defaultGroupOpenId) {
+        String groupOpenId = resolveGroupId(query, defaultGroupOpenId);
+        if (groupOpenId.isEmpty()) return new ToolResult("请指定 group_openid。", "", "");
+        try {
+            int limit = query.getInteger("limit") != null ? query.getInteger("limit") : 10;
+            if (limit < 1) limit = 10;
+            if (limit > 50) limit = 50;
+            JSONObject resp = GroupManagementApi.getGroupAnnounces(starter, groupOpenId,
+                orEmpty(query.getString("cursor")), limit);
+            JSONArray list = resp.getJSONArray("announces");
+            if (list == null || list.isEmpty()) return new ToolResult("该群当前没有公告或入群须知。", "", "");
+            StringBuilder sb = new StringBuilder("群公告（" + list.size() + " 条，按时间倒序）：\n");
+            for (int i = 0; i < list.size(); i++) {
+                JSONObject a = list.getJSONObject(i);
+                if (a == null) continue;
+                sb.append(i + 1).append(". ");
+                if (Boolean.TRUE.equals(a.getBoolean("pinned"))) sb.append("[置顶] ");
+                String publisher = a.getString("publisher_name");
+                if (publisher != null && !publisher.isEmpty()) sb.append(publisher).append("：");
+                String content = a.getString("content");
+                sb.append(content == null ? "" : content.replace('\n', ' '));
+                String time = a.getString("publish_time");
+                if (time != null && !time.isEmpty()) sb.append("（").append(time).append("）");
+                Integer reads = a.getInteger("read_count");
+                if (reads != null && reads > 0) sb.append(" 已读:").append(reads);
+                sb.append("\n");
+            }
+            String next = resp.getString("next_cursor");
+            if (next != null && !next.isEmpty()) sb.append("下一页游标: ").append(next);
+            String text = sb.toString().trim();
+            return new ToolResult(text, "群公告", text);
+        } catch (Exception e) { return new ToolResult("获取群公告失败: " + e.getMessage(), "", ""); }
+    }
+
     public static ToolResult getJoinRequests(Starter starter, JSONObject query, String defaultGroupOpenId) {
         String groupOpenId = resolveGroupId(query, defaultGroupOpenId);
         if (groupOpenId.isEmpty()) return new ToolResult("请指定 group_openid。", "", "");
@@ -358,6 +393,8 @@ public final class AgentTools {
             new String[]{"group_openid"}, new String[]{"群 OpenID"}));
         tools.add(simpleToolWithParams(TOOL_GET_BOT_STATE, "获取机器人群内状态。",
             new String[]{"group_openid"}, new String[]{"群 OpenID"}));
+        tools.add(simpleToolWithParams(TOOL_GET_GROUP_ANNOUNCES, "查询 QQ 群公告列表（含入群须知），按时间倒序，支持游标分页。",
+            new String[]{"group_openid", "cursor", "limit"}, new String[]{"群 OpenID", "分页游标，首页传空", "每页数量，默认 10，最大 50"}));
         tools.add(simpleToolWithParams(TOOL_GET_JOIN_REQUESTS, "拉取入群申请列表。",
             new String[]{"group_openid", "cursor", "limit"}, new String[]{"群 OpenID", "分页游标", "每页数量"}));
         tools.add(simpleToolWithParams(TOOL_APPROVE_JOIN_REQUEST, "审批入群申请。",

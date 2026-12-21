@@ -115,6 +115,25 @@ public final class GroupManagementApi {
         return getJoinRequests(starter, groupOpenId, "", 20);
     }
 
+    // ── 群公告 ──
+
+    /**
+     * 查询群公告列表（官方 20261211 新增）。
+     * 返回公告与入群须知合并列表，按时间倒序；入群须知仅在首页出现且排在最前。
+     * cursor 首页传空；limit 单页数量，默认 10，最大 50；next_cursor 为空表示没有更多。
+     */
+    public static JSONObject getGroupAnnounces(Starter starter, String groupOpenId, String cursor, int limit) {
+        StringBuilder query = new StringBuilder();
+        if (cursor != null && !cursor.isEmpty()) query.append("cursor=").append(cursor);
+        if (limit > 0 && limit != 10) query.append(query.length() > 0 ? "&" : "").append("limit=").append(limit);
+        String q = query.length() > 0 ? "?" + query : "";
+        return request(starter, "GET", "/v2/groups/" + groupOpenId + "/announces" + q);
+    }
+
+    public static JSONObject getGroupAnnounces(Starter starter, String groupOpenId) {
+        return getGroupAnnounces(starter, groupOpenId, "", 10);
+    }
+
     public static JSONObject approveJoinRequest(Starter starter, String groupOpenId, String memberOpenId,
                                                 String joinRequestId, boolean approve) {
         return approveJoinRequest(starter, groupOpenId, memberOpenId, joinRequestId, approve, "", false);

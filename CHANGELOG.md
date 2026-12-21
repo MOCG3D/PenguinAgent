@@ -2,6 +2,13 @@
 
 ## v2.2.0
 
+### 新增：QQ 官方 API v2 能力跟进（2026-12 官方变更对齐）
+- 群公告工具 `get_group_announces`：对接官方 20261211 新增的 `GET /v2/groups/{group_openid}/announces`，返回公告与入群须知（按时间倒序、入群须知置顶显示），支持游标分页（limit 1~50，默认 10）；AI 可直接了解本群公告，无需提示词拼接，天然不串群。
+- 进退服/死亡播报聚合（`BroadcastAggregator`）：窗口（默认 5 秒，可配置）内的多条播报合并为一条 Markdown「服务器动态」统一发送，遵循官方「多条消息在字数限额内归于同一条」的聚合建议，显著降低主动消息额度消耗；单条超 3000 字符自动按行拆分兜底。窗口 <=0 时退化为逐条即时发送。
+- 单聊自动建议 `suggest_prompt`：对接官方 20261218 新增能力，单聊消息最多携带 3 条、每条最多 20 字的后续建议（`QClient.sendTextToC2c` 新增重载，`C2cMsgData` 扩展 payload）。
+- 素材管理工具 `upload_image`：对接官方 20261021 新增的素材管理，公网图片上传（`srv_send_msg=false`）获取 `file_info`，返回可直接嵌入 Markdown 的 `qqbot-media://` 引用片段；群/单聊素材不互通在工具说明与校验中明确。
+- 稳健性：`sendTextToGroups` 补 starter 空守卫；`MediaTools` 的管线配置读取下沉到需要的工具分支（`upload_image` 不再触发无关配置读取）。
+
 ### 安全修复
 - 强制 OTA（MEU.json）不再接受任何下载地址字段：清单中的 `downloadUrl`/`url` 等链接一律忽略，下载地址只由 `version` 推导为官方仓库对应版本的 Release 资产。未审核的 PR 即使改写清单也无法把强制更新指向恶意文件；下载仍受 SHA-256 与下载后 `plugin.yml` 版本复核双重校验。
 

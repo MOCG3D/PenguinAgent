@@ -533,6 +533,7 @@ public final class AgentManager {
                     }
                     case AgentTools.TOOL_GET_GROUP_INFO:
                     case AgentTools.TOOL_GET_BOT_STATE:
+                    case AgentTools.TOOL_GET_GROUP_ANNOUNCES:
                     case AgentTools.TOOL_GET_JOIN_REQUESTS:
                     case AgentTools.TOOL_APPROVE_JOIN_REQUEST:
                     case AgentTools.TOOL_GET_MUTE_STATUS:
@@ -693,6 +694,7 @@ public final class AgentManager {
         switch (functionName) {
             case AgentTools.TOOL_GET_GROUP_INFO: r = AgentTools.getGroupInfo(starter, query, defaultGroupOpenId); break;
             case AgentTools.TOOL_GET_BOT_STATE: r = AgentTools.getBotState(starter, query, defaultGroupOpenId); break;
+            case AgentTools.TOOL_GET_GROUP_ANNOUNCES: r = AgentTools.getGroupAnnounces(starter, query, defaultGroupOpenId); break;
             case AgentTools.TOOL_GET_JOIN_REQUESTS: r = AgentTools.getJoinRequests(starter, query, defaultGroupOpenId); break;
             case AgentTools.TOOL_APPROVE_JOIN_REQUEST: r = AgentTools.approveJoinRequest(starter, query, defaultGroupOpenId); break;
             case AgentTools.TOOL_GET_MUTE_STATUS: r = AgentTools.getMuteStatus(starter, query, defaultGroupOpenId); break;
