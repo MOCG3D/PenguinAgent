@@ -14,9 +14,19 @@ public class C2cMsgData extends io.github.kloping.qqbot.http.data.V2MsgData {
 
     private List<String> suggest_prompt;
 
+    /**
+     * 互动召回消息（官方能力）：用户主动与机器人对话后，未来 30 天内可下发，
+     * 周期分别为当天/1-3天/3-7天/7-30天，每周期一条；发消息时以 is_wakeup 声明使用该能力。
+     */
+    private Boolean is_wakeup;
+
     public List<String> getSuggest_prompt() { return suggest_prompt; }
 
     public void setSuggest_prompt(List<String> suggest_prompt) { this.suggest_prompt = suggest_prompt; }
+
+    public Boolean getIs_wakeup() { return is_wakeup; }
+
+    public void setIs_wakeup(Boolean is_wakeup) { this.is_wakeup = is_wakeup; }
 
     @JSONField(serialize = false)
     public boolean hasSuggestions() {

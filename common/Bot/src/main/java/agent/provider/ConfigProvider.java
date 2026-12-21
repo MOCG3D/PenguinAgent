@@ -98,6 +98,9 @@ public interface ConfigProvider {
 
     ChatFormat getChatFormat();
 
+    /** Bot 维度主动消息每分钟上限：认证 60（默认），未认证的机器人应在平台配置调为 30。 */
+    default int getBotActivePerMinute() { return 60; }
+
     default PlayerEventFormat getPlayerEventFormat() {
         return new PlayerEventFormat(
             true, "[游戏] {name} 加入了服务器",

@@ -91,8 +91,13 @@ public final class ForgeConfigManager extends agent.config.AgentConfigReader {
             getBool("player-events.always-forward", false),
             getBool("player-events.death.enabled", true),
             get("player-events.death.format", "[游戏] {name} {message}"),
-            getBool("player-events.death.use-plugin-message", false));
+            getBool("player-events.death.use-plugin-message", false),
+            getInt("player-events.broadcast.aggregate-window-seconds", 5),
+            getInt("player-events.broadcast.aggregate-max-lines", 10));
     }
+
+    /** Bot 维度主动消息每分钟上限（官方：认证 60/分钟，未认证 30/分钟）。 */
+    public int botActivePerMinute() { return getInt("bot.active-per-minute", 60); }
 
     public Motd motd() {
         return new Motd(

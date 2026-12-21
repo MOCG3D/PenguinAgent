@@ -205,8 +205,17 @@ public class YamlConfig {
             bool("player-events.join.enabled", true),
             string("player-events.join.format", "[游戏] {name} 加入了服务器"),
             bool("player-events.quit.enabled", true),
-            string("player-events.quit.format", "[游戏] {name} 离开了服务器"));
+            string("player-events.quit.format", "[游戏] {name} 离开了服务器"),
+            bool("player-events.always-forward", false),
+            bool("player-events.death.enabled", true),
+            string("player-events.death.format", "[游戏] {name} {message}"),
+            bool("player-events.death.use-plugin-message", false),
+            integer("player-events.broadcast.aggregate-window-seconds", 5),
+            integer("player-events.broadcast.aggregate-max-lines", 10));
     }
+
+    /** Bot 维度主动消息每分钟上限（官方：认证 60/分钟，未认证 30/分钟）。 */
+    public int botActivePerMinute() { return integer("bot.active-per-minute", 60); }
 
     public Map<String, String> markdownFiles() {
         Map<String, String> out = new LinkedHashMap<>();

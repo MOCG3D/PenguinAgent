@@ -319,6 +319,7 @@ public final class QClient {
             if (logFilePattern != null) LoggerImpl.INSTANCE.setOutFile(logFilePattern);
             starter.run();
             startTokenRefresher(plugin);
+            agent.messaging.OutboundThrottle.setBotPerMinute(plugin.getBotActivePerMinute());
             if (plugin.isQqMockGateway()) {
                 // SDK HTTP 客户端用 @HttpClient("{...Starter.net}") 值占位符：每次请求按路径
                 // 从 contextManager 取 base，所以这里要同时更新实例字段与框架注册的实体。
@@ -755,6 +756,33 @@ public final class QClient {
                 }
             }
         });
+    }
+
+    /**
+     * 互动召回消息（官方能力）：用户主动与机器人对话后，未来 30 天内可下发，
+     * 周期分别为当天/1-3天/3-7天/7-30天，每周期各一条，以 is_wakeup 声明使用该能力。
+     * 属主动消息：走节流与每日额度；用户关闭「允许主动发送」时会发送失败（硬性阻断）。
+     */
+    public static void sendC2cWakeup(String userOpenId, String content) {
+        if (starter == null) return;
+        if (userOpenId == null || userOpenId.trim().isEmpty()) return;
+        if (content == null || content.trim().isEmpty()) return;
+        agent.HuHoBot plugin = BotShared.getPlugin();
+        Markdown markdown = new Markdown().setContent(content);
+        agent.messaging.C2cMsgData payload = new agent.messaging.C2cMsgData();
+        payload.setIs_wakeup(true);
+        payload.setMsg_type(2).setMarkdown(markdown);
+        String payloadJson = JSON.toJSONString(payload);
+        boolean queued = agent.messaging.OutboundThrottle.submit(userOpenId.trim(), false, () -> {
+            try {
+                starter.getBot().userBaseV2.send(userOpenId.trim(), payloadJson, Channel.SEND_MESSAGE_HEADERS);
+            } catch (Exception e) {
+                plugin.log_warning("互动召回消息发送失败（可能未到周期/用户关闭主动消息/30天窗口外）: " + e.getMessage());
+            }
+        }, () -> plugin.log_warning("用户 " + userOpenId + " 今日主动额度已耗尽，互动召回降级不发送"));
+        if (!queued) {
+            plugin.log_warning("互动召回未发送：每日主动额度已耗尽");
+        }
     }
 
     /** 官方 suggest_prompt 约束：单条消息最多 3 条建议，每条最多 20 个汉字。 */

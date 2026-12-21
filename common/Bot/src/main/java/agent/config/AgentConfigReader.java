@@ -305,8 +305,13 @@ public abstract class AgentConfigReader {
             rawBool("player-events.always-forward", false),
             rawBool("player-events.death.enabled", true),
             rawStr("player-events.death.format", "[游戏] {message}"),
-            false);
+            false,
+            rawInt("player-events.broadcast.aggregate-window-seconds", 5),
+            rawInt("player-events.broadcast.aggregate-max-lines", 10));
     }
+
+    /** Bot 维度主动消息每分钟上限（官方：认证 60/分钟，未认证 30/分钟）。 */
+    public int botActivePerMinute() { return rawInt("bot.active-per-minute", 60); }
 
     public boolean serverNotifyEnabled() { return rawBool("server-notify.enabled", true); }
 

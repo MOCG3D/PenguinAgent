@@ -107,7 +107,9 @@ public final class WebUiSchema {
         new FieldSpec("message.send-policy", "消息发送策略", "select", "auto 优先被动回复，额度耗尽才主动；active 始终主动",
             Arrays.asList("auto", "active")),
         new FieldSpec("message.passive-reply.enhanced-groups", "已确认50次额度的群", "list",
-            "仅填机器人开发者在群内为群主/管理员的群OpenID；不是机器人账号的角色。未列出为5次，平台最终核验。"));
+            "仅填机器人开发者在群内为群主/管理员的群OpenID；不是机器人账号的角色。未列出为5次，平台最终核验。"),
+        new FieldSpec("bot.active-per-minute", "Bot 主动消息每分钟上限", "number",
+            "官方：企业认证/个人身份证认证 60（默认）；未认证的机器人调为 30。超限发送会排队到下一分钟。"));
 
     private static final SectionSpec BOT_SECTION = new SectionSpec("bot", "QQ 机器人",
         "机器人的身份凭据与工作范围。首次部署可先留空，启动后用控制台或 WebUI 扫码自动填入 AppID 与 Secret。"
@@ -154,7 +156,12 @@ public final class WebUiSchema {
             new FieldSpec("player-events.death.enabled", "死亡播报", "boolean", "玩家死亡时在群内播报死亡描述"),
             new FieldSpec("player-events.death.format", "死亡播报格式", "text", "占位符：{name}、{message}（中文死亡描述）", "[游戏] {name} {message}"),
             new FieldSpec("player-events.death.use-plugin-message", "使用其它死亡信息插件文本", "boolean",
-                "关闭时用内置的中文死亡描述；开启后读取其它死亡信息插件的原文")));
+                "关闭时用内置的中文死亡描述；开启后读取其它死亡信息插件的原文"),
+            new FieldSpec("player-events.broadcast.aggregate-window-seconds", "播报聚合窗口(秒)", "number",
+                "窗口内的进服/退服/死亡播报合并为一条「服务器动态」发送，省主动消息额度；0=关闭聚合逐条即时发送",
+                "5"),
+            new FieldSpec("player-events.broadcast.aggregate-max-lines", "聚合最大行数", "number",
+                "缓冲达到该行数立即发送，避免单条消息超长", "10")));
 
     private static final SectionSpec SERVER_NOTIFY_SECTION = new SectionSpec("server-notify", "服务器状态通知",
         "服务器关闭、重启完成、意外关闭时向 QQ 群发送提醒。重启和意外关闭只能在下次启动时判断，因此会在机器人连上 QQ 后补发。",

@@ -1929,6 +1929,9 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
     public boolean getAgentThink() { return configManager.agentThink(); }
 
     @Override
+    public int getBotActivePerMinute() { return configManager.botActivePerMinute(); }
+
+    @Override
     public int getAgentMaxTokens() { return configManager.agentMaxTokens(); }
 
     @Override

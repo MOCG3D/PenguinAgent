@@ -454,7 +454,10 @@ public class ConfigManager {
             quitFormat != null ? quitFormat : "[游戏] {name} 离开了服务器",
             plugin.getConfig().getBoolean("player-events.always-forward", false),
             plugin.getConfig().getBoolean("player-events.death.enabled", true),
-            deathFormat != null ? deathFormat : "[游戏] {message}");
+            deathFormat != null ? deathFormat : "[游戏] {message}",
+            false,
+            plugin.getConfig().getInt("player-events.broadcast.aggregate-window-seconds", 5),
+            plugin.getConfig().getInt("player-events.broadcast.aggregate-max-lines", 10));
     }
 
     public boolean serverNotifyEnabled() { return plugin.getConfig().getBoolean("server-notify.enabled", true); }
@@ -930,6 +933,9 @@ public class ConfigManager {
         return mode != null ? mode : AgentCommandMode.MANUAL;
     }
     public int agentMaxTokens() { return aiGetInt("agent.max-tokens", 0); }
+
+    /** Bot 维度主动消息每分钟上限（官方：认证 60/分钟，未认证 30/分钟）。 */
+    public int botActivePerMinute() { return plugin.getConfig().getInt("bot.active-per-minute", 60); }
     public int agentTimeoutSeconds() { return aiGetInt("agent.timeout-seconds", 120); }
     public int agentMaxSteps() {
         int v = aiGetInt("agent.max-steps", 15);
