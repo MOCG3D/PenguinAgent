@@ -67,19 +67,20 @@
 
 **全仓库主源码已 100% 纯 Java 手写（common-Bot 149 文件 / 26,111 行 + AdapterCommon + Nukkit + Allay + Proxy + Spigot 全部 6 平台适配层，0 行 Kotlin 残留）**——非机械转换，逐块人工改写并经全量测试（Spigot 116 项 + common-Bot 全部）与渲染回归验证。Java 版已覆盖全平台矩阵（15 个 jar）：Spigot / Proxy / Nukkit / Allay 四个主平台 + Fabric ×6 专版（1.19.4/1.20.1/1.20.4/1.21.1/1.21.4/1.21.8）+ Forge ×5 专版（1.20.1/1.20.4/1.21.1/1.21.4/1.21.8，含 eventbus 7.x 适配），全部见 Release `v2.2.0` 资产 `HuHoBot-Penguin_*-2.2.0-java.jar`，对 GraalVM native-image、JVM 调优与二次开发更友好（对应议题 [#67](https://github.com/HuHoBot/PenguinAgent/issues/67)，已达成并关闭）。（议题 [#67](https://github.com/HuHoBot/PenguinAgent/issues/67)）
 
-### 📥 下载（[Release v2.2.0](https://github.com/MOCG3D/PenguinAgent/releases/tag/v2.2.0)）
+### 📥 下载（[Release v2.2.0](https://github.com/MOCG3D/PenguinAgent/releases/tag/v2.2.0)，89 个文件）
 
-| 形态 | 说明 | 链接 |
-|------|------|------|
-| **完整版** | 全部依赖/字体/贴图内置，下载即用 | 见 Release 页各平台 jar |
-| **精简版** | 资产剥离，字体/贴图首启多镜像自动下载 | [`-2.2.0-lean.jar`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-2.2.0-lean.jar)（Spigot，28MB） |
-| **运行时下载版** | 几 KB 微型引导器，首启自动下载完整插件 + SHA-256 逐源校验；Spigot/Nukkit/Allay 热加载免重启，Fabric/Forge/Proxy 安装器模式重启生效 | [`Spigot 7KB`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-RuntimeDownload-2.2.0.jar) · [`Nukkit 6KB`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-Nukkit-RuntimeDownload-2.2.0.jar) · [`Allay 4KB`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-Allay-RuntimeDownload-2.2.0.jar) · [`Fabric 6KB`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-Fabric-RuntimeDownload-2.2.0.jar) · [`Proxy 5KB`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin_Proxy-RuntimeDownload-2.2.0.jar) · [`Forge×4`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-Forge-RD-1.20.1-1.0.0.jar) |
-| **Java 原生版（Spigot）** | common-Bot 100% 纯 Java（见上） | [`HuHoBot-Penguin-2.2.0-java.jar`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-2.2.0-java.jar)（41.9MB）+ [SHA-256](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-2.2.0-java.jar.sha256) |
-| **Java 原生版（Proxy）** | 适配层 + 共享层均 100% 纯 Java | [`HuHoBot-Penguin_Proxy-2.2.0-java.jar`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin_Proxy-2.2.0-java.jar)（35.3MB）+ [SHA-256](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin_Proxy-2.2.0-java.jar.sha256) |
-| **校验文件** | 全部产物汇总 | [`SHA256SUMS.txt`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/SHA256SUMS.txt) |
+按 **Java 版 / Kotlin 版 → 完整版 / 运行时下载版 → 你的服务端** 分类，完整清单与全部直链见 [Release 页](https://github.com/MOCG3D/PenguinAgent/releases/tag/v2.2.0)。常用的几个：
 
----
+| 推荐度 | 包 | 说明 |
+|---|---|---|
+| ⭐ 推荐 | [`HuHoBot-Penguin-2.2.0-java.jar`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin-2.2.0-java.jar) | Java 版完整版（Spigot/Paper/Purpur/Folia），下载即用 |
+| ⭐ 代理端 | [`HuHoBot-Penguin_Proxy-2.2.0-java.jar`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin_Proxy-2.2.0-java.jar) | Velocity / BungeeCord 双入口 |
+| ⭐ 基岩系 | [`HuHoBot-Penguin_Nukkit-2.2.0-java.jar`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin_Nukkit-2.2.0-java.jar) / [`Allay 版`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/HuHoBot-Penguin_Allay-2.2.0-java.jar) | Nukkit / Allay |
+| 模组端 | `HuHoBot-Penguin-Fabric-<版本>-2.2.0-java.jar` / `HuHoBot-Penguin-Forge-<版本>-2.2.0-java.jar` | Fabric 1.19.2~1.21.8 · Forge 1.20.1~1.21.8，Release 页按版本选 |
+| 极客 | `*-RuntimeDownload-*.jar` | 几 KB 迷你引导器，首启自动下载完整包并校验 |
+| 校验 | [`SHA256SUMS.txt`](https://github.com/MOCG3D/PenguinAgent/releases/download/v2.2.0/SHA256SUMS.txt) | 全部核心包校验值；每个包旁也有同名 `.sha256` |
 
+Kotlin 原版（`HuHoBot-Penguin-2.2.0.jar` 等）与 Java 版功能一致，双轨保留。
 ## 快速开始
 
 ### 1. 准备
