@@ -12,8 +12,8 @@ import java.security.MessageDigest;
  * 重启后完整插件接管，检测到完整版即跳过。
  */
 public final class AllayRuntimeDownloadInstaller extends org.allaymc.api.plugin.Plugin {
-    public static final String ASSET = "HuHoBot-Penguin-Allay-2.2.0.jar";
-    public static final String SHA256 = "5723e714588623b7e75818bdd0e26f44924157d38c738acb012abb697fd6c13d";
+    public static final String ASSET = "HuHoBot-Penguin_Allay-2.2.0-java.jar";
+    public static final String SHA256 = "6069b8e987abd686e16e35268e239a0aa407687c5f060d6bd61593bd4c424dd9";
 
     @Override
     public void onEnable() {

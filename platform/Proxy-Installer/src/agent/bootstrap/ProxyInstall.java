@@ -8,8 +8,8 @@ import java.security.MessageDigest;
 
 /** 代理端安装器共享逻辑：下载完整 Proxy jar 到 plugins/ 目录，提示重启生效。 */
 public final class ProxyInstall {
-    public static final String ASSET = "HuHoBot-Penguin_Proxy-2.2.0.jar";
-    public static final String SHA256 = "92efbfd34419f2f1e1ffa7597b0c3b30192e7fae1fd1b3be01ede9fca65048c1";
+    public static final String ASSET = "HuHoBot-Penguin_Proxy-2.2.0-java.jar";
+    public static final String SHA256 = "aa74489adf3422bb13683899dc327a202676ab29a782ba9dc788790c2818c6c6";
 
     public static boolean fullPresent() {
         File f = new File("plugins", ASSET);
