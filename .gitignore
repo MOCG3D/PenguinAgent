@@ -63,3 +63,11 @@ __pycache__/
 tests/qq-mock/*.pem
 target/
 addonkit/target/
+
+# 平台 Installer/Bootstrap 构建产物（源码在各模块，构建时生成）
+platform/*/Installer/classes/
+platform/*/Bootstrap/classes/
+platform/*/Installer/*.jar
+platform/*/Bootstrap/*.jar
+platform/Proxy-Installer/classes/
+platform/Proxy-Installer/*.jar
