@@ -2,6 +2,16 @@
 
 ## v2.2.0
 
+### 新增：开发者工具 GitFast 与 Skills 技能库
+- `tools/gitfast/` Git 快提交系统（终端 TUI，零第三方依赖，全中文）：勾选式暂存提交；
+  提交前强制安全审查（私密数据/测试数据通用正则扫描，检出即中止，强制提交需同一流程内连续三次确认）；
+  GitHub 镜像加速自动测速（gh-proxy.com 等前缀镜像，clone/更新/批量拉取均可用）；
+  PR/议题的列表、详情、创建、评论、关闭；本地加密私密变量库（PBKDF2+流密码+HMAC，0600 权限）。
+- `skills/` AI 技能库五篇：huhobot-overview（项目结构与三大扩展点）、huhobot-qq-api（官方 api-v2
+  硬性限制速查）、huhobot-dev（构建/测试/安全门流程）、huhobot-webui（schema 单点驱动与视觉风格）、
+  ai-research（联网研究方法论、免 key 公共 API 清单、镜像、MCP）。支持 base64 data URL 自包含图像。
+- 安全性：工具与 skill 内容均不含任何真实凭据、私有配置与测试数据，审查规则为通用模式。
+
 ### 新增：配置暴露与互动召回
 - WebUI 新增 3 项配置：`bot.active-per-minute`（Bot 主动消息每分钟上限，认证 60/未认证 30）、`player-events.broadcast.aggregate-window-seconds`（播报聚合窗口秒数，0=关闭）、`player-events.broadcast.aggregate-max-lines`（聚合最大行数）。
 - 全平台配置读取接线（Spigot/AdapterCommon/Forge），不再只靠代码默认值；Bot 维度分钟窗口在机器人启动时按配置生效。

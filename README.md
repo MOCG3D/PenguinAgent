@@ -38,6 +38,8 @@
 | **指令面板自动同步** | 启动时自动同步命令面板到 QQ 群，支持按群有效配置分组/关联目标群（受 QQ 面板配额限制） |
 | **背包与末影箱查看** | `/我的背包`、`/我的末影箱` 查询绑定的游戏账户（多账号时可用 `/我的背包 <游戏ID>` 指定）；管理员可用 `/背包查看 <在线玩家名>`、`/末影箱查看 <在线玩家名>` |
 | **脚本扩展** | `addons/<名字>/` 目录插件，入口 `main.js` / `main.lua` / `Main.java`，用 `Bird` 桥；旧版 `main.py` 自动转译为 JavaScript 运行 |
+| **GitFast 快提交工具** | `tools/gitfast/` 终端图形化 Git/GitHub 管理：提交前安全审查门（私密数据检出即中止）、镜像加速自动选择、PR/议题管理、加密私密变量库 |
+| **Skills 技能库** | `skills/` AI 可装载技能集：项目结构、QQ API 规则速查、开发流程、WebUI 指南、联网研究方法，供 AI 助手按需装载 |
 
 ---
 
@@ -636,6 +638,16 @@ ls build/gather-jar/
 使用 `/huhobot scripts reload [名字]` 加载或重载可信扩展。下载的 ZIP 经过 SHA-256 校验及目录边界检查，不自动执行。Python 和大型完整运行时包不再提供；已有脚本文件不会被自动删除或转换。
 
 完整接口、卸载行为及示例见 [脚本扩展说明](docs/spigot-script-addons.md)。
+
+## 开发者工具与技能库
+
+- **GitFast 快提交系统**（[tools/gitfast](tools/gitfast/README.md)）：零依赖 Python 终端 TUI。
+  勾选式暂存提交、提交前强制安全审查（私密/测试数据正则扫描，检出即中止，强制提交需连续三次确认）、
+  GitHub 镜像加速自动测速（gh-proxy.com 等前缀镜像）、PR 与议题管理、
+  本地加密私密变量库（PBKDF2 + 流密码，Token 不落盘明文）。运行：`python3 tools/gitfast/gitfast.py`
+- **Skills 技能库**（[skills](skills/README.md)）：五份 SKILL.md——项目结构与扩展指引、
+  QQ 官方 API v2 规则速查（频控/额度/错误码）、开发构建测试流程、WebUI schema 指南、
+  联网研究与免费资源速查（免 key API/镜像/MCP）。AI 助手按 frontmatter 装载，人也能当手册读。
 
 ## 版本历史
 
