@@ -1,0 +1,38 @@
+# HuHoBot-AddonKit 配置
+# 四个模块全部默认关闭（自由开关）；每个模块启动时先做能力探测，宿主已提供的能力不会重复接管。
+
+# ── 模块 1：脚本宿主桥（让不支持 Addon 扩展的版本获得 addons 目录能力） ──
+script-bridge:
+  enabled: false
+  addons-dir: addons            # 相对插件数据目录
+  # 脚本通过 Bird 对象获得能力；QQ 桥在检测到 HuHoBot 插件时自动接通，检测不到则降级为纯服务器侧
+  allow-java-addons: false      # Java 源码扩展需要完整 JDK，默认关
+
+# ── 模块 2：公共服务协议客户端（让不支持公共服务的版本接入 remote-management 协议） ──
+remote-client:
+  enabled: false
+  services:
+    primary:
+      base-url: ''              # 必须是 HTTPS 根地址；留空禁用
+      server-key: ''            # 从公共服务控制台取得；等同密码，勿外泄
+      sync: [status]            # 主动上报类别：status / players（没有权限的类别不会上报）
+      command-allowlist: [list] # 公共服务可下发执行的指令白名单（高风险指令拒绝）
+      poll-interval-seconds: 30
+
+# ── 模块 3：原生语言扩展（让 addon 用 Rust / C / C++ / C# 编写） ──
+native-lang:
+  enabled: false
+  compilers:                    # 留空 = 自动在 PATH 探测
+    rust: ''                    # rustc
+    c: ''                       # gcc
+    cpp: ''                     # g++
+    csharp: ''                  # dotnet（csc 走 dotnet build）
+  compile-timeout-seconds: 120
+
+# ── 模块 4：版本功能移植（把新版能力带给老版本，如现代化查在线） ──
+feature-port:
+  enabled: false
+  online-list:
+    enabled: true               # 宿主缺"现代化查在线"时接管 /查在线
+    header: '§b── 服务器在线列表 ──'
+    line: '§7{name} §8| §f延迟 {ping}ms §8| §7{gamemode}'

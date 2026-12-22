@@ -39,7 +39,8 @@
 | **背包与末影箱查看** | `/我的背包`、`/我的末影箱` 查询绑定的游戏账户（多账号时可用 `/我的背包 <游戏ID>` 指定）；管理员可用 `/背包查看 <在线玩家名>`、`/末影箱查看 <在线玩家名>` |
 | **脚本扩展** | `addons/<名字>/` 目录插件，入口 `main.js` / `main.lua` / `Main.java`，用 `Bird` 桥；旧版 `main.py` 自动转译为 JavaScript 运行 |
 | **GitFast 快提交工具** | `tools/gitfast/` 终端图形化 Git/GitHub 管理：提交前安全审查门（私密数据检出即中止）、镜像加速自动选择、PR/议题管理、加密私密变量库 |
-| **Skills 技能库** | `skills/` AI 可装载技能集：项目结构、QQ API 规则速查、开发流程、WebUI 指南、联网研究方法，供 AI 助手按需装载 |
+| **Skills 技能库** | `skills/` 七篇 AI 可装载技能集：项目结构、QQ API 规则速查、开发流程、**冰蓝控制台风格**、**Addon 编写指南（Bird API 全表）**、终端 TUI 规范、联网研究方法 |
+| **AddonKit 版本补齐扩展** | `addonkit/` 独立插件：给不支持 Addon/公共服务/现代化查在线的版本补齐能力（内嵌 Rhino 脚本宿主、remote-management 协议客户端、Rust/C/C++ 原生语言扩展、功能移植注册表），全模块自由开关、能力探测不重复接管 |
 
 ---
 
@@ -644,10 +645,15 @@ ls build/gather-jar/
 - **GitFast 快提交系统**（[tools/gitfast](tools/gitfast/README.md)）：零依赖 Python 终端 TUI。
   勾选式暂存提交、提交前强制安全审查（私密/测试数据正则扫描，检出即中止，强制提交需连续三次确认）、
   GitHub 镜像加速自动测速（gh-proxy.com 等前缀镜像）、PR 与议题管理、
-  本地加密私密变量库（PBKDF2 + 流密码，Token 不落盘明文）。运行：`python3 tools/gitfast/gitfast.py`
-- **Skills 技能库**（[skills](skills/README.md)）：五份 SKILL.md——项目结构与扩展指引、
-  QQ 官方 API v2 规则速查（频控/额度/错误码）、开发构建测试流程、WebUI schema 指南、
-  联网研究与免费资源速查（免 key API/镜像/MCP）。AI 助手按 frontmatter 装载，人也能当手册读。
+  本地加密私密变量库。添加 GitHub Token 时联网核验并显示账号信息（用户名/scopes/余量），
+  确认后入库并**自动加入安全审查动态规则**——自己的密钥绝不会被自己提交出去。
+- **HuHoBot-AddonKit**（[addonkit](addonkit/README.md)）：版本能力补齐扩展插件。
+  四模块自由开关：脚本宿主桥（内嵌 Rhino，让无 addons 的版本跑 JS 扩展）、
+  公共服务协议客户端、原生语言扩展（Rust/C/C++ 编译进程桥）、版本功能移植（现代化查在线等）。
+  能力探测驱动：宿主已有的能力绝不重复接管。已在 Paper 1.21.11 + Penguin 2.2.0 真机验证。
+- **Skills 技能库**（[skills](skills/README.md)）：七份 SKILL.md——项目结构与扩展指引、
+  QQ 官方 API v2 规则速查、开发构建测试流程、冰蓝控制台风格规范、
+  Addon 编写指南（Bird API 全表）、终端 TUI 设计规范、联网研究与深度思考法。
 
 ## 版本历史
 

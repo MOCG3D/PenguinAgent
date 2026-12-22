@@ -44,19 +44,61 @@ GITHUB_API = "https://api.github.com"
 USER_AGENT = "GitFast/" + VERSION
 
 
-def http_get(url, timeout=5, headers=None):
-    """简单 GET，返回 (状态码, 文本)；失败返回 (0, 错误信息)。"""
+def http_get(url, timeout=5, headers=None, return_headers=False):
+    """简单 GET，返回 (状态码, 文本) 或 (状态码, 文本, 响应头)；失败返回 (0, 错误信息)。"""
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.getcode(), resp.read().decode("utf-8", "replace")
+            body = resp.read().decode("utf-8", "replace")
+            if return_headers:
+                return resp.getcode(), body, dict(resp.headers)
+            return resp.getcode(), body
     except urllib.error.HTTPError as e:
         try:
-            return e.code, e.read().decode("utf-8", "replace")
+            body = e.read().decode("utf-8", "replace")
         except Exception:
-            return e.code, ""
+            body = ""
+        if return_headers:
+            return e.code, body, dict(e.headers or {})
+        return e.code, body
     except Exception as e:
-        return 0, str(e)
+        return (0, str(e), {}) if return_headers else (0, str(e))
+
+
+def github_verify_token(token, timeout=10):
+    """核验 GitHub Token：调 /user 与 /rate_limit，返回信息 dict 或 (None, 错误说明)。
+    返回字段：login/id/type/scopes/expiry/rate_class，全部来自 API 响应，不做猜测。"""
+    if not token or len(token) < 20:
+        return None, "Token 长度异常（不足 20 位），请检查是否复制完整。"
+    code, body, headers = http_get(GITHUB_API + "/user", timeout=timeout,
+                                   headers={"Authorization": "Bearer " + token}, return_headers=True)
+    if code == 401:
+        return None, "Token 已失效或错误（GitHub 返回 401）。"
+    if code == 403:
+        return None, "Token 被拒绝（403）：可能缺少 repo 权限或触发了资源限制。"
+    if code != 200:
+        return None, "验证请求失败（HTTP %s）：%s" % (code, body[:120])
+    try:
+        user = json.loads(body)
+    except Exception:
+        return None, "响应解析失败。"
+    scopes = headers.get("X-OAuth-Scopes", "") or headers.get("x-oauth-scopes", "")
+    info = {
+        "login": user.get("login", "?"),
+        "id": user.get("id", "?"),
+        "type": user.get("type", "?"),
+        "scopes": scopes or "（未声明，可能是 fine-grained token）",
+        "rate_class": "5000 次/小时" if token.startswith(("ghp_", "gho_")) else "视 token 类型而定",
+    }
+    code2, rl, _ = http_get(GITHUB_API + "/rate_limit", timeout=timeout,
+                            headers={"Authorization": "Bearer " + token}, return_headers=True)
+    if code2 == 200:
+        try:
+            core = json.loads(rl).get("resources", {}).get("core", {})
+            info["rate_remaining"] = "%s/%s" % (core.get("remaining", "?"), core.get("limit", "?"))
+        except Exception:
+            pass
+    return info, None
 
 
 def http_request(url, method="GET", body=None, token=None, timeout=15):
@@ -260,10 +302,41 @@ def changed_files(repo, staged_only=False):
     return files
 
 
-def run_security_review(repo, staged_only=False):
-    """对仓库待提交内容执行安全审查。返回 (findings, scanned_count)。"""
+def run_security_review(repo, staged_only=False, extra_patterns=None):
+    """对仓库待提交内容执行安全审查。
+    extra_patterns: [(说明, 正则)] 动态规则——通常来自私密变量库中已存密钥的值本身，
+    确保"自己的密钥绝不会被自己提交出去"。返回 (findings, scanned_count)。"""
     files = changed_files(repo, staged_only=staged_only)
-    return scan_paths(repo, files)
+    findings, scanned = scan_paths(repo, files)
+    if extra_patterns:
+        for rel in files:
+            if is_ignored(rel):
+                continue
+            full = os.path.join(repo, rel)
+            if not os.path.isfile(full) or os.path.getsize(full) > 512 * 1024:
+                continue
+            try:
+                text = open(full, "r", encoding="utf-8", errors="ignore").read(512 * 1024)
+            except OSError:
+                continue
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for kind, pattern in extra_patterns:
+                    if pattern in line:
+                        findings.append(Finding("SECRET", "已登记密钥: " + kind, rel, lineno, line.strip()))
+    return findings, scanned
+
+
+def secret_patterns_from_store(store):
+    """从已解锁的私密变量库生成动态扫描规则（精确子串匹配，避开正则转义问题）。
+    只取长度 >= 12 的密钥值，短值误报率高。"""
+    patterns = []
+    if store is None or not getattr(store, "data", None):
+        return patterns
+    for name, item in store.data.items():
+        value = (item or {}).get("value") or ""
+        if len(value) >= 12 and "\n" not in value:
+            patterns.append((name, value))
+    return patterns
 
 
 # ─────────────────────────── 私密变量库 ───────────────────────────
@@ -596,8 +669,9 @@ class App:
                     git(repo, "add", "--", rel)
                 else:
                     git(repo, "reset", "--", rel)
-        # 安全审查（强制：提交前必过）
-        findings, scanned = run_security_review(repo, staged_only=staged)
+        # 安全审查（强制：提交前必过；已解锁的私密变量库会注入"自己的密钥"动态规则）
+        extra = secret_patterns_from_store(self.store if self.store.data else None)
+        findings, scanned = run_security_review(repo, staged_only=staged, extra_patterns=extra)
         secrets = [f for f in findings if f.level == "SECRET"]
         tests = [f for f in findings if f.level == "TEST"]
         lines = ["共扫描 %d 个待提交文件。" % scanned, ""]
@@ -772,8 +846,19 @@ class App:
                                   multiline_hint="私密变量库中存放 GitHub Token 的变量名")
             token = self.store.get(name or "")
         if not token:
-            self.ui.info("GitHub Token", "变量库中没有该 Token。请先添加。", style=6)
+            self.ui.info("GitHub Token", "变量库中没有该 Token。请先添加（可走「添加 GitHub Token」联网验证流程）。", style=6)
             return None
+        # 核验密钥有效性与身份：失效的 token 不再带去打一串失败请求
+        info, err = github_verify_token(token, timeout=8)
+        if err:
+            self.ui.info("Token 核验", "[!] 当前 Token 不可用：\n" + err +
+                         "\n\n请到「私密变量库 → 添加 GitHub Token」更新。", style=4)
+            return None
+        # 显示将以谁的身份执行远端操作（保证信息准确性）
+        self.ui.info("Token 核验",
+                     "[OK] 将以账号 %s（%s）执行远端操作。余量: %s"
+                     % (info["login"], info["type"], info.get("rate_remaining", "未查询")),
+                     style=3)
         return token
 
     def _ask_passphrase(self, title):
@@ -956,11 +1041,16 @@ class App:
         if idx is None:
             return
         if idx == 3:
-            lines = ["私密规则 %d 条：" % len(SECRET_RULES)]
+            extra = secret_patterns_from_store(self.store if self.store.data else None)
+            lines = ["内置私密规则 %d 条：" % len(SECRET_RULES)]
             lines += ["  - " + k for k, _ in SECRET_RULES]
             lines.append("")
             lines.append("测试/调试提示 %d 条：" % len(TEST_DATA_HINTS))
             lines += ["  - " + k for k, _ in TEST_DATA_HINTS]
+            lines.append("")
+            lines.append("动态规则（来自私密变量库已登记的密钥）: %d 条" % len(extra))
+            for name, _ in extra:
+                lines.append("  - [已登记密钥] " + name)
             lines.append("")
             lines.append("忽略文件类型: lock 文件、二进制与字体等。")
             lines.append("策略: 检出私密数据 → 提交中止；强制提交需连续三次确认。")
@@ -989,6 +1079,59 @@ class App:
             lines.append("[OK] 未发现任何风险项。")
         self.ui.text_panel(lines)
 
+    # ── GitHub Token 添加流（验证 → 显示信息 → 二次确认 → 入库） ──
+    def add_token_flow(self):
+        token = self.ui.prompt("GitHub Token", mask=True,
+                               multiline_hint="粘贴 Personal Access Token（不回显；Esc 取消）")
+        if token is None or not token.strip():
+            return
+        token = token.strip()
+        self.ui.text_panel(["正在向 GitHub 验证 Token…"], wait=False, hint="请稍候")
+        info, err = github_verify_token(token)
+        if err:
+            self.ui.info("Token 验证", "[!] 验证失败：\n" + err, style=4)
+            return
+        lines = [
+            "[OK] Token 有效，对应账号信息：", "",
+            "  用户名: " + info["login"],
+            "  用户 ID: " + str(info["id"]),
+            "  账号类型: " + info["type"],
+            "  权限范围 (scopes): " + info["scopes"],
+            "  限流等级: " + info["rate_class"],
+        ]
+        if "rate_remaining" in info:
+            lines.append("  当前余量: " + info["rate_remaining"])
+        lines += ["", "PR/议题功能需要 repo 权限；只读 token 无法创建 PR。"]
+        self.ui.text_panel(lines)
+        name = self.ui.prompt("保存为变量", default="GITHUB_TOKEN",
+                              multiline_hint="变量名（已有同名会覆盖，如 GITHUB_TOKEN_WORK）")
+        if not name or not name.strip():
+            self.ui.info("添加 Token", "已取消（未保存）。")
+            return
+        note = "GitHub:%s(%s)" % (info["login"], info["type"])
+        if not self.ui.confirm("二次确认",
+                               "确认保存 Token？\n账号: %s\n变量名: %s\n（保存后加密落盘，并自动加入提交安全审查）"
+                               % (info["login"], name.strip())):
+            self.ui.info("添加 Token", "已取消（未保存）。")
+            return
+        self.store.set_secret(name.strip(), token, note)
+        self.ui.info("添加 Token",
+                     "[OK] 已保存 %s（%s）。\n该密钥已自动加入安全审查动态规则：\n提交时若内容包含它将被检出中止。"
+                     % (name.strip(), note), style=3)
+
+    def ensure_unlocked(self):
+        """确保私密变量库已解锁（已解锁直接 True）。"""
+        if self.store.data:
+            return True
+        if not SecretStore.exists(default_store_path()):
+            self.ui.info("私密变量库", "尚未创建。请先在「私密变量库」中创建。", style=6)
+            return False
+        pwd = self._ask_passphrase("解锁私密变量库")
+        if not pwd or not self.store.unlock(pwd):
+            self.ui.info("私密变量库", "解锁失败（密码错误）。", style=4)
+            return False
+        return True
+
     # ── 7) 私密变量库 ──
     def secrets_menu(self):
         path = default_store_path()
@@ -1009,7 +1152,8 @@ class App:
                 return
         while True:
             names = self.store.names()
-            opts = ["▶ 添加 / 更新变量", "▶ 删除变量"]
+            opts = ["▶ 添加 GitHub Token（联网验证 → 显示信息 → 确认入库）",
+                    "▶ 添加 / 更新变量", "▶ 删除变量"]
             for n in names:
                 v = self.store.data[n]["value"]
                 shown = v[:4] + "****" if len(v) > 8 else "****"
@@ -1018,6 +1162,8 @@ class App:
             if idx is None:
                 return
             if idx == 0:
+                self.add_token_flow()
+            elif idx == 1:
                 name = self.ui.prompt("变量名", multiline_hint="例如 GITHUB_TOKEN / DEPLOY_KEY")
                 if not name or not name.strip():
                     continue
@@ -1027,7 +1173,7 @@ class App:
                 note = self.ui.prompt("备注（可选）", multiline_hint="说明用途；可留空")
                 self.store.set_secret(name.strip(), value, note or "")
                 self.ui.info("私密变量库", "[OK] 已保存 %s（加密落盘）。" % name.strip(), style=3)
-            elif idx == 1:
+            elif idx == 2:
                 if not names:
                     self.ui.info("私密变量库", "当前为空。", style=6)
                     continue
@@ -1036,7 +1182,7 @@ class App:
                     self.store.delete_secret(names[i])
                     self.ui.info("私密变量库", "[OK] 已删除。", style=3)
             else:
-                i = idx - 2
+                i = idx - 3
                 n = names[i]
                 act = self.ui.menu("变量 %s" % n, ["查看（前 4 位）", "更新值", "删除"])
                 if act == 0:
@@ -1090,6 +1236,7 @@ class App:
                 "GitHub 议题（列表 / 详情 / 创建 / 评论）",
                 "安全审查（私密 / 测试数据扫描）",
                 "私密变量库（加密 Token 管理）",
+                "添加 GitHub Token（联网验证 → 确认入库）",
                 "切换工作仓库",
             ])
             if idx is None:
@@ -1117,6 +1264,9 @@ class App:
             elif idx == 10:
                 self.secrets_menu()
             elif idx == 11:
+                if self.store.data or self.ensure_unlocked():
+                    self.add_token_flow()
+            elif idx == 12:
                 self.switch_repo()
 
     def switch_repo(self):

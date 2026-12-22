@@ -41,8 +41,10 @@ aliases: [别名]
 | [huhobot-overview](huhobot-overview/SKILL.md) | 改代码/加功能/找文件 | 模块地图、数据流、指令/AI 工具/配置项三大扩展点、踩坑清单 |
 | [huhobot-qq-api](huhobot-qq-api/SKILL.md) | 任何 QQ 收发相关开发 | 官方 api-v2 全部硬性限制：频控额度/被动主动/撤回/错误码/事件，2026-12 校准 |
 | [huhobot-dev](huhobot-dev/SKILL.md) | 编译/测试/提交 | JDK21 命令、qq-mock 链路测试、安全门流程、高频踩坑速查表 |
-| [huhobot-webui](huhobot-webui/SKILL.md) | WebUI/配置项开发 | schema 单点驱动架构、视觉风格、新增配置项四步完整示例 |
-| [ai-research](ai-research/SKILL.md) | 联网研究/查资料 | 搜索方法论、免 key 公共 API 清单、GitHub 镜像、MCP 生态、隐私红线 |
+| [huhobot-webui](huhobot-webui/SKILL.md) | WebUI/配置项/风格 | **冰蓝控制台设计 token**（考古自 v1.21→v1.22 重构）、schema 单点驱动、新增配置项四步示例 |
+| [huhobot-addon](huhobot-addon/SKILL.md) | 编写 addons 脚本扩展 | 目录结构、**Bird API 全表（100+ 方法）**、JS/Lua/Java/Python 兼容层、安装分发、实战范式 |
+| [general-terminal-tui](general-terminal-tui/SKILL.md) | 任何终端工具开发（通用） | curses 四原语框架、颜色语义、危险操作分层确认、sleep 漂移规避等可测试性经验 |
+| [ai-research](ai-research/SKILL.md) | 联网研究/查资料 | 搜索方法论、**深度思考法（假设驱动/置信度三档/证据链）**、免 key API 清单、镜像、MCP |
 
 ## 维护约定
 

@@ -2,6 +2,30 @@
 
 ## v2.2.0
 
+### 新增：AddonKit 版本能力补齐扩展
+- `addonkit/` 独立 Bukkit 插件，四模块全部自由开关，启动时能力探测（宿主已有能力绝不重复接管）：
+  - **脚本宿主桥**：内嵌 Rhino（shade，零宿主依赖），给无 addons 能力的版本自建 JS 宿主，
+    Bird 接口与 PenguinAgent 同名（同一份 addon 两边都能跑），QQ 桥自动探测接通；
+  - **公共服务协议客户端**：接入 remote-management（HTTPS + server-key，轮询 /api/remote/poll），
+    sync 权限外客户端不采集，指令白名单 + 高风险硬拒绝双层闸；
+  - **原生语言扩展**：addon 可用 Rust/C/C++ 编写——探测编译器→编译到 build/→独立进程，
+    stdin/stdout 行式 JSON 协议，崩溃 3s 退避重启；
+  - **版本功能移植**：能力探测注册表 + 首个移植项现代化查在线（宿主缺 OnlineListPlayer 时
+    接管 /查在线：分页/ping/游戏模式，雾蓝主题语义一致）。
+- 真机验证（Paper 1.21.11 + Penguin 2.2.0）：加载/停用正常，5 项能力探测全 ✔ 全部正确待机；
+  接管分支与 C 扩展进程桥端到端通过。
+
+### 新增：GitFast 密钥管理强化
+- 添加 GitHub Token：联网核验并显示账号信息（用户名/ID/类型/scopes/限流余量）→ 二次确认 → 加密入库；
+- 每次远端操作前重新核验 Token 并显示执行身份，失效 token 不再带去打失败请求；
+- **密钥审查联动**：已入库密钥自动成为安全审查动态规则，待提交内容包含自己的密钥会被检出中止。
+
+### 更新：Skills 技能库扩充
+- 新增 huhobot-addon（Bird API 全表 100+ 方法/兼容层/实战范式）、
+  general-terminal-tui（通用终端 TUI 设计规范）；
+- huhobot-webui 升级为冰蓝控制台风格规范（设计 token 考古自 v1.21→v1.22 重构提交，
+  全 UI 统一视觉的唯一参照）；ai-research 增补深度思考法（假设驱动/置信度三档/证据链）。
+
 ### 新增：开发者工具 GitFast 与 Skills 技能库
 - `tools/gitfast/` Git 快提交系统（终端 TUI，零第三方依赖，全中文）：勾选式暂存提交；
   提交前强制安全审查（私密数据/测试数据通用正则扫描，检出即中止，强制提交需同一流程内连续三次确认）；

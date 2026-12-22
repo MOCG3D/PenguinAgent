@@ -1,0 +1,15 @@
+name: HuHoBot-AddonKit
+version: 1.0.0
+main: kit.addonkit.AddonKitPlugin
+api-version: '1.20'
+description: 给不支持 Addon 扩展 / 公共服务的 HuHoBot 版本补齐能力：脚本宿主桥、公共服务协议客户端、原生语言扩展（Rust/C/C++/C#）、版本功能移植。全模块自由开关。
+author: HuHoBot contributors
+commands:
+  addonkit:
+    description: AddonKit 主命令
+    usage: /addonkit [report|reload|lang|port]
+    permission: addonkit.use
+permissions:
+  addonkit.use:
+    description: 使用 AddonKit 命令
+    default: op
