@@ -60,3 +60,6 @@ bin/
 .work/
 err.txt
 __pycache__/
+tests/qq-mock/*.pem
+target/
+addonkit/target/

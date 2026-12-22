@@ -19,10 +19,17 @@ fs.writeFileSync(LOG, '');
 const log = (line) => { fs.appendFileSync(LOG, line + '\n'); console.log('[mock]', line); };
 
 /* ─────────────── HTTPS REST mock ─────────────── */
-const server = https.createServer({
-  key: fs.readFileSync(path.join(__dirname, 'key.pem')),
-  cert: fs.readFileSync(path.join(__dirname, 'cert.pem')),
-}, (req, res) => {
+// 自签证书：首次运行自动生成（openssl），不再提交到仓库（test-only，非生产密钥）
+function ensureCert() {
+  const keyPath = path.join(__dirname, 'key.pem');
+  const certPath = path.join(__dirname, 'cert.pem');
+  if (fs.existsSync(keyPath) && fs.existsSync(certPath)) return { key: fs.readFileSync(keyPath), cert: fs.readFileSync(certPath) };
+  const { execSync } = require('child_process');
+  execSync(`openssl req -x509 -newkey rsa:2048 -keyout "${keyPath}" -out "${certPath}" -days 3650 -nodes -subj "/CN=127.0.0.1" -addext "subjectAltName=IP:127.0.0.1"`, { stdio: 'ignore' });
+  console.log('[mock] 已自动生成自签证书 key.pem / cert.pem（仅本地测试用）');
+  return { key: fs.readFileSync(keyPath), cert: fs.readFileSync(certPath) };
+}
+const server = https.createServer(ensureCert(), (req, res) => {
   let body = '';
   req.on('data', c => body += c);
   req.on('end', () => {

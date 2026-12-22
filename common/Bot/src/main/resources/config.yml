@@ -688,7 +688,7 @@ remote-management:
 # 端口填 0 表示关闭；token 为连接令牌（必须填写且不少于 16 字符才生效）。
 bridge:
   port: 28890
-  token: 'test-bridge-token-12345678'
+  token: '<bridge-token>'
   # 允许桥客户端远程执行本服控制台命令（安全敏感，默认关闭）。
   # 开启后 WebUI 与 QQ 端均可向任意已连接桥发送指令。
   allow-commands: false
