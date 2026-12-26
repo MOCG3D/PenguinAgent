@@ -32,6 +32,9 @@ import java.util.regex.Pattern;
 public class GroupMessageHandler extends ListenerHost {
     /** 入站 @ 标记：同时兼容旧格式 &lt;@id&gt; 与官方新格式 &lt;qqbot-at-user id="…" /&gt;。 */
     private static final Pattern MENTION_TAG = Pattern.compile("<qqbot-at-user\\s+id=\"[^\"]+\"\\s*/>|<@!?[^>]+>");
+    /** 引用消息上下文：msgId → 被引用消息的完整描述（聊天AI 触发时注入）。 */
+    private static final java.util.concurrent.ConcurrentHashMap<String, String> QUOTED_CONTEXT =
+        new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 入站 msg_id 去重（官方：相同 msg_id 可能多次推送，结合 msg_seq 去重）。 */
     private static final SeenMsgIds SEEN_MSG_IDS = new SeenMsgIds(4096, 5 * 60_000L);
@@ -241,6 +244,17 @@ public class GroupMessageHandler extends ListenerHost {
             if (!logText.trim().isEmpty()) {
                 agent.chatlog.GroupChatLog.record(groupId, senderName != null ? senderName : "QQ用户", logText.trim());
             }
+            // 媒体消息缓存：供后续引用（message_reference）回查
+            agent.events.MediaMessageCache.put(getRawMessageId(event),
+                senderName != null ? senderName : "QQ用户", plain, mediaTags.toString());
+        } catch (Throwable ignored) { }
+        // ── 引用消息解析：用户引用了一条语音/图片消息时，回查其媒体并注入提示
+        try {
+            String quoted = resolveQuotedMessage(event);
+            if (quoted != null && !quoted.isEmpty()) {
+                QUOTED_CONTEXT.put(getRawMessageId(event), quoted);
+                plugin.log_info("引用消息解析: " + quoted);
+            }
         } catch (Throwable ignored) { }
         // 群被动窗口固定为入站后 60 分钟
         agent.QClient.noteInbound(groupId, getRawMessageId(event));
@@ -269,15 +283,28 @@ public class GroupMessageHandler extends ListenerHost {
             case NOT_HANDLED: {
                 // 聊天 AI：只有「@机器人 + 非命令消息」才触发
                 boolean chatAiEnabled = plugin.getChatAiEnabled();
-                if (chatAiEnabled && isMentioningBot(event, content)) {
+                boolean mentioning = isMentioningBot(event, content);
+                if (!chatAiEnabled || !mentioning) {
+                    plugin.log_info("聊天AI未触发: enabled=" + chatAiEnabled + " mentioning=" + mentioning);
+                }
+                if (chatAiEnabled && mentioning) {
                     String mentionStripped = MENTION_TAG.matcher(content).replaceAll("").trim();
                     if (!mentionStripped.isEmpty()) {
                         final GroupMessageEvent finalEvent = event;
+                        // 引用上下文注入：用户引用了语音/图片/文本时，把被引用内容带进 AI
+                        String quoted = QUOTED_CONTEXT.remove(getRawMessageId(event));
+                        String aiInput = mentionStripped;
+                        if (quoted != null && !quoted.isEmpty()) {
+                            aiInput = "[引用] " + quoted + "\n[用户消息] " + mentionStripped;
+                            plugin.log_info("已注入引用上下文");
+                        }
+                        plugin.log_info("聊天AI已接手: " + aiInput);
+                        final String fInput = aiInput;
                         boolean handledByChatAi = agent.ai.ChatAiManager.handle(
                             plugin, groupId,
                             senderOpenId != null ? senderOpenId : "",
                             senderName != null ? senderName : "QQ用户",
-                            mentionStripped,
+                            fInput,
                             reply -> {
                                 agent.QClient.replyText(finalEvent, reply);
                                 return kotlin.Unit.INSTANCE;
@@ -573,6 +600,45 @@ public class GroupMessageHandler extends ListenerHost {
             }
         } catch (Throwable ignored) { }
         return null;
+    }
+
+    /**
+     * 解析引用消息：从 metadata 的 message_reference / message_scene.ext(msg_idx) 提取被引用消息 ID，
+     * 回查 MediaMessageCache 得到完整描述（含语音转写/图片 URL）。
+     */
+    private static String resolveQuotedMessage(GroupMessageEvent event) {
+        String refId = null;
+        try {
+            if (event instanceof BaseMessageEvent) {
+                com.alibaba.fastjson.JSONObject meta = ((BaseMessageEvent<?>) event).getMetadata();
+                if (meta != null) {
+                    com.alibaba.fastjson.JSONObject ref = meta.getJSONObject("message_reference");
+                    if (ref != null && ref.getString("message_id") != null) {
+                        refId = ref.getString("message_id");
+                    }
+                    if (refId == null && meta.getJSONObject("message_scene") != null) {
+                        com.alibaba.fastjson.JSONArray ext = meta.getJSONObject("message_scene").getJSONArray("ext");
+                        if (ext != null) {
+                            for (int i = 0; i < ext.size(); i++) {
+                                com.alibaba.fastjson.JSONObject e = ext.getJSONObject(i);
+                                if (e == null) continue;
+                                String k = e.getString("key");
+                                String v = e.getString("value");
+                                if ("msg_idx".equals(k) && v != null && !v.isEmpty()) {
+                                    refId = "IDX:" + v; // 索引型引用：按消息顺序回查
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) { }
+        if (refId == null) return null;
+        if (refId.startsWith("IDX:")) {
+            // 索引型：取该群最近媒体消息（简化：最近一条媒体消息即大概率是被引用的）
+            return MediaMessageCache.describeRecent();
+        }
+        return MediaMessageCache.describe(refId);
     }
 
     private static String getRawContent(GroupMessageEvent event) {
