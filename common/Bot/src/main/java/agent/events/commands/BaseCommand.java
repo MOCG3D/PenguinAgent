@@ -83,6 +83,11 @@ public abstract class BaseCommand {
 
     /** 处理群消息，返回消息是否被消费。 */
     public DispatchResult handleMessage(HuHoBot plugin, GroupMessageEvent event, boolean allowCustomFallback) {
+        // 网关未就绪（停服中/热重载中/断线中）：不再处理指令，避免向已禁用插件注册调度任务导致 IllegalPluginAccessException
+        if (!agent.QClient.isReady()) {
+            plugin.log_info("QQ 网关未就绪，忽略来自群聊的指令处理请求");
+            return DispatchResult.HANDLED;
+        }
         String content = getRawContent(event);
         if (content == null) return DispatchResult.NOT_HANDLED;
         // 去掉 @提及，保留前导 / 以便识别自定义命令快捷方式
@@ -205,7 +210,12 @@ public abstract class BaseCommand {
                 method.invoke(this, args);
             }
         } catch (InvocationTargetException e) {
-            plugin.log_error("指令方法 " + method.getName() + " 执行异常: " + e.getTargetException());
+            Throwable target = e.getTargetException();
+            if (target instanceof StackOverflowError) {
+                plugin.log_error("指令方法 " + method.getName() + " 发生 StackOverflowError（疑似无限递归），已安全拦截");
+            } else {
+                plugin.log_error("指令方法 " + method.getName() + " 执行异常: " + target);
+            }
         } catch (Exception e) {
             plugin.log_error("指令方法 " + method.getName() + " 调用失败: " + e);
         }

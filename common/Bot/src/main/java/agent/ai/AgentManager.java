@@ -159,7 +159,8 @@ public final class AgentManager {
                     .append("5. 命令帮助中的权限名仅用于说明。\n")
                     .append("6. 所有回复使用中文。\n")
                     .append("7. QQ 群管理操作已自动绑定当前群 group_openid。")
-                    .append("禁止询问 group_openid 或 member_openid。");
+                    .append("禁止询问 group_openid 或 member_openid。\n")
+                    .append(AGENT_SELF_GUARD_PROMPT);
                 if (AgentProTools.available(plugin)) sys.append(AgentProTools.promptLine());
                 if (!guide.isEmpty()) sys.append("\n\n以下是 Minecraft 命令语法速查：\n").append(guide);
                 session.messages.add(systemMessage(sys.toString()));
@@ -347,6 +348,23 @@ public final class AgentManager {
                 String functionName = function.getString("name");
                 if (functionName == null) continue;
                 JSONObject query = AgentTools.parseArguments(function.getString("arguments"));
+
+                // 同参重复调用死循环检测（StackOverflowError 根因之一）
+                String fingerprint = functionName + "?" + (function.getString("arguments") == null ? "" : function.getString("arguments"));
+                if (fingerprint.equals(lastToolFingerprint)) {
+                    sameToolRepeatCount++;
+                } else {
+                    lastToolFingerprint = fingerprint;
+                    sameToolRepeatCount = 1;
+                }
+                if (sameToolRepeatCount >= TOOL_LOOP_LIMIT) {
+                    plugin.log_error("Agent 检测到工具死循环: " + functionName + " 连续 " + sameToolRepeatCount + " 次同参调用，强制中止");
+                    session.messages.add(toolMessage(toolCallId,
+                        "系统检测到重复调用 " + functionName + " 已达 " + sameToolRepeatCount + " 次（疑似死循环），任务已强制中止。请换一种方式或向管理员反馈。"));
+                    sendToGroup(plugin, session, AgentMessageFormatter.error("检测到工具死循环（" + functionName + "），任务已中止"));
+                    finish(session);
+                    return;
+                }
 
                 if (!config.allowedTools.isEmpty() && !config.allowedTools.contains(functionName)) {
                     session.messages.add(toolMessage(toolCallId, "此工具不在管理员配置的 agent.tools 允许列表内。"));
@@ -1026,7 +1044,8 @@ public final class AgentManager {
         StringBuilder sys = new StringBuilder(base)
             .append("\n【会话环境】本会话来自 WebUI 网页指挥台：没有 QQ 群上下文，查询类工具与回复正常可用，")
             .append("但执行服务器命令/群管理操作会被安全拒绝（如需执行请在 QQ 群发起）。")
-            .append("回复依然使用中文，简洁清晰。");
+            .append("回复依然使用中文，简洁清晰。")
+            .append(AGENT_SELF_GUARD_PROMPT);
         if (AgentProTools.available(plugin)) sys.append(AgentProTools.promptLine());
         session.messages.add(systemMessage(sys.toString()));
         session.messages.add(userMessage("请帮我：" + task.trim()));
@@ -1339,6 +1358,21 @@ public final class AgentManager {
     public static void cancelAllSessions() {
         for (AgentSession session : SESSIONS.values()) cancelSession(session);
     }
+
+    /** 自调用防护提示词：阻止 AI 通过工具再调自身/任何 LLM 接口（无限自递归根因）。 */
+    private static final String AGENT_SELF_GUARD_PROMPT =
+        "\n8.【严格禁止】你绝对不能调用任何会再次请求大模型/聊天补全接口的工具或命令：" +
+        "不要用 run_command 执行 curl/python/node 等调用 AI API，" +
+        "不要用任何脚本工具发起 chat/completions 请求，" +
+        "不要尝试让另一个 AI 替你完成任务——你就是唯一的 AI。" +
+        "同类无意义重复调用（相同工具+相同参数连续 3 次）会被系统强制中止。\n";
+
+    /** 同参重复调用上限：相同 工具名+参数 连续出现达到此数量即判为死循环。 */
+    private static final int TOOL_LOOP_LIMIT = 3;
+
+    /** 最近一次工具调用指纹（用于同参重复检测）。 */
+    private static String lastToolFingerprint = "";
+    private static int sameToolRepeatCount = 0;
 
     private static JSONObject systemMessage(String content) {
         JSONObject out = new JSONObject();
