@@ -211,8 +211,35 @@ public class GroupMessageHandler extends ListenerHost {
         if (!isAllowedGroup(groupId)) return;
         try {
             String plain = MENTION_TAG.matcher(content).replaceAll("").trim();
-            if (!plain.isEmpty()) {
-                agent.chatlog.GroupChatLog.record(groupId, senderName != null ? senderName : "QQ用户", plain);
+            // 附件媒体也入聊天记录（语音/图片带 URL，供 AI 事后 transcribe/view 回看）
+            StringBuilder mediaTags = new StringBuilder();
+            try {
+                com.alibaba.fastjson.JSONArray atts = null;
+                if (event instanceof BaseMessageEvent) {
+                    atts = ((BaseMessageEvent<?>) event).getMetadata().getJSONArray("attachments");
+                }
+                if (atts != null) {
+                    for (int i = 0; i < atts.size(); i++) {
+                        com.alibaba.fastjson.JSONObject att = atts.getJSONObject(i);
+                        if (att == null) continue;
+                        String ct = att.getString("content_type") != null ? att.getString("content_type") : "";
+                        String u = att.getString("url");
+                        if (ct.contains("voice")) {
+                            String asr = att.getString("asr_refer_text");
+                            mediaTags.append("[语音").append(u != null ? " url=" + u : "")
+                                .append(asr != null && !asr.trim().isEmpty() ? " 转写:" + asr.trim() : " 未转写")
+                                .append("]");
+                        } else if (ct.startsWith("image/")) {
+                            mediaTags.append("[图片").append(u != null ? " url=" + u : "").append("]");
+                        } else if (ct.startsWith("video/")) {
+                            mediaTags.append("[视频").append(u != null ? " url=" + u : "").append("]");
+                        }
+                    }
+                }
+            } catch (Throwable ignored) { }
+            String logText = (plain.isEmpty() ? "" : plain) + (mediaTags.length() > 0 ? " " + mediaTags : "");
+            if (!logText.trim().isEmpty()) {
+                agent.chatlog.GroupChatLog.record(groupId, senderName != null ? senderName : "QQ用户", logText.trim());
             }
         } catch (Throwable ignored) { }
         // 群被动窗口固定为入站后 60 分钟

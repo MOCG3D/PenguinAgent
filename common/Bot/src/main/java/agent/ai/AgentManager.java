@@ -280,6 +280,8 @@ public final class AgentManager {
         JSONArray allTools = AgentTools.buildTools();
         if (config.memoryGraphEnabled) allTools.addAll(MemoryTools.definitions());
         if (mediaConfig.getImageReady() || mediaConfig.getOcrReady()) allTools.addAll(MediaTools.definitions());
+        // 群上下文工具：聊天历史/语音转写/图片查看（只读，Agent 与聊天 AI 共用）
+        allTools.addAll(agent.ai.GroupContextTools.definitions());
         agent.ai.AgentProTools.HuHoBotLike proLike = agent.ai.AgentProTools.like(plugin);
         boolean agentPro = agent.ai.AgentProTools.available(proLike);
         agent.ai.ExtensionBridge proBridge = agentPro ? proLike.getExtensionBridge() : null;
@@ -534,6 +536,14 @@ public final class AgentManager {
                     case AgentTools.TOOL_LIST_MEMORY: {
                         List<MemoryStore.Entry> items = lastN(MemoryStore.list(session.groupOpenId), 30);
                         session.messages.add(toolMessage(toolCallId, formatMemoryList(items, "本群暂无长期记忆")));
+                        break;
+                    }
+                    case agent.ai.GroupContextTools.TOOL_CHAT_HISTORY:
+                    case agent.ai.GroupContextTools.TOOL_TRANSCRIBE_VOICE:
+                    case agent.ai.GroupContextTools.TOOL_VIEW_IMAGE: {
+                        String output = agent.ai.GroupContextTools.execute(plugin, session.groupOpenId, functionName, query);
+                        session.messages.add(toolMessage(toolCallId, output));
+                        showFetchResult(plugin, session, new AgentTools.ToolResult("群上下文", output));
                         break;
                     }
                     case TtsManager.TOOL_SPEAK_TTS: {

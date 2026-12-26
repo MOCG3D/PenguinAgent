@@ -111,6 +111,11 @@ public final class MediaPipeline {
 
     /** 图片 → 文字描述。配置缺失或失败返回 null。 */
     public static String ocr(Config config, String imageUrl) {
+        return ocr(config, imageUrl, null);
+    }
+
+    /** 图片 → 文字/描述（可自定义提问 prompt）。配置缺失或失败返回 null。 */
+    public static String ocr(Config config, String imageUrl, String prompt) {
         if (!config.getOcrReady()) return null;
         byte[] bytes = download(imageUrl, 8 * 1024 * 1024);
         if (bytes == null) return null;
@@ -118,7 +123,8 @@ public final class MediaPipeline {
         JSONArray content = new JSONArray();
         JSONObject textPart = new JSONObject();
         textPart.put("type", "text");
-        textPart.put("text", "请把图片中的所有文字原样转录出来；如果没有文字，用一句话描述图片内容。");
+        textPart.put("text", prompt != null && !prompt.trim().isEmpty() ? prompt.trim()
+            : "请把图片中的所有文字原样转录出来；如果没有文字，用一句话描述图片内容。");
         content.add(textPart);
         JSONObject imagePart = new JSONObject();
         imagePart.put("type", "image_url");
