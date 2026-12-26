@@ -13,7 +13,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ChatAiManager {
     private static final String DEFAULT_PROMPT =
         "你是一个 Minecraft 服务器 QQ 群里的聊天助手，回答要简洁友好，默认使用中文。"
-        + "服务器相关问题（在线情况、玩法）可以用提供的工具查询；其余话题正常闲聊。";
+        + "服务器相关问题（在线情况、玩法）可以用提供的工具查询；其余话题正常闲聊。"
+        + "如果用户要求你用语音说话、朗读内容，或你想以口播形式回答，可以调用 speak_tts 工具发送语音消息；"
+        + "调用语音工具后不要再重复发一遍文字。";
 
     private static final Map<String, List<JSONObject>> SESSIONS = new ConcurrentHashMap<>();
     private static final Set<String> RUNNING = ConcurrentHashMap.newKeySet();
@@ -171,6 +173,11 @@ public final class ChatAiManager {
 
     private static JSONArray buildTools(agent.HuHoBot plugin, AgentConfig config) {
         JSONArray tools = new JSONArray();
+        // TTS 语音回复工具：配置可用即注册（AI 可选择用语音回答）
+        if (TtsManager.anyModelAvailable()) {
+            tools.add(TtsManager.speakTool(
+                "用语音消息回复用户。当用户要求语音/朗读，或内容适合口播时调用。mode: preset=预置音色, natural=按 description 描述生成音色, clone=克隆音色"));
+        }
         String provider = config.searchProvider.trim();
         if (!provider.isEmpty() && !"none".equals(provider)) {
             JSONObject parameters = new JSONObject();

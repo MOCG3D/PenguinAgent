@@ -25,6 +25,8 @@ public final class TtsManager {
     private static final List<String> PRESET_VOICES = Arrays.asList(
         "mimo_default（MiMo 默认女声）", "default_zh（中文女声）", "default_en（英文女声）");
     private static final Map<String, Integer> TURN_COUNTERS = new ConcurrentHashMap<>();
+    /** 当前 speak 调用的会话（群 openid），供二进制直传定位目标群。 */
+    private static final ThreadLocal<String> CURRENT_SESSION = new ThreadLocal<>();
     private static final Pattern PRIVATE_IP = Pattern.compile("://(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)");
 
     private TtsManager() { }
@@ -108,6 +110,16 @@ public final class TtsManager {
 
     public static TtsResult speak(String sessionKey, String mode, String text,
                                   String voice, String description, String voiceFile, String style) {
+        CURRENT_SESSION.set(sessionKey);
+        try {
+            return speak0(sessionKey, mode, text, voice, description, voiceFile, style);
+        } finally {
+            CURRENT_SESSION.remove();
+        }
+    }
+
+    private static TtsResult speak0(String sessionKey, String mode, String text,
+                                    String voice, String description, String voiceFile, String style) {
         if (text.trim().isEmpty()) return new TtsResult(false, "", "text 不能为空");
         int max = maxPerTurn();
         int left = remaining(sessionKey, max);
@@ -249,7 +261,7 @@ public final class TtsManager {
             return new TtsResult(true, publicBase + "/tts-cache/" + file.getName(), "");
         }
         if ("qq-upload".equals(uploadMode()) || (publicBase.trim().isEmpty() && !"url".equals(uploadMode()))) {
-            return uploadAudioToQQ(file);
+            return uploadAudioToQQ(CURRENT_SESSION.get(), file);
         }
         return new TtsResult(false, "", "未配置 tts.public-base-url，且 tts.upload-mode 不是 qq-upload");
     }
@@ -300,8 +312,16 @@ public final class TtsManager {
         }
     }
 
-    private static TtsResult uploadAudioToQQ(File file) {
-        agent.QClient.getStarter();
-        return new TtsResult(false, "", "未配置 tts.public-base-url。QQ 语音消息需要公网 URL 才能发送。");
+    private static TtsResult uploadAudioToQQ(String groupOpenId, File file) {
+        try {
+            byte[] audio = java.nio.file.Files.readAllBytes(file.toPath());
+            // 官方二进制直传通道（≤5MB）：base64 进 JSON 的 file_data；语音 file_type=3
+            String session = CURRENT_SESSION.get();
+            boolean ok = agent.QClient.sendGroupMediaBinary(session != null ? session : "", 3, file.getName(), audio);
+            if (ok) return new TtsResult(true, "", "");
+            return new TtsResult(false, "", "QQ 二进制直传语音失败（见服务端日志）");
+        } catch (Throwable error) {
+            return new TtsResult(false, "", "读取语音文件失败: " + error.getMessage());
+        }
     }
 }

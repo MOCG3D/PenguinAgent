@@ -893,6 +893,53 @@ public final class QClient {
     }
 
     /**
+     * 富媒体二进制直传（官方 v2「直接上传二进制数据」通道，≤5MB）。
+     * file_data 以 base64 放入 JSON（实测有效；multipart 表单会被 40093006 拒绝）。
+     * 两步法：先 srv_send_msg=false 拿 file_info，再 msg_type=7 被动发送（不占主动额度）。
+     *
+     * @param fileType 1=图片 2=视频 3=语音
+     * @return 发送成功 true
+     */
+    public static boolean sendGroupMediaBinary(String groupOpenId, int fileType, String fileName, byte[] data) {
+        agent.HuHoBot plugin = BotShared.getPlugin();
+        if (starter == null || !connectedReady) {
+            plugin.log_warning("QQ 机器人未就绪，二进制直传失败");
+            return false;
+        }
+        if (data == null || data.length == 0) return false;
+        if (data.length > 5 * 1024 * 1024) {
+            plugin.log_warning("二进制直传超 5MB（" + data.length + "B），官方要求改用分片/URL 上传");
+            return false;
+        }
+        try {
+            JSONObject upload = new JSONObject();
+            upload.put("file_type", fileType);
+            upload.put("file_name", fileName);
+            upload.put("file_data", java.util.Base64.getEncoder().encodeToString(data));
+            upload.put("srv_send_msg", false);
+            V2Result uploaded = starter.getBot().groupBaseV2.sendFile(groupOpenId, JSON.toJSONString(upload), Channel.SEND_MESSAGE_HEADERS);
+            String fileInfo = uploaded != null ? uploaded.getFile_info() : null;
+            if (fileInfo == null || fileInfo.trim().isEmpty()) {
+                plugin.log_warning("二进制直传未返回 file_info（file_type=" + fileType + "）");
+                return false;
+            }
+            V2MsgData payload = new V2MsgData().setMsg_type(7)
+                .setMedia(new V2MsgData.Media(fileInfo));
+            Pair<String, Integer> passive = !"active".equals(plugin.getSendPolicy())
+                ? takePassiveSlot(groupOpenId, null) : null;
+            if (passive != null) {
+                payload.setMsg_id(passive.getFirst()).setMsg_seq(passive.getSecond());
+            }
+            starter.getBot().groupBaseV2.send(groupOpenId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
+            plugin.log_info("二进制直传成功: " + fileName + " (" + data.length + "B, file_type=" + fileType + ")");
+            return true;
+        } catch (Exception error) {
+            plugin.log_error("二进制直传失败(" + fileName + "): " + error.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * TTS 语音发送：QQ 富媒体 file_type=3（语音），url 需公网可拉取。
      * 注意：官方要求语音为 silk 格式；wav/mp3 在部分平台环境可用，若被拒请配置 silk 转码。
      */
