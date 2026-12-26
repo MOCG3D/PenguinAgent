@@ -302,11 +302,25 @@ public final class AgentManager {
                     return;
                 }
                 AgentApiClient.AgentChatResult result;
-                try {
-                    result = client.chat(prepareMessages(session, config), tools);
-                } catch (Throwable error) {
-                    plugin.log_error("Agent AI 调用失败: " + error.getMessage());
-                    sendToGroup(plugin, session, AgentMessageFormatter.error(error.getMessage() != null ? error.getMessage() : "未知错误"));
+                // 网络抖动重试：proot 沙盒连接易被掐，自动重试最多 2 次
+                Throwable lastErr = null;
+                result = null;
+                for (int retry = 0; retry < 3; retry++) {
+                    try {
+                        result = client.chat(prepareMessages(session, config), tools);
+                        lastErr = null;
+                        break;
+                    } catch (Throwable error) {
+                        lastErr = error;
+                        if (retry < 2) {
+                            plugin.log_info("Agent AI 请求网络失败，3s 后重试(" + (retry + 1) + "/2): " + error.getMessage());
+                            try { Thread.sleep(3000); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+                        }
+                    }
+                }
+                if (lastErr != null || result == null) {
+                    plugin.log_error("Agent AI 调用失败（已重试）: " + (lastErr != null ? lastErr.getMessage() : "空结果"));
+                    sendToGroup(plugin, session, AgentMessageFormatter.error(lastErr != null && lastErr.getMessage() != null ? lastErr.getMessage() : "未知错误"));
                     finish(session);
                     return;
                 }

@@ -393,6 +393,16 @@ public final class MenuManager {
         Map<String, Boolean> commandList = plugin.getCommandList(groupId);
         Map<String, Boolean> menuList = plugin.getCommandMenuList(groupId);
         Map<String, Integer> priorities = plugin.getCommandMenuPriorities(groupId);
+        // 使用量排序：管理员未配置优先级、且该群累计使用达阈值时，按实际使用次数降序
+        if (priorities.isEmpty()
+            && agent.state.CommandUsageTracker.shouldSortByUsage(groupId)) {
+            Map<String, Long> usage = agent.state.CommandUsageTracker.usageSnapshot(groupId);
+            priorities = new java.util.LinkedHashMap<>();
+            int rank = 0;
+            for (Map.Entry<String, Long> e : usage.entrySet()) {
+                priorities.put(e.getKey(), rank++);
+            }
+        }
         boolean showAdminCommands = plugin.showAdminCommandsInMenu(groupId);
         List<RegisteredCommand> builtIn = new ArrayList<>();
         for (RegisteredCommand cmd : allBuiltInCommands) {

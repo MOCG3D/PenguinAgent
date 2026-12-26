@@ -63,12 +63,16 @@ public final class CommandMappingStore {
         for (Map.Entry<String, String> e : aliasMap.entrySet()) {
             if (e.getValue().equals(input0)) return e.getKey();
         }
-        // 模糊词：输入是某个映射新名的前缀（≥2 字符）且唯一命中 → 路由到该原名
+        // 模糊词：输入是某个映射新名的前缀（≥2 字符）且唯一命中 → 路由到该原名；
+        // 支持通配符 *（如 "帮*" 匹配所有以"帮"开头的映射新名，唯一命中才路由）
         if (input0.length() >= 2) {
             String fuzzy = null;
             int hits = 0;
+            boolean hasStar = input0.contains("*");
+            String prefix = hasStar ? input0.replace("*", "") : input0;
             for (Map.Entry<String, String> e : aliasMap.entrySet()) {
-                if (e.getValue().startsWith(input0)) {
+                boolean match = hasStar ? e.getValue().startsWith(prefix) : e.getValue().startsWith(input0);
+                if (match) {
                     fuzzy = e.getKey();
                     hits++;
                 }

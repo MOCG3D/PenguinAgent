@@ -136,6 +136,8 @@ public abstract class BaseCommand {
                     }
                 }
                 String params = cleaned.substring(command.length()).trim();
+                // 命令使用量统计（供指令面板按使用量排序）
+                try { agent.state.CommandUsageTracker.record(getGroupId(event), command); } catch (Throwable ignored) { }
                 invokeMethod(plugin, event, handler.method, params);
                 return DispatchResult.HANDLED;
             }

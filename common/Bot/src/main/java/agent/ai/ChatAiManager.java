@@ -27,9 +27,10 @@ public final class ChatAiManager {
                                  kotlin.jvm.functions.Function1<String, kotlin.Unit> reply) {
         AgentConfig config = config();
         if (config == null) {
-            plugin.log_warning("聊天 AI 已收到消息但配置不完整");
+            plugin.log_warning("聊天 AI 已收到消息但配置不完整（chat-ai.enabled/base-url/api-key 检查）");
             return false;
         }
+        plugin.log_info("聊天 AI 开始处理: " + content);
         if (!AiAccess.allow(plugin.getChatAiWhitelist(), plugin.getChatAiBlacklist(), senderOpenId, groupOpenId)) {
             return false;
         }
@@ -54,13 +55,28 @@ public final class ChatAiManager {
             String reply0 = null;
             for (int step = 0; step < 5; step++) {
                 AgentApiClient.AgentChatResult result;
-                try {
-                    result = client.chat(prepare(messages, plugin), tools);
-                } catch (Throwable error) {
-                    plugin.log_error("聊天 AI 调用失败: " + error.getMessage());
+                // 网络抖动重试：连接被掐（proot 沙盒常见）时自动重试最多 2 次，间隔 3s
+                AgentApiClient.AgentChatResult okResult = null;
+                Throwable lastError = null;
+                for (int retry = 0; retry < 3; retry++) {
+                    try {
+                        okResult = client.chat(prepare(messages, plugin), tools);
+                        lastError = null;
+                        break;
+                    } catch (Throwable error) {
+                        lastError = error;
+                        if (retry < 2) {
+                            plugin.log_info("聊天 AI 请求网络失败，3s 后重试(" + (retry + 1) + "/2): " + error.getMessage());
+                            try { Thread.sleep(3000); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+                        }
+                    }
+                }
+                if (lastError != null || okResult == null) {
+                    plugin.log_error("聊天 AI 调用失败（已重试）: " + (lastError != null ? lastError.getMessage() : "空结果"));
                     reply0 = null;
                     break;
                 }
+                result = okResult;
                 JSONArray calls = result.toolCalls;
                 if (calls == null || calls.isEmpty()) {
                     reply0 = result.content != null && !result.content.trim().isEmpty() ? result.content.trim() : null;
@@ -165,7 +181,7 @@ public final class ChatAiManager {
             return new AgentConfig(true, baseUrl.trim(), apiKey.trim(), m, mode,
                 false, "", "", AgentThinkVisibility.LOG, false, "",
                 new AgentContextConfig(4000, 20, "", 10),
-                null, 120, 15, 300, "", null, "", "", "", false, "",
+                null, 45, 15, 300, "", null, "", "", "", false, "",
                 plugin.getAgentExtraHeaders(), null, null, null, null, null, null, "chat",
                 false, "default", 0);
         } catch (Throwable t) {
