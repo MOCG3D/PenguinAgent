@@ -989,6 +989,30 @@ public final class QClient {
         }
     }
 
+    /**
+     * 发送 V2 消息并在 msg_seq 去重（40054005）时自动 seq+1 重试（最多 3 次）。
+     * 场景：同一消息的多条被动回复（语音+文本等）在并发下 seq 分配与 QQ 侧计数错位。
+     */
+    private static boolean sendWithSeqRetry(String groupId, V2MsgData payload) {
+        int maxAttempts = 3;
+        for (int attempt = 0; attempt < maxAttempts; attempt++) {
+            try {
+                starter.getBot().groupBaseV2.send(groupId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
+                return true;
+            } catch (Exception error) {
+                String msg = error.getMessage() == null ? "" : error.getMessage();
+                Integer seq = payload.getMsg_seq();
+                if (msg.contains("40054005") && seq != null && attempt < maxAttempts - 1) {
+                    payload.setMsg_seq(seq + 1);
+                    BotShared.getPlugin().log_info("msg_seq=" + seq + " 被去重，尝试 seq=" + (seq + 1));
+                    continue;
+                }
+                throw error;
+            }
+        }
+        return false;
+    }
+
     /** 回复指定群消息并发送普通文本。 */
     public static boolean replyText(GroupMessageEvent event, String text) {
         agent.HuHoBot plugin = BotShared.getPlugin();
@@ -1002,8 +1026,7 @@ public final class QClient {
         V2MsgData payload = new V2MsgData().setContent(text);
         attachPassive(payload, groupId, messageId);
         try {
-            starter.getBot().groupBaseV2.send(groupId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
-            return true;
+            return sendWithSeqRetry(groupId, payload);
         } catch (Exception error) {
             plugin.log_error("回复文本失败: " + error.getMessage());
             return false;
@@ -1021,8 +1044,7 @@ public final class QClient {
         V2MsgData payload = new V2MsgData().setContent(text);
         attachPassive(payload, groupOpenId, messageId);
         try {
-            starter.getBot().groupBaseV2.send(groupOpenId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS);
-            return true;
+            return sendWithSeqRetry(groupOpenId, payload);
         } catch (Exception error) {
             plugin.log_error("回复文本失败: " + error.getMessage());
             return false;
