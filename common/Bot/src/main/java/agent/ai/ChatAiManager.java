@@ -74,6 +74,17 @@ public final class ChatAiManager {
                     if (function == null) continue;
                     String name = function.getString("name");
                     if (name == null) continue;
+                    if ("speak_tts".equals(name)) {
+                        // 语音工具执行成功即结束本轮（防止 AI 连续再调 TTS 造成重复语音）
+                        JSONObject spArgs = AgentTools.parseArguments(function.getString("arguments"));
+                        String output = executeChatTool(plugin, config, name, spArgs, groupOpenId);
+                        messages.add(toolMsg(call.getString("id") != null ? call.getString("id") : "call_" + i, output));
+                        if (output.startsWith("语音已发送")) {
+                            reply0 = null; // 语音已直接送达，不再补文字
+                            break;
+                        }
+                        continue;
+                    }
                     JSONObject args = AgentTools.parseArguments(function.getString("arguments"));
                     String output = executeChatTool(plugin, config, name, args, groupOpenId);
                     messages.add(toolMsg(call.getString("id") != null ? call.getString("id") : "call_" + i, output));

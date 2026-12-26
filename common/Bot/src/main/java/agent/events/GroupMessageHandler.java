@@ -162,7 +162,17 @@ public class GroupMessageHandler extends ListenerHost {
         }
         String groupId = getGroupId(event);
         String content = getRawContent(event);
-        if (content == null) return;
+        // ── 语音消息劫持：content 为空/纯空白但附件带语音转写（asr_refer_text）时，
+        // 用转写文本作为消息内容继续处理（语音天然不带 @，视为已 @ 机器人）。
+        // QQ 自带转写优先（不耗自己 ASR 额度）；无转写时回退 media.asr 配置通路。
+        if (content == null || content.replaceAll("<qqbot-at-user\\s+id=\"[^\"]+\"\\s*/>|<@!?[^>]+>", "").trim().isEmpty()) {
+            String asrFallback = extractVoiceAsrText(event);
+            if (asrFallback != null && !asrFallback.trim().isEmpty()) {
+                content = asrFallback.trim();
+                plugin.log_info("语音消息已转文本并进入处理流: " + content);
+            }
+        }
+        if (content == null || content.trim().isEmpty()) return;
 
         // 缓存发送者昵称（每次收到消息都更新）
         String senderName = getSenderUsername(event);
@@ -506,6 +516,36 @@ public class GroupMessageHandler extends ListenerHost {
         } catch (Throwable ignored) { }
         try { return event.getGroupId(); } catch (Throwable ignored) { }
         return "";
+    }
+
+    /** 提取语音附件的转写文本：QQ 自带 asr_refer_text 优先，缺失回退 media.asr 配置通路。 */
+    private static String extractVoiceAsrText(GroupMessageEvent event) {
+        try {
+            com.alibaba.fastjson.JSONArray attachments = null;
+            if (event instanceof BaseMessageEvent) {
+                attachments = ((BaseMessageEvent<?>) event).getMetadata().getJSONArray("attachments");
+            }
+            if (attachments == null) return null;
+            for (int i = 0; i < attachments.size(); i++) {
+                com.alibaba.fastjson.JSONObject att = attachments.getJSONObject(i);
+                if (att == null) continue;
+                String contentType = att.getString("content_type") != null ? att.getString("content_type") : "";
+                if (!contentType.contains("voice")) continue;
+                String asr = att.getString("asr_refer_text");
+                if (asr != null && !asr.trim().isEmpty()) return asr.trim();
+                // 无 QQ 转写（例如魔音/变声语音）：走配置的 ASR 通路
+                String url = att.getString("url");
+                if (url != null && url.startsWith("https")) {
+                    agent.provider.ConfigProvider mediaPlugin = agent.provider.BotShared.getPluginOrNull();
+                    agent.ai.MediaPipeline.Config mediaConfig = mediaPlugin != null
+                        ? agent.ai.MediaPipeline.fromProvider(mediaPlugin)
+                        : new agent.ai.MediaPipeline.Config();
+                    String text = agent.ai.MediaPipeline.transcribe(mediaConfig, url);
+                    if (text != null && !text.trim().isEmpty()) return text.trim();
+                }
+            }
+        } catch (Throwable ignored) { }
+        return null;
     }
 
     private static String getRawContent(GroupMessageEvent event) {
