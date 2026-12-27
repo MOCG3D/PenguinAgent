@@ -283,6 +283,8 @@ public final class AgentManager {
         if (mediaConfig.getImageReady() || mediaConfig.getOcrReady()) allTools.addAll(MediaTools.definitions());
         // 群上下文工具：聊天历史/语音转写/图片查看（只读，Agent 与聊天 AI 共用）
         allTools.addAll(agent.ai.GroupContextTools.definitions());
+        // 创作工具：函数绘图/SVG（Agent 也有）
+        allTools.addAll(agent.ai.CreativeTools.definitions());
         agent.ai.AgentProTools.HuHoBotLike proLike = agent.ai.AgentProTools.like(plugin);
         boolean agentPro = agent.ai.AgentProTools.available(proLike);
         agent.ai.ExtensionBridge proBridge = agentPro ? proLike.getExtensionBridge() : null;
@@ -551,6 +553,13 @@ public final class AgentManager {
                     case AgentTools.TOOL_LIST_MEMORY: {
                         List<MemoryStore.Entry> items = lastN(MemoryStore.list(session.groupOpenId), 30);
                         session.messages.add(toolMessage(toolCallId, formatMemoryList(items, "本群暂无长期记忆")));
+                        break;
+                    }
+                    case agent.ai.CreativeTools.TOOL_PLOT_FUNCTION:
+                    case agent.ai.CreativeTools.TOOL_GENERATE_SVG: {
+                        String output = agent.ai.CreativeTools.execute(plugin, session.groupOpenId, functionName, query);
+                        session.messages.add(toolMessage(toolCallId, output));
+                        showFetchResult(plugin, session, new AgentTools.ToolResult("创作", output));
                         break;
                     }
                     case agent.ai.GroupContextTools.TOOL_CHAT_HISTORY:

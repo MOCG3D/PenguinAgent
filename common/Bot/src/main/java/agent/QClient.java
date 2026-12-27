@@ -1023,11 +1023,24 @@ public final class QClient {
         if (text.trim().isEmpty()) return false;
         String groupId = event.getGroupOpenId() != null ? event.getGroupOpenId() : event.getGroupId();
         String messageId = event.getRawMessage().getId() == null ? "" : event.getRawMessage().getId();
-        V2MsgData payload = new V2MsgData().setContent(text);
+        V2MsgData payload = looksLikeMarkdown(text)
+            ? new V2MsgData().setMsg_type(2).setMarkdown(new Markdown().setContent(text))
+            : new V2MsgData().setContent(text);
         attachPassive(payload, groupId, messageId);
         try {
             return sendWithSeqRetry(groupId, payload);
         } catch (Exception error) {
+            // markdown 可能被风控（未过审内容含链接等），回退纯文本重发
+            if (payload.getMsg_type() != null && payload.getMsg_type() == 2) {
+                try {
+                    V2MsgData plain = new V2MsgData().setContent(text);
+                    attachPassive(plain, groupId, messageId);
+                    return sendWithSeqRetry(groupId, plain);
+                } catch (Exception e2) {
+                    plugin.log_error("回复文本失败(markdown+纯文本回退): " + e2.getMessage());
+                    return false;
+                }
+            }
             plugin.log_error("回复文本失败: " + error.getMessage());
             return false;
         }
@@ -1041,14 +1054,35 @@ public final class QClient {
             return false;
         }
         if (text.trim().isEmpty()) return false;
-        V2MsgData payload = new V2MsgData().setContent(text);
+        V2MsgData payload = looksLikeMarkdown(text)
+            ? new V2MsgData().setMsg_type(2).setMarkdown(new Markdown().setContent(text))
+            : new V2MsgData().setContent(text);
         attachPassive(payload, groupOpenId, messageId);
         try {
             return sendWithSeqRetry(groupOpenId, payload);
         } catch (Exception error) {
+            if (payload.getMsg_type() != null && payload.getMsg_type() == 2) {
+                try {
+                    V2MsgData plain = new V2MsgData().setContent(text);
+                    attachPassive(plain, groupOpenId, messageId);
+                    return sendWithSeqRetry(groupOpenId, plain);
+                } catch (Exception e2) {
+                    plugin.log_error("回复文本失败(markdown+纯文本回退): " + e2.getMessage());
+                    return false;
+                }
+            }
             plugin.log_error("回复文本失败: " + error.getMessage());
             return false;
         }
+    }
+
+    /** 是否像 Markdown：含标题/列表/表格/代码块/粗体等典型语法才走 md 通道，避免普通句子误用。 */
+    private static boolean looksLikeMarkdown(String text) {
+        if (text == null) return false;
+        return text.contains("\n#") || text.startsWith("#") || text.contains("\n- ")
+            || text.contains("\n* ") || text.contains("\n1. ") || text.contains("**")
+            || text.contains("```") || text.contains("|") && text.contains("\n|")
+            || text.contains("## ");
     }
 
     /** 使用消息快照字段回复 Markdown。 */

@@ -207,6 +207,8 @@ public final class ChatAiManager {
         }
         // 群上下文工具：看聊天历史/转写语音/查看图片（只读，聊天 AI 与 Agent 共用）
         tools.addAll(GroupContextTools.definitions());
+        // 创作工具：函数绘图/SVG 生成（生成后自检并发送）
+        tools.addAll(CreativeTools.definitions());
         String provider = config.searchProvider.trim();
         if (!provider.isEmpty() && !"none".equals(provider)) {
             JSONObject parameters = new JSONObject();
@@ -259,6 +261,10 @@ public final class ChatAiManager {
             case "memory_search": case "memory_read": case "memory_write": case "memory_link": {
                 if (!config.isMemoryGraphEnabled()) return "记忆库未启用。";
                 return MemoryTools.execute(plugin, config.memoryGraphBank, name, args).getAiText();
+            }
+            case CreativeTools.TOOL_PLOT_FUNCTION:
+            case CreativeTools.TOOL_GENERATE_SVG: {
+                return CreativeTools.execute(plugin, groupOpenId, name, args);
             }
             case GroupContextTools.TOOL_CHAT_HISTORY:
             case GroupContextTools.TOOL_TRANSCRIBE_VOICE:

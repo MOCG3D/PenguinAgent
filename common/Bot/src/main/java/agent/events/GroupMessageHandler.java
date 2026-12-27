@@ -103,6 +103,7 @@ public class GroupMessageHandler extends ListenerHost {
         registerCommand(new MotdCommands());
         registerCommand(new BindingCommands());
         registerCommand(new InventoryCommands());
+        registerCommand(new agent.events.commands.RecallCommands());
         registerCommand(new agent.ai.ChatAiCommands());
         registerCommand(new ChatLogCommands());
     }
@@ -165,22 +166,22 @@ public class GroupMessageHandler extends ListenerHost {
         }
         String groupId = getGroupId(event);
         String content = getRawContent(event);
-        // ── 语音消息劫持：content 为空/纯空白但附件带语音转写（asr_refer_text）时，
-        // 用转写文本作为消息内容继续处理（语音天然不带 @，视为已 @ 机器人）。
-        // QQ 自带转写优先（不耗自己 ASR 额度）；无转写时回退 media.asr 配置通路。
-        boolean voiceOrigin = false; // 语音来源：绕过 @ 要求直接进聊天AI
+        // ── 语音/图片消息：转写与媒体描述仅【入聊天记录】（供 AI 事后 get_chat_history 回看），
+        // 【不自动触发聊天AI】——只有 @机器人 或 引用信息 才触发（用户规则）。
+        // QQ 自带转写优先（不耗 ASR 额度）；魔音/变声无转写时走 media.asr 配置通路。
         String mediaDesc = ""; // 媒体标记（语音/图片/视频），供聊天记录与 AI 回看
-        if (content == null || content.replaceAll("<qqbot-at-user\\s+id=\"[^\"]+\"\\s*/>|<@!?[^>]+>", "").trim().isEmpty()) {
-            String asrFallback = extractVoiceAsrText(event);
-            if (asrFallback != null && !asrFallback.trim().isEmpty()) {
-                content = asrFallback.trim();
-                voiceOrigin = true;
-                plugin.log_info("语音消息已转文本并进入处理流: " + content);
-            }
+        String asrText = extractVoiceAsrText(event);
+        if (asrText != null && !asrText.trim().isEmpty()) {
+            plugin.log_info("语音已转写（仅记录，不触发AI）: " + asrText.trim());
         }
-        // 媒体附件描述（图片/视频/无转写语音）——纯媒体消息 content 可能为空，这里兜底成可记录内容
         mediaDesc = describeAttachments(event);
+        // 语音转写补进媒体标记（若 describeAttachments 未带出转写）
+        if (asrText != null && !asrText.trim().isEmpty() && !mediaDesc.contains("转写:")) {
+            if (mediaDesc.isEmpty()) mediaDesc = "[语音 转写:" + asrText.trim() + "]";
+            else mediaDesc = mediaDesc.replace("未转写", "转写:" + asrText.trim());
+        }
         if ((content == null || content.trim().isEmpty()) && !mediaDesc.isEmpty()) {
+            // 纯媒体消息：内容用媒体标记占位，走记录但不触发 AI（无 @）
             content = mediaDesc;
         }
         if (content == null || content.trim().isEmpty()) return;
@@ -266,7 +267,7 @@ public class GroupMessageHandler extends ListenerHost {
             case NOT_HANDLED: {
                 // 聊天 AI：只有「@机器人 + 非命令消息」才触发
                 boolean chatAiEnabled = plugin.getChatAiEnabled();
-                boolean mentioning = isMentioningBot(event, content) || voiceOrigin;
+                boolean mentioning = isMentioningBot(event, content);
                 if (!chatAiEnabled || !mentioning) {
                     plugin.log_info("聊天AI未触发: enabled=" + chatAiEnabled + " mentioning=" + mentioning);
                 }
