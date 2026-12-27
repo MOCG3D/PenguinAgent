@@ -58,12 +58,15 @@ object MediaPipeline {
     }
 
     /** 图片 → 文字描述。配置缺失或失败返回 null（调用方保留 [图片] 占位）。 */
-    fun ocr(config:Config,imageUrl:String):String?{
+    fun ocr(config:Config,imageUrl:String):String?=ocr(config,imageUrl,null)
+
+    /** 图片 → 文字/描述（可自定义提问 prompt）。配置缺失或失败返回 null。 */
+    fun ocr(config:Config,imageUrl:String,prompt:String?):String?{
         if(!config.ocrReady)return null
         val bytes=download(imageUrl,8*1024*1024)?:return null
         val dataUrl="data:image/png;base64,"+Base64.getEncoder().encodeToString(bytes)
         val content=com.alibaba.fastjson.JSONArray().apply{
-            add(JSONObject().apply{put("type","text");put("text","请把图片中的所有文字原样转录出来；如果没有文字，用一句话描述图片内容。")})
+            add(JSONObject().apply{put("type","text");put("text",if(!prompt.isNullOrBlank())prompt.trim() else "请把图片中的所有文字原样转录出来；如果没有文字，用一句话描述图片内容。")})
             add(JSONObject().apply{put("type","image_url");put("image_url",JSONObject().apply{put("url",dataUrl)})})
         }
         return chat(config.ocrBaseUrl,config.ocrKey,config.ocrModel,content)?.trim()?.takeIf{it.isNotEmpty()}

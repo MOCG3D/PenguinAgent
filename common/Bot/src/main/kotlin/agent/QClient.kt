@@ -580,6 +580,86 @@ object QClient {
     }
 
     /**
+     * 富媒体二进制直传（官方 v2「直接上传二进制数据」通道，≤5MB）。
+     * file_data 以 base64 放入 JSON（实测有效；multipart 表单会被 40093006 拒绝）。
+     * 两步法：先 srv_send_msg=false 拿 file_info，再 msg_type=7 被动发送（不占主动额度）。
+     */
+    fun sendGroupMediaBinary(groupOpenId: String, fileType: Int, fileName: String, data: ByteArray): Boolean {
+        val plugin = BotShared.getPlugin()
+        if (!::starter.isInitialized || !connectedReady) {
+            plugin.log_warning("QQ 机器人未就绪，二进制直传失败")
+            return false
+        }
+        if (data.isEmpty()) return false
+        if (data.size > 5 * 1024 * 1024) {
+            plugin.log_warning("二进制直传超 5MB（${data.size}B），官方要求改用分片/URL 上传")
+            return false
+        }
+        return try {
+            val upload = JSONObject().apply {
+                put("file_type", fileType)
+                put("file_name", fileName)
+                put("file_data", java.util.Base64.getEncoder().encodeToString(data))
+                put("srv_send_msg", false)
+            }
+            val uploaded = starter.bot.groupBaseV2.sendFile(
+                groupOpenId, JSON.toJSONString(upload), Channel.SEND_MESSAGE_HEADERS
+            )
+            val fileInfo = uploaded?.file_info
+            if (fileInfo.isNullOrBlank()) {
+                plugin.log_warning("二进制直传未返回 file_info（file_type=$fileType）")
+                return false
+            }
+            val payload = V2MsgData().setMsg_type(7)
+                .setMedia(V2MsgData.Media(fileInfo))
+            val passive = if (plugin.getSendPolicy() != "active") takePassiveSlot(groupOpenId, null) else null
+            passive?.let {
+                payload.setMsg_id(it.first).setMsg_seq(it.second)
+            }
+            starter.bot.groupBaseV2.send(
+                groupOpenId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS
+            )
+            plugin.log_info("二进制直传成功: $fileName (${data.size}B, file_type=$fileType)")
+            true
+        } catch (error: Exception) {
+            plugin.log_error("二进制直传失败($fileName): ${error.message}")
+            false
+        }
+    }
+
+    /** 发送 V2 消息并在 msg_seq 去重（40054005）时自动 seq+1 重试（最多 3 次）。 */
+    private fun sendWithSeqRetry(groupId: String, payload: V2MsgData): Boolean {
+        val maxAttempts = 3
+        for (attempt in 0 until maxAttempts) {
+            try {
+                starter.bot.groupBaseV2.send(
+                    groupId, JSON.toJSONString(payload), Channel.SEND_MESSAGE_HEADERS
+                )
+                return true
+            } catch (error: Exception) {
+                val msg = error.message ?: ""
+                val seq = payload.msg_seq
+                if (msg.contains("40054005") && seq != null && attempt < maxAttempts - 1) {
+                    payload.setMsg_seq(seq + 1)
+                    BotShared.getPlugin().log_info("msg_seq=$seq 被去重，尝试 seq=${seq + 1}")
+                    continue
+                }
+                throw error
+            }
+        }
+        return false
+    }
+
+    /** 是否像 Markdown：含标题/列表/表格/代码块/粗体等典型语法才走 md 通道。 */
+    private fun looksLikeMarkdown(text: String): Boolean {
+        if (text.isEmpty()) return false
+        return "\n#" in text || text.startsWith("#") || "\n- " in text
+            || "\n* " in text || "\n1. " in text || "**" in text
+            || "```" in text || ("|" in text && "\n|" in text)
+            || "## " in text
+    }
+
+    /**
      * TTS 语音发送：QQ 富媒体 file_type=3（语音），url 需公网可拉取。
      * 注意：官方要求语音为 silk 格式；wav/mp3 在部分平台环境可用，若被拒请配置 silk 转码。
      */
@@ -618,19 +698,26 @@ object QClient {
         if (text.isBlank()) return false
         val groupId = event.groupOpenId ?: event.groupId
         val messageId = event.rawMessage.id.orEmpty()
-        val payload = V2MsgData()
-            .setContent(text)
-            .also { attachPassive(it, groupId, messageId) }
+        val payload = if (looksLikeMarkdown(text))
+            V2MsgData().setMsg_type(2).setMarkdown(Markdown().setContent(text))
+        else V2MsgData().setContent(text)
+        payload.also { attachPassive(it, groupId, messageId) }
         return try {
-            starter.bot.groupBaseV2.send(
-                groupId,
-                JSON.toJSONString(payload),
-                Channel.SEND_MESSAGE_HEADERS
-            )
-            true
+            sendWithSeqRetry(groupId, payload)
         } catch (error: Exception) {
-            plugin.log_error("回复文本失败: ${error.message}")
-            false
+            if (payload.msg_type != null && payload.msg_type == 2) {
+                try {
+                    val plain = V2MsgData().setContent(text)
+                    plain.also { attachPassive(it, groupId, messageId) }
+                    sendWithSeqRetry(groupId, plain)
+                } catch (e2: Exception) {
+                    plugin.log_error("回复文本失败(markdown+纯文本回退): ${e2.message}")
+                    false
+                }
+            } else {
+                plugin.log_error("回复文本失败: ${error.message}")
+                false
+            }
         }
     }
 
@@ -647,16 +734,12 @@ object QClient {
             return false
         }
         if (text.isBlank()) return false
-        val payload = V2MsgData()
-            .setContent(text)
-            .also { attachPassive(it, groupOpenId, messageId) }
+        val payload = if (looksLikeMarkdown(text))
+            V2MsgData().setMsg_type(2).setMarkdown(Markdown().setContent(text))
+        else V2MsgData().setContent(text)
+        payload.also { attachPassive(it, groupOpenId, messageId) }
         return try {
-            starter.bot.groupBaseV2.send(
-                groupOpenId,
-                JSON.toJSONString(payload),
-                Channel.SEND_MESSAGE_HEADERS
-            )
-            true
+            sendWithSeqRetry(groupOpenId, payload)
         } catch (error: Exception) {
             plugin.log_error("回复文本失败: ${error.message}")
             false

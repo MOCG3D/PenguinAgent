@@ -57,6 +57,9 @@ object AgentTools {
 
     /** 获取机器人群内状态 */
     const val TOOL_GET_BOT_STATE = "get_bot_state"
+    const val TOOL_GET_GROUP_ANNOUNCES = "get_group_announces"
+    const val TOOL_GET_USER_INFO = "get_user_info"
+    const val TOOL_AT_ALL_MEMBERS = "at_all_members"
 
     /** 拉取入群申请列表 */
     const val TOOL_GET_JOIN_REQUESTS = "get_join_requests"
@@ -87,6 +90,11 @@ object AgentTools {
 
     /** 修改入群自动审批策略的白名单号码 */
     const val TOOL_UPDATE_WHITELIST_USERS = "update_whitelist_users"
+    const val TOOL_KICK_MEMBER = "kick_member"
+    const val TOOL_BLACKLIST_ADD = "blacklist_add"
+    const val TOOL_BLACKLIST_REMOVE = "blacklist_remove"
+    const val TOOL_BLACKLIST_LIST = "blacklist_list"
+    const val TOOL_RECALL_MESSAGE = "recall_message"
 
     const val TOOL_CALCULATE = "calculate"
     const val TOOL_RANDOM_CHOICE = "random_choice"
@@ -370,6 +378,19 @@ object AgentTools {
             "strategy_id" to "策略 ID",
             "op" to "操作：add=新增，del=删除",
             "users" to "QQ 号码列表（字符串数组）"
+        )))
+        add(toolDef(TOOL_KICK_MEMBER, "将指定成员移出群聊（踢人）。需要机器人为群管理员；群主/管理员不可被踢。", mapOf(
+            "member_openid" to "要踢出的成员 openid"
+        )))
+        add(toolDef(TOOL_BLACKLIST_ADD, "将指定用户加入本群黑名单（其消息将被忽略并阻止其入群申请）。", mapOf(
+            "user_openid" to "要拉黑的用户 openid"
+        )))
+        add(toolDef(TOOL_BLACKLIST_REMOVE, "将指定用户移出本群黑名单。", mapOf(
+            "user_openid" to "要移出的用户 openid"
+        )))
+        add(toolDef(TOOL_BLACKLIST_LIST, "列出本群黑名单中的全部用户。", mapOf<String, String>()))
+        add(toolDef(TOOL_RECALL_MESSAGE, "撤回一条消息（需要消息 ID；机器人仅能撤回自己与普通成员的消息）。", mapOf(
+            "message_id" to "要撤回的消息 ID"
         )))
     }
 
@@ -790,4 +811,12 @@ object AgentTools {
             })
         }
     }
+
+    /** 群管理工具名集合（供 GroupManagementTools 过滤）。 */
+    val GROUP_MANAGEMENT_TOOL_NAMES: Set<String> = setOf(
+        TOOL_GET_GROUP_INFO, TOOL_GET_BOT_STATE, TOOL_GET_GROUP_ANNOUNCES,
+        TOOL_GET_USER_INFO, TOOL_AT_ALL_MEMBERS, TOOL_GET_JOIN_REQUESTS,
+        TOOL_APPROVE_JOIN_REQUEST, TOOL_GET_MUTE_STATUS, TOOL_SET_MEMBER_MUTE,
+        TOOL_KICK_MEMBER, TOOL_BLACKLIST_ADD, TOOL_BLACKLIST_REMOVE,
+        TOOL_BLACKLIST_LIST, TOOL_RECALL_MESSAGE)
 }
