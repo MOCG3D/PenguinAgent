@@ -452,3 +452,5 @@ remote-management:
 bridge:
   port: 0
   token: ''
+
+# 聊天AI 群管理工具开关在 ai.yml 的 chat-ai.group-management.enabled（默认 false）。

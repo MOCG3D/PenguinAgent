@@ -209,6 +209,11 @@ public final class ChatAiManager {
         tools.addAll(GroupContextTools.definitions());
         // 创作工具：函数绘图/SVG 生成（生成后自检并发送）
         tools.addAll(CreativeTools.definitions());
+        // 群管理工具（聊天AI 默认不含；仅当 chat-ai.group-management.enabled 时开放，
+        // 且仍受下层配置启用限制——双层控制）
+        if (plugin.getChatAiGroupManagementEnabled()) {
+            tools.addAll(GroupManagementTools.definitions());
+        }
         String provider = config.searchProvider.trim();
         if (!provider.isEmpty() && !"none".equals(provider)) {
             JSONObject parameters = new JSONObject();

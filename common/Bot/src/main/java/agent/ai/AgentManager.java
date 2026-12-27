@@ -597,6 +597,22 @@ public final class AgentManager {
                     case AgentTools.TOOL_UPDATE_AUTO_APPROVE_POLICY:
                     case AgentTools.TOOL_DELETE_AUTO_APPROVE_POLICY:
                     case AgentTools.TOOL_EXECUTE_AUTO_APPROVE_POLICY:
+                    case AgentTools.TOOL_KICK_MEMBER:
+                    case AgentTools.TOOL_BLACKLIST_ADD:
+                    case AgentTools.TOOL_BLACKLIST_REMOVE:
+                    case AgentTools.TOOL_BLACKLIST_LIST:
+                    case AgentTools.TOOL_RECALL_MESSAGE: {
+                        boolean needsApproval2 = DANGEROUS_TOOLS.contains(functionName);
+                        if (needsApproval2 && config.commandMode == AgentCommandMode.MANUAL) {
+                            String desc2 = describeToolAction(session, functionName, query);
+                            requestToolApproval(plugin, session, toolCallId, functionName, query);
+                            return;
+                        }
+                        String out2 = executeGroupContextTool(plugin, session, functionName, query);
+                        session.messages.add(toolMessage(toolCallId, out2));
+                        showFetchResult(plugin, session, new AgentTools.ToolResult("群管理", out2));
+                        break;
+                    }
                     case AgentTools.TOOL_UPDATE_WHITELIST_USERS: {
                         boolean needsApproval = DANGEROUS_TOOLS.contains(functionName);
                         if (needsApproval && config.commandMode == AgentCommandMode.MANUAL) {
@@ -634,7 +650,9 @@ public final class AgentManager {
         AgentTools.TOOL_SET_MEMBER_MUTE, AgentTools.TOOL_APPROVE_JOIN_REQUEST,
         AgentTools.TOOL_CREATE_AUTO_APPROVE_POLICY, AgentTools.TOOL_UPDATE_AUTO_APPROVE_POLICY,
         AgentTools.TOOL_DELETE_AUTO_APPROVE_POLICY, AgentTools.TOOL_EXECUTE_AUTO_APPROVE_POLICY,
-        AgentTools.TOOL_UPDATE_WHITELIST_USERS, AgentTools.TOOL_AT_ALL_MEMBERS));
+        AgentTools.TOOL_UPDATE_WHITELIST_USERS, AgentTools.TOOL_AT_ALL_MEMBERS,
+        AgentTools.TOOL_KICK_MEMBER, AgentTools.TOOL_BLACKLIST_ADD,
+        AgentTools.TOOL_BLACKLIST_REMOVE, AgentTools.TOOL_RECALL_MESSAGE));
 
     private static <T> List<T> lastN(List<T> list, int n) {
         return list.size() <= n ? list : list.subList(list.size() - n, list.size());
@@ -848,6 +866,52 @@ public final class AgentManager {
     private static String s(String v) { return v != null ? v : "?"; }
 
     /** 执行 QQ 群管理工具并回填结果。 */
+    /** 群管理扩展工具执行：踢人/黑名单/撤回。返回给 AI 的结果文本。 */
+    private static String executeGroupContextTool(HuHoBot plugin, AgentSession session,
+                                                  String functionName, JSONObject query) {
+        io.github.kloping.qqbot.Starter starter = QClient.getStarter();
+        if (starter == null) return "QQ Bot 未启动，无法执行群管理操作。";
+        String groupOpenId = session.groupOpenId;
+        switch (functionName) {
+            case AgentTools.TOOL_KICK_MEMBER: {
+                String member = orEmpty(query.getString("member_openid")).trim();
+                if (member.isEmpty()) return "缺少 member_openid。";
+                // 保护：不可踢群主/管理员
+                String role = CommandRepositories.memberRoles.role(groupOpenId, member);
+                if ("owner".equals(role) || "admin".equals(role)) {
+                    return "该成员是群主/管理员，无法踢出（平台限制）。";
+                }
+                String err = agent.ai.GroupManagementApi.removeMember(starter, groupOpenId, member, false);
+                return err == null ? "已将成员 " + member + " 移出群聊。" : "踢出失败：" + err;
+            }
+            case AgentTools.TOOL_BLACKLIST_ADD: {
+                String user = orEmpty(query.getString("user_openid")).trim();
+                if (user.isEmpty()) return "缺少 user_openid。";
+                boolean ok = agent.state.BlacklistStore.add(groupOpenId, user);
+                return ok ? "已将 " + user + " 加入本群黑名单。" : "该用户已在黑名单中。";
+            }
+            case AgentTools.TOOL_BLACKLIST_REMOVE: {
+                String user = orEmpty(query.getString("user_openid")).trim();
+                if (user.isEmpty()) return "缺少 user_openid。";
+                boolean ok = agent.state.BlacklistStore.remove(groupOpenId, user);
+                return ok ? "已将 " + user + " 移出黑名单。" : "该用户不在黑名单中。";
+            }
+            case AgentTools.TOOL_BLACKLIST_LIST: {
+                java.util.List<String> list = agent.state.BlacklistStore.list(groupOpenId);
+                return list.isEmpty() ? "本群黑名单为空。"
+                    : "本群黑名单（" + list.size() + " 人）：\n" + String.join("\n", list);
+            }
+            case AgentTools.TOOL_RECALL_MESSAGE: {
+                String mid = orEmpty(query.getString("message_id")).trim();
+                if (mid.isEmpty()) return "缺少 message_id。";
+                QClient.recallMessage(groupOpenId, mid);
+                return "已执行撤回（机器人仅能撤回自己与普通成员的消息；群主/管理员消息平台会拒绝）。";
+            }
+            default:
+                return "未知工具：" + functionName;
+        }
+    }
+
     private static void executeGroupTool(HuHoBot plugin, AgentSession session, String toolCallId,
                                          String functionName, JSONObject query) {
         if (AgentTools.TOOL_CREATE_TIMED_TASK.equals(functionName) || AgentTools.TOOL_DELETE_TIMED_TASK.equals(functionName)) {

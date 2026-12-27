@@ -207,9 +207,15 @@ public class GroupMessageHandler extends ListenerHost {
             CommandRepositories.memberRoles.put(groupId, senderOpenId, senderRole);
         }
 
-        // 黑名单：直接忽略该用户的消息
-        if (plugin.isBlacklistBlockMessages() && senderOpenId != null && !senderOpenId.trim().isEmpty()
-            && plugin.getBlacklistOpenIds().contains(senderOpenId)) {
+        // 黑名单：直接忽略该用户的消息（平台黑名单 + 每群 AI 黑名单）
+        boolean platformBlack = plugin.isBlacklistBlockMessages() && senderOpenId != null
+            && !senderOpenId.trim().isEmpty() && plugin.getBlacklistOpenIds().contains(senderOpenId);
+        boolean groupBlack = senderOpenId != null && !senderOpenId.trim().isEmpty()
+            && agent.state.BlacklistStore.isBlocked(groupId, senderOpenId);
+        if (platformBlack || groupBlack) {
+            if (groupBlack && !platformBlack) {
+                plugin.log_info("群级黑名单命中，忽略来自 " + senderOpenId + " 的消息");
+            }
             return;
         }
 

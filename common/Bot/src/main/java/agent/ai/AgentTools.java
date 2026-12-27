@@ -49,6 +49,13 @@ public final class AgentTools {
     public static final String TOOL_DELETE_AUTO_APPROVE_POLICY = "delete_auto_approve_policy";
     public static final String TOOL_EXECUTE_AUTO_APPROVE_POLICY = "execute_auto_approve_policy";
     public static final String TOOL_UPDATE_WHITELIST_USERS = "update_whitelist_users";
+    public static final String TOOL_RECALL_MESSAGE = "recall_message";
+
+
+    public static final String TOOL_BLACKLIST_LIST = "blacklist_list";
+    public static final String TOOL_BLACKLIST_REMOVE = "blacklist_remove";
+    public static final String TOOL_BLACKLIST_ADD = "blacklist_add";
+    public static final String TOOL_KICK_MEMBER = "kick_member";
     public static final String TOOL_CALCULATE = "calculate";
     public static final String TOOL_RANDOM_CHOICE = "random_choice";
     public static final String TOOL_WAIT = "sleep";
@@ -499,6 +506,15 @@ public final class AgentTools {
             new String[]{"strategy_id"}, new String[]{"策略 ID"}));
         tools.add(simpleToolWithParams(TOOL_UPDATE_WHITELIST_USERS, "修改策略白名单号码。",
             new String[]{"strategy_id", "op", "users"}, new String[]{"策略 ID", "操作", "号码列表"}));
+        tools.add(simpleToolWithParams(TOOL_KICK_MEMBER, "将指定成员移出群聊（踢人）。需要机器人为群管理员；群主/管理员不可被踢。",
+            new String[]{"member_openid"}, new String[]{"要踢出的成员 openid"}));
+        tools.add(simpleToolWithParams(TOOL_BLACKLIST_ADD, "将指定用户加入本群黑名单（其消息将被忽略并阻止其入群申请）。",
+            new String[]{"user_openid"}, new String[]{"要拉黑的用户 openid"}));
+        tools.add(simpleToolWithParams(TOOL_BLACKLIST_REMOVE, "将指定用户移出本群黑名单。",
+            new String[]{"user_openid"}, new String[]{"要移出的用户 openid"}));
+        tools.add(simpleTool(TOOL_BLACKLIST_LIST, "列出本群黑名单中的全部用户。"));
+        tools.add(simpleToolWithParams(TOOL_RECALL_MESSAGE, "撤回一条消息（需要消息 ID；机器人仅能撤回自己与普通成员的消息）。",
+            new String[]{"message_id"}, new String[]{"要撤回的消息 ID"}));
         return tools;
     }
 
@@ -606,4 +622,13 @@ public final class AgentTools {
     public static ToolResult executeAutoApprovePolicy(Starter starter, JSONObject query) { return executeAutoApprovePolicy(starter, query); }
     public static ToolResult updateWhitelistUsers(Starter starter, JSONObject query) { return updateWhitelistUsers(starter, query); }
 
+
+    /** 群管理工具名集合（供 GroupManagementTools 过滤）。 */
+    public static final java.util.Set<String> GROUP_MANAGEMENT_TOOL_NAMES =
+        new java.util.LinkedHashSet<>(java.util.Arrays.asList(
+            TOOL_GET_GROUP_INFO, TOOL_GET_BOT_STATE, TOOL_GET_GROUP_ANNOUNCES,
+            TOOL_GET_USER_INFO, TOOL_AT_ALL_MEMBERS, TOOL_GET_JOIN_REQUESTS,
+            TOOL_APPROVE_JOIN_REQUEST, TOOL_GET_MUTE_STATUS, TOOL_SET_MEMBER_MUTE,
+            TOOL_KICK_MEMBER, TOOL_BLACKLIST_ADD, TOOL_BLACKLIST_REMOVE,
+            TOOL_BLACKLIST_LIST, TOOL_RECALL_MESSAGE));
 }
