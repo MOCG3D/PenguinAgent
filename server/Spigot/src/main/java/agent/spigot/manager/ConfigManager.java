@@ -511,9 +511,6 @@ public class ConfigManager {
     public boolean getChatAiAutoDigestEnabled() {
         return aiGetBoolean("chat-ai.auto-digest.enabled", false);
     }
-    public boolean getChatAiGroupManagementEnabled() {
-        return aiGetBoolean("chat-ai.group-management.enabled", false);
-    }
     public String onlineListNameLayout() {
         String v = plugin.getConfig().getString("online-list.name-layout", "single");
         return "two-line".equalsIgnoreCase(v) ? "two-line" : "single";
