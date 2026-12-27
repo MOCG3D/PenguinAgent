@@ -285,6 +285,8 @@ public final class AgentManager {
         allTools.addAll(agent.ai.GroupContextTools.definitions());
         // 创作工具：函数绘图/SVG（Agent 也有）
         allTools.addAll(agent.ai.CreativeTools.definitions());
+        // 群管审查+自动群报（Agent 总是有）
+        allTools.addAll(agent.ai.GroupAuditTools.definitions());
         agent.ai.AgentProTools.HuHoBotLike proLike = agent.ai.AgentProTools.like(plugin);
         boolean agentPro = agent.ai.AgentProTools.available(proLike);
         agent.ai.ExtensionBridge proBridge = agentPro ? proLike.getExtensionBridge() : null;
@@ -553,6 +555,13 @@ public final class AgentManager {
                     case AgentTools.TOOL_LIST_MEMORY: {
                         List<MemoryStore.Entry> items = lastN(MemoryStore.list(session.groupOpenId), 30);
                         session.messages.add(toolMessage(toolCallId, formatMemoryList(items, "本群暂无长期记忆")));
+                        break;
+                    }
+                    case agent.ai.GroupAuditTools.TOOL_AUDIT_REPORT:
+                    case agent.ai.GroupAuditTools.TOOL_GENERATE_DIGEST: {
+                        String auditOut = agent.ai.GroupAuditTools.execute(plugin, session.groupOpenId, functionName, query);
+                        session.messages.add(toolMessage(toolCallId, auditOut));
+                        showFetchResult(plugin, session, new AgentTools.ToolResult("群管审查", auditOut));
                         break;
                     }
                     case agent.ai.CreativeTools.TOOL_PLOT_FUNCTION:

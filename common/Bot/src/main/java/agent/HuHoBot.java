@@ -70,6 +70,8 @@ public interface HuHoBot extends LoggerProvider, ConfigProvider, CommandProvider
     /** 群 OpenID 不在配置中时自动收录；返回是否新增成功。 */
     /** 聊天AI 群管理工具开关（chat-ai.group-management.enabled）。 */
     default boolean getChatAiGroupManagementEnabled() { return false; }
+    default boolean getChatAiAutoAuditEnabled() { return false; }
+    default boolean getChatAiAutoDigestEnabled() { return false; }
 
     default boolean addGroupOpenId(String groupOpenId) { return false; }
 

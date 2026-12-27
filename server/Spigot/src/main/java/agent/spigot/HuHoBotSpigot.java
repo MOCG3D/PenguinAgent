@@ -1971,6 +1971,10 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
     public boolean getChatAiEnabled() { return configManager.chatAiEnabled(); }
     @Override
     public boolean getChatAiGroupManagementEnabled() { return configManager.getChatAiGroupManagementEnabled(); }
+    @Override
+    public boolean getChatAiAutoAuditEnabled() { return configManager.getChatAiAutoAuditEnabled(); }
+    @Override
+    public boolean getChatAiAutoDigestEnabled() { return configManager.getChatAiAutoDigestEnabled(); }
 
     @Override
     public String getChatAiBaseUrl() { return configManager.chatAiBaseUrl(); }
