@@ -1,6 +1,7 @@
 package agent.ai;
 
 import agent.HuHoBot;
+import agent.provider.BotShared;
 import agent.InteractionOutcome;
 import agent.QClient;
 import agent.storage.WebUIConfigStore;
@@ -639,6 +640,76 @@ public final class AgentManager {
 
     private static String orEmpty(String s) { return s == null ? "" : s; }
 
+    /** Web 三级审批之「一律批准」模式：agent.command-mode=auto 时网页会话命令直接执行。 */
+    private static boolean config_isWebApprovalAuto(HuHoBot plugin) {
+        try {
+            AgentConfig cfg = plugin.getAgentConfig();
+            return cfg != null && cfg.commandMode == AgentCommandMode.AUTO;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 网页指挥：批准挂起的审批（WebUI 弹窗「批准」按钮）。 */
+    public static boolean webApprove(String sessionId, String approvalId) {
+        AgentSession session = WEB_SESSIONS.get(sessionId);
+        if (session == null) return false;
+        AgentSession.PendingApproval pending = session.awaitingApproval;
+        if (pending == null || !pending.approvalId.equals(approvalId)) return false;
+        session.awaitingApproval = null;
+        String output;
+        if (pending.command != null && pending.toolName == null) {
+            // 执行命令类
+            output = executeCommand(BotShared.getPluginOrNull(), pending.command);
+            session.messages.add(toolMessage(pending.toolCallId,
+                "命令已通过网页审批并执行，输出：\n" + output));
+        } else {
+            // 群管理类工具
+            AgentConfig config = BotShared.getPluginOrNull() != null
+                ? BotShared.getPluginOrNull().getAgentConfig() : null;
+            if (config == null) return false;
+            executeGroupTool(BotShared.getPluginOrNull(), session, pending.toolCallId,
+                pending.toolName, pending.query);
+            output = "已批准";
+        }
+        synchronized (session.webOutput) {
+            session.webOutput.add("[审批通过] " + approvalId);
+        }
+        AgentConfig cfg = BotShared.getPluginOrNull() != null
+            ? BotShared.getPluginOrNull().getAgentConfig() : null;
+        if (cfg != null && cfg.getUsable()) {
+            final AgentSession fs = session;
+            final AgentConfig fc = cfg;
+            agent.HuHoBot fp = BotShared.getPluginOrNull();
+        if (fp != null) fp.submitAsync(() -> runLoop(fp, fs, fc));
+        }
+        return true;
+    }
+
+    /** 网页指挥：拒绝挂起的审批（WebUI 弹窗「拒绝」按钮，理由可选）。 */
+    public static boolean webReject(String sessionId, String approvalId, String reason) {
+        AgentSession session = WEB_SESSIONS.get(sessionId);
+        if (session == null) return false;
+        AgentSession.PendingApproval pending = session.awaitingApproval;
+        if (pending == null || !pending.approvalId.equals(approvalId)) return false;
+        session.awaitingApproval = null;
+        String why = (reason == null || reason.trim().isEmpty()) ? "（未填写理由）" : reason.trim();
+        session.messages.add(toolMessage(pending.toolCallId,
+            "操作已被管理员在网页审批中拒绝。理由：" + why + "\n请向用户说明，不要再次尝试相同操作。"));
+        synchronized (session.webOutput) {
+            session.webOutput.add("[审批拒绝] " + approvalId + " 理由: " + why);
+        }
+        AgentConfig cfg = BotShared.getPluginOrNull() != null
+            ? BotShared.getPluginOrNull().getAgentConfig() : null;
+        if (cfg != null && cfg.getUsable()) {
+            final AgentSession fs = session;
+            final AgentConfig fc = cfg;
+            agent.HuHoBot fp = BotShared.getPluginOrNull();
+        if (fp != null) fp.submitAsync(() -> runLoop(fp, fs, fc));
+        }
+        return true;
+    }
+
     /** 获取类工具结果默认只在群里展示，配置关闭后不再回显。 */
     private static void showFetchResult(HuHoBot plugin, AgentSession session, AgentTools.ToolResult result) {
         if (session.webOnly) return;
@@ -650,9 +721,34 @@ public final class AgentManager {
     /** 发送执行审批卡片并挂起会话。 */
     private static void requestApproval(HuHoBot plugin, AgentSession session, String toolCallId, String command) {
         if (session.webOnly) {
-            // 安全边界：网页会话没有 QQ 审批通道，命令执行一律拒绝（只允许查询类工具与回复）
-            session.messages.add(toolMessage(toolCallId,
-                "网页会话不允许执行服务器命令（无审批通道）。请在 QQ 群使用 /agent 发起需要执行命令的任务。"));
+            // Web 三级审批：按配置的 command-mode 决定——
+            // AUTO=一律批准直接执行；MANUAL=挂起等待网页弹窗批准；AI=AI 风险审查后执行。
+            // 挂起时把审批请求写进 webOutput（WebUI 轮询发现后弹窗），用户经 webApprove/webReject 决定。
+            if (config_isWebApprovalAuto(plugin)) {
+                String output = executeCommand(plugin, command);
+                session.messages.add(toolMessage(toolCallId, "命令已执行（网页审批模式=一律批准），输出：\n" + output));
+                return;
+            }
+            String approvalId = UUID.randomUUID().toString();
+            AgentSession.PendingApproval pending = new AgentSession.PendingApproval(approvalId, toolCallId, command);
+            session.awaitingApproval = pending;
+            synchronized (session.webOutput) {
+                session.webOutput.add("[审批请求] approvalId=" + approvalId
+                    + " 类型=执行命令 内容=" + command
+                    + " （请在网页弹窗中批准或拒绝；拒绝时可填写理由）");
+            }
+            // 网页审批 5 分钟超时自动拒绝
+            APPROVAL_SCHEDULER.schedule(() -> {
+                AgentSession.PendingApproval p = session.awaitingApproval;
+                if (p == null || !p.approvalId.equals(approvalId)) return;
+                session.awaitingApproval = null;
+                session.messages.add(toolMessage(pending.toolCallId, "网页审批超时（5 分钟）未处理，操作已自动拒绝。"));
+                synchronized (session.webOutput) {
+                    session.webOutput.add("[审批超时] " + approvalId + " 已自动拒绝");
+                }
+                AgentConfig cfg = plugin.getAgentConfig();
+                if (cfg != null && cfg.getUsable()) plugin.submitAsync(() -> runLoop(plugin, session, cfg));
+            }, 300, TimeUnit.SECONDS);
             return;
         }
         String approvalId = UUID.randomUUID().toString();
@@ -667,8 +763,27 @@ public final class AgentManager {
     private static void requestToolApproval(HuHoBot plugin, AgentSession session, String toolCallId,
                                             String toolName, JSONObject query) {
         if (session.webOnly) {
-            session.messages.add(toolMessage(toolCallId,
-                "网页会话不允许执行群管理操作（无审批通道）。请在 QQ 群使用 /agent。"));
+            // Web 三级审批（群管理类工具一律走挂起批准——风险操作不自动放行）
+            String approvalId = UUID.randomUUID().toString();
+            String description = describeToolAction(session, toolName, query);
+            AgentSession.PendingApproval pending = new AgentSession.PendingApproval(approvalId, toolCallId, description, toolName, query);
+            session.awaitingApproval = pending;
+            synchronized (session.webOutput) {
+                session.webOutput.add("[审批请求] approvalId=" + approvalId
+                    + " 类型=群管理操作 内容=" + description
+                    + " （请在网页弹窗中批准或拒绝；拒绝时可填写理由）");
+            }
+            APPROVAL_SCHEDULER.schedule(() -> {
+                AgentSession.PendingApproval p = session.awaitingApproval;
+                if (p == null || !p.approvalId.equals(approvalId)) return;
+                session.awaitingApproval = null;
+                session.messages.add(toolMessage(pending.toolCallId, "网页审批超时（5 分钟）未处理，操作已自动拒绝。"));
+                synchronized (session.webOutput) {
+                    session.webOutput.add("[审批超时] " + approvalId + " 已自动拒绝");
+                }
+                AgentConfig cfg = plugin.getAgentConfig();
+                if (cfg != null && cfg.getUsable()) plugin.submitAsync(() -> runLoop(plugin, session, cfg));
+            }, 300, TimeUnit.SECONDS);
             return;
         }
         String approvalId = UUID.randomUUID().toString();

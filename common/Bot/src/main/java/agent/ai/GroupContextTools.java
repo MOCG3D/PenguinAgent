@@ -99,13 +99,26 @@ public final class GroupContextTools {
             case TOOL_TRANSCRIBE_VOICE: {
                 String url = args != null ? args.getString("url") : null;
                 if (url == null || url.trim().isEmpty()) return "缺少 url 参数（从聊天记录的 [语音 url=…] 取）";
+                // 1) 聊天记录里已带 QQ 转写的语音：直接返回转写，不再耗 ASR 额度
+                for (agent.chatlog.GroupChatLog.Entry e : agent.chatlog.GroupChatLog.recent(groupOpenId, 50)) {
+                    if (e.text == null || !e.text.contains(url)) continue;
+                    java.util.regex.Matcher m = java.util.regex.Pattern
+                        .compile("转写:([^\\]]+)\\]").matcher(e.text);
+                    if (m.find() && !m.group(1).trim().isEmpty()) {
+                        return "语音转写结果（QQ 自带转写）：" + m.group(1).trim();
+                    }
+                }
+                // 2) 走配置的 ASR；配置缺失与识别失败分开报
                 agent.provider.ConfigProvider p = agent.provider.BotShared.getPluginOrNull();
                 agent.ai.MediaPipeline.Config cfg = p != null
                     ? agent.ai.MediaPipeline.fromProvider(p)
                     : new agent.ai.MediaPipeline.Config();
+                if (!cfg.getAsrReady()) {
+                    return "ASR 未配置：请在 ai.yml media.asr 填 base-url/api-key/model（当前该语音无 QQ 自带转写，必须走 ASR）。";
+                }
                 String text = agent.ai.MediaPipeline.transcribe(cfg, url.trim());
                 if (text == null || text.trim().isEmpty()) {
-                    return "语音识别失败或结果为空（请确认 media.asr 已配置，或该语音已被 QQ 转写）。";
+                    return "语音识别失败：ASR 已配置但该 URL 识别为空（可能 URL 过期或音频格式不支持）。";
                 }
                 return "语音转写结果：" + text.trim();
             }
@@ -126,7 +139,10 @@ public final class GroupContextTools {
                     text = agent.ai.MediaPipeline.ocr(cfg, url.trim());
                 }
                 if (text == null || text.trim().isEmpty()) {
-                    return "图片识别失败（请确认 media.ocr 或原生视觉模型已配置）。";
+                    if (!cfg.getOcrReady()) {
+                        return "视觉识别未配置：请在 ai.yml media.ocr 填 base-url/api-key/model（如 GLM-4V-Flash）。";
+                    }
+                    return "图片识别失败：视觉模型已配置但该 URL 识别为空（可能 URL 过期、图片格式不支持或下载失败）。";
                 }
                 return "图片识别结果：" + text.trim();
             }

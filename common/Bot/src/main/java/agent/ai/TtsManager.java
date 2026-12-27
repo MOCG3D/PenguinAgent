@@ -120,7 +120,14 @@ public final class TtsManager {
 
     private static TtsResult speak0(String sessionKey, String mode, String text,
                                     String voice, String description, String voiceFile, String style) {
-        if (text.trim().isEmpty()) return new TtsResult(false, "", "text 不能为空");
+        if (text == null || text.trim().isEmpty()) return new TtsResult(false, "", "text 不能为空（要朗读的文本必填）");
+        if (mode == null || mode.trim().isEmpty()) return new TtsResult(false, "", "mode 不能为空（preset/natural/clone）");
+        if ("natural".equals(mode) && (description == null || description.trim().isEmpty()) && (style == null || style.trim().isEmpty())) {
+            // natural 模式没有 description 时用默认音色，允许；但必须在工具描述中说明
+        }
+        if ("clone".equals(mode) && (voiceFile == null || voiceFile.trim().isEmpty()) && cloneDefaultVoice().trim().isEmpty()) {
+            return new TtsResult(false, "", "clone 模式必须提供 voice_file（参考音频文件名，需预先放在 tts-voices 目录）");
+        }
         int max = maxPerTurn();
         int left = remaining(sessionKey, max);
         if (left <= 0) return new TtsResult(false, "", "本轮语音次数已用完（每轮最多 " + max + " 条）");

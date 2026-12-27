@@ -168,12 +168,20 @@ public class GroupMessageHandler extends ListenerHost {
         // ── 语音消息劫持：content 为空/纯空白但附件带语音转写（asr_refer_text）时，
         // 用转写文本作为消息内容继续处理（语音天然不带 @，视为已 @ 机器人）。
         // QQ 自带转写优先（不耗自己 ASR 额度）；无转写时回退 media.asr 配置通路。
+        boolean voiceOrigin = false; // 语音来源：绕过 @ 要求直接进聊天AI
+        String mediaDesc = ""; // 媒体标记（语音/图片/视频），供聊天记录与 AI 回看
         if (content == null || content.replaceAll("<qqbot-at-user\\s+id=\"[^\"]+\"\\s*/>|<@!?[^>]+>", "").trim().isEmpty()) {
             String asrFallback = extractVoiceAsrText(event);
             if (asrFallback != null && !asrFallback.trim().isEmpty()) {
                 content = asrFallback.trim();
+                voiceOrigin = true;
                 plugin.log_info("语音消息已转文本并进入处理流: " + content);
             }
+        }
+        // 媒体附件描述（图片/视频/无转写语音）——纯媒体消息 content 可能为空，这里兜底成可记录内容
+        mediaDesc = describeAttachments(event);
+        if ((content == null || content.trim().isEmpty()) && !mediaDesc.isEmpty()) {
+            content = mediaDesc;
         }
         if (content == null || content.trim().isEmpty()) return;
 
@@ -214,39 +222,14 @@ public class GroupMessageHandler extends ListenerHost {
         if (!isAllowedGroup(groupId)) return;
         try {
             String plain = MENTION_TAG.matcher(content).replaceAll("").trim();
-            // 附件媒体也入聊天记录（语音/图片带 URL，供 AI 事后 transcribe/view 回看）
-            StringBuilder mediaTags = new StringBuilder();
-            try {
-                com.alibaba.fastjson.JSONArray atts = null;
-                if (event instanceof BaseMessageEvent) {
-                    atts = ((BaseMessageEvent<?>) event).getMetadata().getJSONArray("attachments");
-                }
-                if (atts != null) {
-                    for (int i = 0; i < atts.size(); i++) {
-                        com.alibaba.fastjson.JSONObject att = atts.getJSONObject(i);
-                        if (att == null) continue;
-                        String ct = att.getString("content_type") != null ? att.getString("content_type") : "";
-                        String u = att.getString("url");
-                        if (ct.contains("voice")) {
-                            String asr = att.getString("asr_refer_text");
-                            mediaTags.append("[语音").append(u != null ? " url=" + u : "")
-                                .append(asr != null && !asr.trim().isEmpty() ? " 转写:" + asr.trim() : " 未转写")
-                                .append("]");
-                        } else if (ct.startsWith("image/")) {
-                            mediaTags.append("[图片").append(u != null ? " url=" + u : "").append("]");
-                        } else if (ct.startsWith("video/")) {
-                            mediaTags.append("[视频").append(u != null ? " url=" + u : "").append("]");
-                        }
-                    }
-                }
-            } catch (Throwable ignored) { }
-            String logText = (plain.isEmpty() ? "" : plain) + (mediaTags.length() > 0 ? " " + mediaTags : "");
+            String logText = (plain.isEmpty() ? "" : plain)
+                + (mediaDesc.isEmpty() ? "" : (plain.isEmpty() ? "" : " ") + mediaDesc);
             if (!logText.trim().isEmpty()) {
                 agent.chatlog.GroupChatLog.record(groupId, senderName != null ? senderName : "QQ用户", logText.trim());
             }
             // 媒体消息缓存：供后续引用（message_reference）回查
             agent.events.MediaMessageCache.put(getRawMessageId(event),
-                senderName != null ? senderName : "QQ用户", plain, mediaTags.toString());
+                senderName != null ? senderName : "QQ用户", plain, mediaDesc);
         } catch (Throwable ignored) { }
         // ── 引用消息解析：用户引用了一条语音/图片消息时，回查其媒体并注入提示
         try {
@@ -283,7 +266,7 @@ public class GroupMessageHandler extends ListenerHost {
             case NOT_HANDLED: {
                 // 聊天 AI：只有「@机器人 + 非命令消息」才触发
                 boolean chatAiEnabled = plugin.getChatAiEnabled();
-                boolean mentioning = isMentioningBot(event, content);
+                boolean mentioning = isMentioningBot(event, content) || voiceOrigin;
                 if (!chatAiEnabled || !mentioning) {
                     plugin.log_info("聊天AI未触发: enabled=" + chatAiEnabled + " mentioning=" + mentioning);
                 }
@@ -570,6 +553,44 @@ public class GroupMessageHandler extends ListenerHost {
         } catch (Throwable ignored) { }
         try { return event.getGroupId(); } catch (Throwable ignored) { }
         return "";
+    }
+
+    /**
+     * 生成消息附件的媒体标记串（[语音 url=… 转写:…]/[图片 url=…]/[视频 url=…]）。
+     * 兼容官方 content_type（image/png、voice）与 SDK toString 的简写（pic）。
+     * 语音优先 QQ 自带转写；无转写记"未转写"（AI 可用 transcribe_voice 回查）。
+     */
+    private static String describeAttachments(GroupMessageEvent event) {
+        StringBuilder sb = new StringBuilder();
+        try {
+            com.alibaba.fastjson.JSONArray atts = null;
+            if (event instanceof BaseMessageEvent) {
+                atts = ((BaseMessageEvent<?>) event).getMetadata().getJSONArray("attachments");
+            }
+            if (atts == null) return "";
+            for (int i = 0; i < atts.size(); i++) {
+                com.alibaba.fastjson.JSONObject att = atts.getJSONObject(i);
+                if (att == null) continue;
+                String ct = att.getString("content_type") != null ? att.getString("content_type") : "";
+                String u = att.getString("url");
+                String fn = att.getString("filename") != null ? att.getString("filename") : "";
+                boolean isVoice = ct.contains("voice");
+                boolean isImage = ct.startsWith("image/") || ct.equalsIgnoreCase("pic")
+                    || (!isVoice && !fn.isEmpty() && fn.matches("(?i).+\\.(png|jpe?g|gif|webp|bmp)"));
+                boolean isVideo = ct.startsWith("video/") || (!isVoice && !isImage && fn.matches("(?i).+\\.mp4"));
+                if (isVoice) {
+                    String asr = att.getString("asr_refer_text");
+                    sb.append("[语音").append(u != null ? " url=" + u : "")
+                        .append(asr != null && !asr.trim().isEmpty() ? " 转写:" + asr.trim() : " 未转写")
+                        .append("]");
+                } else if (isImage) {
+                    sb.append("[图片").append(u != null ? " url=" + u : (fn.isEmpty() ? "" : " file=" + fn)).append("]");
+                } else if (isVideo) {
+                    sb.append("[视频").append(u != null ? " url=" + u : "").append("]");
+                }
+            }
+        } catch (Throwable ignored) { }
+        return sb.toString();
     }
 
     /** 提取语音附件的转写文本：QQ 自带 asr_refer_text 优先，缺失回退 media.asr 配置通路。 */

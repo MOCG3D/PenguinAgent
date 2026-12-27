@@ -101,6 +101,22 @@ public final class SearchProvider {
     private SearchProvider() { }
 
     public static List<Result> search(Config config, String query) {
+        // 多关键词拆分：查询含空格时按空格分成多个单关键词分别搜索，结果合并去重
+        if (config.provider.trim().equalsIgnoreCase("bing") && query != null && query.contains(" ")) {
+            String[] keywords = query.trim().split("\\s+");
+            if (keywords.length > 1) {
+                java.util.LinkedHashMap<String, Result> merged = new java.util.LinkedHashMap<>();
+                int per = Math.max(3, config.resultCount / keywords.length);
+                for (String kw : keywords) {
+                    for (Result r : searchBing(config, kw)) {
+                        merged.putIfAbsent(r.url, r);
+                        if (merged.size() >= config.resultCount) break;
+                    }
+                    if (merged.size() >= config.resultCount) break;
+                }
+                return new ArrayList<>(merged.values());
+            }
+        }
         switch (config.provider.trim().toLowerCase()) {
             case "exa": return searchExa(config, query);
             case "brave": return searchBrave(config, query);
@@ -110,8 +126,52 @@ public final class SearchProvider {
             case "doubao": return searchDoubao(config, query);
             case "deepseek": return searchDeepseek(config, query);
             case "custom": return searchCustom(config, query);
+            case "bing": return searchBing(config, query);
             default: return new ArrayList<>();
         }
+    }
+
+    /**
+     * 必应网页搜索（免 key）：GET https://www.bing.com/search?q=…，
+     * 解析 HTML 结果列表（<li class="b_algo"> 标题/链接/摘要）。
+     * 免费可用；被风控时返回空列表。
+     */
+    private static java.util.List<Result> searchBing(Config config, String query) {
+        java.util.List<Result> out = new java.util.ArrayList<>();
+        try {
+            String url = "https://www.bing.com/search?q="
+                + java.net.URLEncoder.encode(query, "UTF-8")
+                + "&setlang=zh-hans&count=" + Math.min(20, Math.max(3, config.resultCount));
+            HttpURLConnection conn = openHttp(url, "GET");
+            conn.setRequestProperty("User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36");
+            conn.setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9");
+            int code = conn.getResponseCode();
+            if (code < 200 || code > 299) { conn.disconnect(); return out; }
+            String html = readStream(conn.getInputStream());
+            conn.disconnect();
+            // 解析 <li class="b_algo">…<h2><a href="URL">TITLE</a></h2>…<p>SNIPPET</p>
+            java.util.regex.Matcher li = java.util.regex.Pattern
+                .compile("<li class=\"b_algo\"[^>]*>(.*?)</li>", java.util.regex.Pattern.DOTALL)
+                .matcher(html);
+            while (li.find() && out.size() < config.resultCount) {
+                String block = li.group(1);
+                java.util.regex.Matcher a = java.util.regex.Pattern
+                    .compile("<h2[^>]*><a[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>", java.util.regex.Pattern.DOTALL)
+                    .matcher(block);
+                if (!a.find()) continue;
+                String link = a.group(1).replaceAll("&amp;", "&");
+                String title = a.group(2).replaceAll("<[^>]+>", "").trim();
+                String snippet = "";
+                java.util.regex.Matcher p = java.util.regex.Pattern
+                    .compile("<p[^>]*>(.*?)</p>", java.util.regex.Pattern.DOTALL)
+                    .matcher(block);
+                if (p.find()) snippet = p.group(1).replaceAll("<[^>]+>", "").trim();
+                if (title.isEmpty()) continue;
+                out.add(new Result(title, link, snippet));
+            }
+        } catch (Throwable ignored) { }
+        return out;
     }
 
     /** 抓取指定网页内容，返回标题和正文（Markdown 形式）。 */
