@@ -180,6 +180,14 @@ public class GroupMessageHandler extends ListenerHost {
             if (mediaDesc.isEmpty()) mediaDesc = "[语音 转写:" + asrText.trim() + "]";
             else mediaDesc = mediaDesc.replace("未转写", "转写:" + asrText.trim());
         }
+        // 图片 OCR 自动识别（提取文字入记录，供 AI 回看；不触发 AI）
+        if (mediaDesc.contains("[图片") && mediaDesc.contains("url=")) {
+            String ocrResult = extractImageOcrText(event);
+            if (ocrResult != null && !ocrResult.trim().isEmpty()) {
+                mediaDesc = mediaDesc.replace("[图片 url=", "[图片 OCR:" + ocrResult.trim() + " url=");
+                plugin.log_info("图片 OCR 已识别: " + ocrResult.trim().substring(0, Math.min(80, ocrResult.trim().length())));
+            }
+        }
         if ((content == null || content.trim().isEmpty()) && !mediaDesc.isEmpty()) {
             // 纯媒体消息：内容用媒体标记占位，走记录但不触发 AI（无 @）
             content = mediaDesc;
@@ -598,6 +606,38 @@ public class GroupMessageHandler extends ListenerHost {
             }
         } catch (Throwable ignored) { }
         return sb.toString();
+    }
+
+    /** 提取图片附件的 OCR 识别结果（media.ocr 配置通路）。无配置或失败返回 null。 */
+    private static String extractImageOcrText(GroupMessageEvent event) {
+        try {
+            com.alibaba.fastjson.JSONArray atts = null;
+            if (event instanceof BaseMessageEvent) {
+                atts = ((BaseMessageEvent<?>) event).getMetadata().getJSONArray("attachments");
+            }
+            if (atts == null) return null;
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < atts.size(); i++) {
+                com.alibaba.fastjson.JSONObject att = atts.getJSONObject(i);
+                if (att == null) continue;
+                String ct = att.getString("content_type") != null ? att.getString("content_type") : "";
+                if (!ct.startsWith("image/")) continue;
+                String url = att.getString("url");
+                if (url == null || !url.startsWith("https")) continue;
+                agent.provider.ConfigProvider p = agent.provider.BotShared.getPluginOrNull();
+                agent.ai.MediaPipeline.Config cfg = p != null
+                    ? agent.ai.MediaPipeline.fromProvider(p)
+                    : new agent.ai.MediaPipeline.Config();
+                if (!cfg.getOcrReady()) return null;
+                String text = agent.ai.MediaPipeline.ocr(cfg, url);
+                if (text != null && !text.trim().isEmpty()) {
+                    if (sb.length() > 0) sb.append(" | ");
+                    sb.append(text.trim());
+                }
+            }
+            return sb.length() > 0 ? sb.toString() : null;
+        } catch (Throwable ignored) { }
+        return null;
     }
 
     /** 提取语音附件的转写文本：QQ 自带 asr_refer_text 优先，缺失回退 media.asr 配置通路。 */
