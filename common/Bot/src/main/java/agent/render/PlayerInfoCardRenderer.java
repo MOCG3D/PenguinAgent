@@ -265,12 +265,14 @@ public final class PlayerInfoCardRenderer {
         int sy = hy + 32;
         g.setFont(font(Font.BOLD, 16));
         int sx = hx;
+        // 头像区名字行：<称号><玩家名><后缀> 单行（默认）；config 可切换两行
+        // 称号/后缀原样显示（LP 里设置什么样就显示什么样，含自带 [] 括号），颜色按 MC 颜色码解析
         if (!snapshot.getTitle().trim().isEmpty()) {
             sx = drawSegments(g, McTextParser.parse(snapshot.getTitle(), TEAL), sx, sy) + 3;
         }
         sx = drawSegments(g, McTextParser.parse(data.playerName, INK), sx, sy);
         if (!snapshot.getSuffix().trim().isEmpty()) {
-            drawSegments(g, McTextParser.parse("(" + snapshot.getSuffix() + ")", GOLD), sx + 3, sy);
+            drawSegments(g, McTextParser.parse(snapshot.getSuffix(), GOLD), sx + 3, sy);
         }
         g.setFont(font(Font.PLAIN, 12));
         g.setColor(MUTED);

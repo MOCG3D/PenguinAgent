@@ -105,6 +105,7 @@ public class OnlineListManager implements OnlineListHandler {
                 config.onlineListCustomLines(),
                 config.onlineListTitle()
             );
+            try { renderer.setNameLayout(config.onlineListNameLayout()); } catch (Throwable ignored) { }
         } catch (Throwable error) {
             // 底图资源缺失/损坏时不中断插件启动，仅关闭本地渲染能力
             plugin.log_warning("在线列表渲染器初始化失败，查在线将回退到 MOTD 图片: " + error.getMessage());

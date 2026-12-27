@@ -289,14 +289,24 @@ public final class AgentTools {
             String nickname = info != null ? info.getString("nickname") : null;
             String avatar = info != null ? info.getString("avatar") : null;
             if (nickname == null && avatar == null) return new ToolResult("未获取到用户信息（用户可能不存在或不在机器人的可见范围）。", "", "");
-            // 官方要求：OpenID 用代码框包裹便于复制；头像 URL 一并展示供发送 Markdown 图片
+            String userOpenIdTrimmed = userOpenId.trim();
+            // 官方要求：OpenID 用代码框包裹便于复制；头像原始 URL 同步展示（Markdown 图片）；
+            // 昵称用 @ 强调让被查用户注意到；member_openid/group_openid 场景由调用方补充
             StringBuilder sb = new StringBuilder();
-            if (nickname != null && !nickname.isEmpty()) sb.append("昵称: ").append(nickname).append('\n');
-            if (avatar != null && !avatar.isEmpty()) {
-                sb.append("头像: ").append(avatar).append('\n');
-                sb.append("头像 Markdown: ![头像 #200px #200px](").append(avatar).append(")\n");
+            if (nickname != null && !nickname.isEmpty()) {
+                sb.append("<qqbot-at-user id=\"").append(userOpenId.trim()).append("\" /> ");
+                sb.append("**").append(nickname).append("** 的用户信息\n");
             }
-            sb.append("OpenID: `").append(userOpenId.trim()).append('`');
+            if (avatar != null && !avatar.isEmpty()) {
+                sb.append("![头像 #200px #200px](").append(avatar).append(")\n");
+                sb.append("头像原始 URL: ").append(avatar).append('\n');
+            }
+            sb.append("- user_openid: `").append(userOpenIdTrimmed).append("`\n");
+            String memberOpenid = query.getString("member_openid");
+            if (memberOpenid != null && !memberOpenid.trim().isEmpty()) {
+                sb.append("- member_openid: `").append(memberOpenid.trim()).append("`\n");
+            }
+            sb.append("> 提示：复制 OpenID 请长按代码框；@ 上方用户可直接继续沟通");
             return new ToolResult(sb.toString(), "用户信息", sb.toString());
         } catch (Exception e) {
             return new ToolResult("获取用户信息失败: " + e.getMessage(), "", "");

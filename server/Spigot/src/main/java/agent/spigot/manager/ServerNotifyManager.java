@@ -229,9 +229,18 @@ public class ServerNotifyManager {
     /** 把配置里的单行文本包装成便于阅读的富文本卡片（标题加粗 + 元信息块）。 */
     private String formatMessage(String raw) {
         String serverName = agent.text.McTextParser.plainText(plugin.getServerName());
+        // 核心名显示：优先 online-list.display.core-name 配置（如 Potato），
+        // 未配置才回落真实平台名——所有要显示核心名的地方统一。
+        String coreName;
+        try {
+            coreName = config.onlineListBrand() != null && !config.onlineListBrand().trim().isEmpty()
+                ? config.onlineListBrand().trim() : plugin.getPlatform();
+        } catch (Throwable t) {
+            coreName = plugin.getPlatform();
+        }
         String text = raw
             .replace("{server}", serverName)
-            .replace("{platform}", plugin.getPlatform())
+            .replace("{platform}", coreName)
             .trim();
         if (text.isEmpty()) return text;
         String[] allLines = text.split("\n", -1);

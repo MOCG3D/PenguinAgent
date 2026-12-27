@@ -70,6 +70,8 @@ public class OnlineListRenderer {
     private final int maxRenderPlayers;
     private final List<String> customLines;
     private final String title;
+    /** 玩家卡名字布局：single=单行 <称号><名><后缀>；two-line=两行 <名>/<称号><后缀>。 */
+    private String nameLayout = "single";
     private final int side;
     private final int main;
     private final String family;
@@ -102,9 +104,14 @@ public class OnlineListRenderer {
         this.maxRenderPlayers = maxRenderPlayers;
         this.customLines = customLines != null ? customLines : new ArrayList<>();
         this.title = title != null ? title : "";
+        this.nameLayout = "single";
         this.side = (WIDTH - M * 2 - GAP * this.cols) / (this.cols + 1);
         this.main = this.cols * this.side + (this.cols - 1) * GAP;
         this.family = agent.spigot.manager.FontManager.chooseFont(this.configuredFont);
+    }
+
+    public void setNameLayout(String layout) {
+        if (layout != null && !layout.trim().isEmpty()) this.nameLayout = layout.trim();
     }
 
     public static int assetPreparationCount() { return ASSET_PREPARES.get(); }
@@ -238,14 +245,24 @@ public class OnlineListRenderer {
         } finally {
             probe.dispose();
         }
+        // MOTD 自适应：MOTD 长（>60 字符）时信息卡（side）加宽、玩家列表（main）同步压缩，
+        // 保证 MOTD 完整显示不截断；趋势/玩家区域在下一行自动分配剩余空间。
+        String motdPlain = McTextParser.plainText(s.getMotd());
+        int sideW = this.side;
+        int mainW = this.main;
+        if (motdPlain.length() > 60) {
+            int extra = Math.min(200, (motdPlain.length() - 60) * 3);
+            sideW = Math.min(this.side + extra, WIDTH - M * 2 - 420);
+            mainW = Math.max(WIDTH - M * 2 - GAP - sideW, 420);
+        }
         int shown = Math.min(s.getPlayers().size(), maxRenderPlayers);
         int rows = Math.max(MIN_PLAYER_ROWS, (shown + cols - 1) / cols);
         int playerHeight = TITLE_HEIGHT + rows * CARD_HEIGHT + (rows - 1) * ROW_GAP;
         int panelTop = M + Math.max(playerHeight, infoHeight) + GAP;
         int footerTop = panelTop + PANEL_HEIGHT + 8;
         int footerH = 136;
-        return new Layout(new Box(M, M, main, playerHeight), new Box(M + main + GAP, M, side, infoHeight),
-            new Box(M, panelTop, main, PANEL_HEIGHT), new Box(M + main + GAP, panelTop, side, PANEL_HEIGHT),
+        return new Layout(new Box(M, M, mainW, playerHeight), new Box(M + mainW + GAP, M, sideW, infoHeight),
+            new Box(M, panelTop, mainW, PANEL_HEIGHT), new Box(M + mainW + GAP, panelTop, sideW, PANEL_HEIGHT),
             new Box(0, footerTop, WIDTH, footerH), footerTop + footerH);
     }
 
@@ -621,10 +638,19 @@ public class OnlineListRenderer {
         g.setColor(TEAL);
         g.setStroke(new BasicStroke(2f));
         g.draw(new Ellipse2D.Double(peakX - 6, peakY - 6, 12.0, 12.0));
+        // 峰值人数直接标在峰值点旁边（自动避开左右边界，不遮挡数据）
         String label = "峰值 " + peak.getSecond() + " 人";
-        g.setFont(font(16, true, false));
+        g.setFont(font(14, true, false));
+        int lw = g.getFontMetrics().stringWidth(label);
+        int lx = (int) peakX + 12; // 默认放点右侧
+        if (lx + lw > b.x + b.w - 8) lx = (int) peakX - lw - 12; // 越右界则放左侧
+        int ly = (int) peakY - 10;
+        if (ly < b.y + 20) ly = (int) peakY + 24; // 越上界则放点下方
+        g.setColor(new Color(23, 78, 96));
+        g.drawString(label, lx, ly);
+        g.setFont(font(12, false, false));
         g.setColor(MUTED);
-        g.drawString(label, b.x + b.w - 18 - g.getFontMetrics().stringWidth(label), b.y + 29);
+        g.drawString("48 小时在线趋势", b.x + 16, b.y + 26);
         List<kotlin.Pair<Double, String>> labels = trendTimeLabels(pts, 7, ZoneId.of("Asia/Shanghai"));
         g.setFont(font(11, false, false));
         g.setColor(MUTED);
@@ -682,10 +708,23 @@ public class OnlineListRenderer {
     }
 
     private void drawPlayerName(Graphics2D g, OnlineListPlayer p, int x, int base, int w) {
+        boolean twoLine = "two-line".equalsIgnoreCase(nameLayout);
         String display = p.getDisplayName() == null || p.getDisplayName().isEmpty()
             ? p.getPrefix() + p.getName() + p.getSuffix() : p.getDisplayName();
+        if (twoLine) {
+            // 两行：上行玩家名，下行 <称号><后缀>（原样，含 LP 设置的括号与颜色）
+            List<TextSegment> nameSeg = McTextParser.parse(p.getName(), INK);
+            int size = 16;
+            richSegments(g, nameSeg, x, base, w, size, 1, true, true);
+            String meta = (p.getPrefix() == null ? "" : p.getPrefix()) + (p.getSuffix() == null ? "" : p.getSuffix());
+            if (!meta.trim().isEmpty()) {
+                richSegments(g, McTextParser.parse(meta, TEAL), x, base + 18, w, 12, 1, true, false);
+            }
+            return;
+        }
+        String display0 = display;
         List<TextSegment> segments = McTextParser.parse(
-            display.length() > 768 ? display.substring(0, 768) : display, INK);
+            display0.length() > 768 ? display0.substring(0, 768) : display0, INK);
         StringBuilder plainBuilder = new StringBuilder();
         for (TextSegment segment : segments) plainBuilder.append(segment.getText());
         String plain = plainBuilder.toString();

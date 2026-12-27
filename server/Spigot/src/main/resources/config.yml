@@ -88,6 +88,8 @@ moderation:
 # 查在线图片、皮肤来源、名称样式及布局。
 # ==================== 查在线图片 ====================
 online-list:
+  # 「玩家卡名字布局」设置；single=单行 <称号><玩家名><后缀>；two-line=两行（上行玩家名，下行称号后缀）。
+  name-layout: single
   # 查在线图片顶部标题；支持 MiniMessage、§ 和 & 颜色码。
   title: '<gradient:#62d6df:#ad9cff>在线列表</gradient>'
   # 是否启用「online-list」功能。
