@@ -502,7 +502,6 @@ public class ConfigManager {
         return v != null && !v.trim().isEmpty() ? v : "<gradient:#62d6df:#ad9cff>在线列表</gradient>";
     }
     /** 玩家卡名字布局：single=单行 <称号><名><后缀>；two-line=两行 <名>/<称号><后缀>。 */
-    @Override
     public boolean getChatAiGroupManagementEnabled() {
         return aiGetBoolean("chat-ai.group-management.enabled", false);
     }
