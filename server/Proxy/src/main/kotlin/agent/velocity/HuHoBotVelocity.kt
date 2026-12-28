@@ -98,6 +98,16 @@ class HuHoBotVelocity @Inject constructor(
     )
 
     override fun getOnlineList(): List<String> = server.allPlayers.map { it.username }.toMutableList()
+    override fun addGroupOpenId(groupOpenId: String): Boolean {
+        // Proxy 端群列表由配置管理
+        return false
+    }
+    override fun removeGroupOpenId(openId: String): Boolean {
+        return false
+    }
+    override fun getChatAiGroupManagementEnabled(): Boolean = false
+    override fun getChatAiAutoAuditEnabled(): Boolean = false
+    override fun getChatAiAutoDigestEnabled(): Boolean = false
     override fun redisEnabled(): Boolean = config.redisEnabled()
     override fun redisHost(): String = config.redisHost()
     override fun redisPort(): Int = config.redisPort()

@@ -22,4 +22,12 @@ project(":server-Spigot").projectDir = file("server/Spigot")
 include(":server-Proxy")
 project(":server-Proxy").projectDir = file("server/Proxy")
 
+include(":platform-Nukkit")
+project(":platform-Nukkit").projectDir = file("platform/Nukkit")
+include(":platform-Allay")
+project(":platform-Allay").projectDir = file("platform/Allay")
+include(":server-Nukkit")
+project(":server-Nukkit").projectDir = file("server/Nukkit")
+include(":server-Allay")
+project(":server-Allay").projectDir = file("server/Allay")
 rootProject.name = "HuHoBotPenguin"

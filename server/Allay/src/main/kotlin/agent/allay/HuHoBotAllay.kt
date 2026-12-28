@@ -79,6 +79,11 @@ class HuHoBotAllay : Plugin(), HuHoBot {
     }
 
     override fun getOnlineList(): List<String> = Server.getInstance().playerManager.players.map { it.value.originName }.toMutableList()
+    override fun addGroupOpenId(groupOpenId: String): Boolean = false
+    override fun removeGroupOpenId(openId: String): Boolean = false
+    override fun getChatAiGroupManagementEnabled(): Boolean = false
+    override fun getChatAiAutoAuditEnabled(): Boolean = false
+    override fun getChatAiAutoDigestEnabled(): Boolean = false
     override fun getConfigFile(): File = config.file
     override fun getBotAppId(): String = config.botAppId()
     override fun getBotSecret(): String = config.botSecret()

@@ -77,6 +77,17 @@ class HuHoBotBungee : Plugin(), HuHoBotProxy {
         BungeeCancelable(proxy.scheduler.schedule(this, task, delay * 50, period * 50, TimeUnit.MILLISECONDS))
 
     override fun getOnlineList(): List<String> = proxy.players.map { it.name }.toMutableList()
+    override fun addGroupOpenId(groupOpenId: String): Boolean {
+        // Proxy 端群列表由配置管理
+        return false
+    }
+    override fun removeGroupOpenId(openId: String): Boolean {
+        return false
+    }
+    override fun getChatAiGroupManagementEnabled(): Boolean = false
+    override fun getChatAiAutoAuditEnabled(): Boolean = false
+    override fun getChatAiAutoDigestEnabled(): Boolean = false
+
     override fun redisEnabled(): Boolean = config.redisEnabled()
     override fun redisHost(): String = config.redisHost()
     override fun redisPort(): Int = config.redisPort()
