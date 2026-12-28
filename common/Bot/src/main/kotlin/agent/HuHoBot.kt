@@ -44,7 +44,13 @@ interface HuHoBot : LoggerProvider, ConfigProvider, CommandProvider, SchedulerPr
     fun getAuthenticatedQq(groupOpenId: String, openId: String): String? = null
 
     /** 群 OpenID 不在配置中时自动收录（Spigot 侧写回 config.yml）；返回是否新增成功。 */
-    fun addGroupOpenId(groupOpenId: String): Boolean = false
+    fun addGroupOpenId(groupOpenId: String): Boolean
+    /** 聊天AI 群管理工具开关（chat-ai.group-management.enabled）。 */
+    fun getChatAiGroupManagementEnabled(): Boolean = false
+    /** 聊天AI 定时群管审查开关（chat-ai.auto-audit.enabled）。 */
+    fun getChatAiAutoAuditEnabled(): Boolean = false
+    /** 聊天AI 自动群报开关（chat-ai.auto-digest.enabled）。 */
+    fun getChatAiAutoDigestEnabled(): Boolean = false
 
     /**
      * 把下载到的附属插件写入服务端插件目录。

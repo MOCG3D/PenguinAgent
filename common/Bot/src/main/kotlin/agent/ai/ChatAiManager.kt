@@ -244,6 +244,20 @@ object ChatAiManager {
                 tools.add(TtsManager.speakTool(desc))
             }
         }
+        // 群上下文工具：语音转文字 + 图片识别
+        GroupContextTools.definitions().forEach { t ->
+            val obj = t as? JSONObject ?: return@forEach
+            val fn = obj.getJSONObject("function") ?: return@forEach
+            val fnName = fn.getString("name") ?: return@forEach
+            if (fnName == GroupContextTools.TOOL_TRANSCRIBE_VOICE || fnName == GroupContextTools.TOOL_VIEW_IMAGE)
+                tools.add(obj)
+        }
+        // 创作工具：函数绘图 + SVG 生成
+        tools.addAll(CreativeTools.definitions())
+        // 群管审查 + 自动群报（chat-ai.auto-audit/auto-digest 启用时）
+        if (plugin0?.getChatAiAutoAuditEnabled() == true || plugin0?.getChatAiAutoDigestEnabled() == true) {
+            tools.addAll(GroupAuditTools.definitions())
+        }
         return if (tools.isEmpty()) null else tools
     }
 
@@ -304,6 +318,54 @@ object ChatAiManager {
             "get_online_players" -> {
                 val online = plugin.getOnlineList()
                 "当前在线 ${online.size} 人：${online.joinToString("、").ifBlank { "无" }}"
+            }
+            GroupContextTools.TOOL_TRANSCRIBE_VOICE -> {
+                val url = args.getString("url")?.trim()
+                if (url.isNullOrBlank()) return "缺少 url 参数（从聊天记录的 [语音 url=…] 取）"
+                // 聊天记录里已带 QQ 转写
+                for (e in agent.chatlog.GroupChatLog.recent(groupOpenId, 50)) {
+                    if (e.text.contains(url)) {
+                        val m = Regex("转写:([^\\]]+)\\]").find(e.text)
+                        if (m != null && m.groupValues[1].trim().isNotEmpty())
+                            return "语音转写结果（QQ 自带转写）：" + m.groupValues[1].trim()
+                    }
+                }
+                val p = agent.provider.BotShared.getPluginOrNull()
+                val cfg = p?.let { agent.ai.MediaPipeline.fromProvider(it) } ?: agent.ai.MediaPipeline.Config()
+                if (!cfg.asrReady) return "ASR 未配置：请在 ai.yml media.asr 填 base-url/api-key/model。"
+                val text = agent.ai.MediaPipeline.transcribe(cfg, url)
+                    ?: return "语音识别失败：ASR 已配置但该 URL 识别为空。"
+                "语音转写结果：" + text.trim()
+            }
+            GroupContextTools.TOOL_VIEW_IMAGE -> {
+                val url = args.getString("url")?.trim()
+                if (url.isNullOrBlank()) return "缺少 url 参数（从聊天记录的 [图片 url=…] 取）"
+                val question = args.getString("question")
+                val p = agent.provider.BotShared.getPluginOrNull()
+                val cfg = p?.let { agent.ai.MediaPipeline.fromProvider(it) } ?: agent.ai.MediaPipeline.Config()
+                val prompt = if (!question.isNullOrBlank()) "请用中文回答关于这张图片的问题：" + question.trim()
+                    else "请用中文描述这张图片的内容。"
+                var text = agent.ai.MediaPipeline.ocr(cfg, url, prompt)
+                if (text.isNullOrBlank()) text = agent.ai.MediaPipeline.ocr(cfg, url)
+                if (text.isNullOrBlank()) {
+                    if (!cfg.ocrReady) return "视觉识别未配置：请在 ai.yml media.ocr 填 base-url/api-key/model。"
+                    return "图片识别失败：视觉模型已配置但该 URL 识别为空。"
+                }
+                "图片识别结果：" + text.trim()
+            }
+            CreativeTools.TOOL_PLOT_FUNCTION -> {
+                val result = CreativeTools.execute(plugin, groupOpenId, name, args)
+                result
+            }
+            CreativeTools.TOOL_GENERATE_SVG -> {
+                val result = CreativeTools.execute(plugin, groupOpenId, name, args)
+                result
+            }
+            GroupAuditTools.TOOL_AUDIT_REPORT -> {
+                GroupAuditTools.execute(plugin, groupOpenId, name, args)
+            }
+            GroupAuditTools.TOOL_GENERATE_DIGEST -> {
+                GroupAuditTools.execute(plugin, groupOpenId, name, args)
             }
             TtsManager.TOOL_SPEAK_TTS -> {
                 val result = TtsManager.speak(
