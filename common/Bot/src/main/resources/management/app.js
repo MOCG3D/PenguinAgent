@@ -49,16 +49,8 @@ const boot=()=>{
  function bar(label,value,max,unit=''){const box=el('div',undefined,'mg-stat');box.append(el('strong',label),el('span',value==null?'暂无数据':`${Math.round(value*100)/100}${unit}${max?' / '+Math.round(max*100)/100+unit:''}`));if(Number.isFinite(value)&&max>0){const progress=el('progress');progress.max=max;progress.value=Math.max(0,Math.min(value,max));progress.setAttribute('aria-label',label);box.append(progress);}return box;}
  function overview(){
   heading('运行概览','仅显示服务器允许同步的数据；未提供的指标不会用估算值冒充。');
-  const d=state.snapshot||{};
-  // 顶部摘要条：平台 / 版本 / 在线 / 运行时长，一眼看清
-  const hero=el('div',undefined,'mg-hero');
-  const heroMain=el('div');const heroB=document.createElement('b');heroB.textContent=[state.platform,state.version].filter(Boolean).join(' · ')||'未知平台';heroMain.append(heroB);
-  heroMain.append(document.createElement('br'),document.createTextNode('已运行 '+Math.floor((d.uptime||0)/60000)+' 分钟 · 在线 '+(d.online??'—')+' 人'));
-  hero.append(heroMain);
-  content.append(hero);
-  const stats=el('div',undefined,'mg-stats');
-  stats.append(bar('在线人数',d.online,d.max),bar('TPS',d.tps,20),bar('MSPT',d.mspt,null,' ms'),bar('JVM 内存',d.memoryUsed==null?null:d.memoryUsed/1048576,d.memoryMax?d.memoryMax/1048576:null,' MiB'));
-  content.append(stats);
+  const d=state.snapshot||{},stats=el('div',undefined,'mg-stats');stats.append(bar('在线人数',d.online,d.max),bar('TPS',d.tps,20),bar('MSPT',d.mspt,null,' ms'),bar('JVM 内存',d.memoryUsed==null?null:d.memoryUsed/1048576,d.memoryMax?d.memoryMax/1048576:null,' MiB'));content.append(stats,el('p',[state.platform,state.version].filter(Boolean).join(' · '),'mg-muted'));
+  if(d.uptime!=null)content.append(el('p','运行时长：'+Math.floor(d.uptime/60000)+' 分钟'));
   const details=el('details');details.append(el('summary','当前允许的远程功能'),pre(state.capabilities));content.append(details);
   // 紧急安全操作：怀疑凭据泄露时可以直接掐断通道
   if(!local){
@@ -152,12 +144,7 @@ const boot=()=>{
  async function qq(){heading('QQ 连接','当前连接状态及授权信息仅在本地允许后读取。');if(unavailable('qq.read'))return;const result=await rpc('qq.read');content.append(pre(result),button('开始扫码授权',()=>rpc('qq.write',{action:'start'}),!allowed('qq.write')),button('取消授权',()=>rpc('qq.write',{action:'cancel'}),!allowed('qq.write')));}
  function base64Utf8(text){const bytes=new TextEncoder().encode(text);let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary);}
  async function storage(){heading('数据存储','反馈、已批准宣传快照与最近两份配置备份迁移；失败时保留原存储。');if(!local&&!state.capabilities.includes('storage.read')){content.append(el('p','服务器未授权读取存储状态。'));return;}const cloud=local?null:await api('/storage');if(cloud?.storage==='cloud'){content.append(el('p','当前：公共存储 · '+cloud.counts.feedback+' 条反馈 · '+cloud.counts.backups+' 份配置备份'));if(!state.capabilities.includes('storage.write')||!state.capabilities.includes('storage.sync')){content.append(el('p','迁移还需要服务器本地同时授权 storage.write 和 storage.sync。'));return;}content.append(button('迁移到服务器本地',()=>{const confirm=modal('准备本地迁移');confirm.body.append(el('p','将传输 '+cloud.counts.feedback+' 条反馈、'+cloud.counts.backups+' 份加密配置备份与已批准宣传快照。插件先加密暂存并核验，第二次确认后才切换；云端副本仅在服务器回报匹配校验后清理。'),button('开始校验并暂存',async()=>{confirm.dialog.close();try{const pkg=JSON.stringify(cloud.package),prepared=await rpc('storage.write',{action:'prepare',packageBase64:base64Utf8(pkg),sha256:cloud.sha256});const commit=modal('迁移数据已暂存');commit.body.append(el('p','本地暂存校验通过：'+prepared.feedback+' 条反馈、'+prepared.backups+' 份备份。云端原数据仍保留。'),button('取消并清理暂存',async()=>{commit.dialog.close();await rpc('storage.write',{action:'cancel',sha256:prepared.sha256});message('已取消迁移；云端原数据未更改。');}),button('确认切换到本地',async()=>{commit.dialog.close();await rpc('storage.write',{action:'activate',sha256:prepared.sha256});message('服务器已确认切换到本地存储。云端副本仅在服务器回报匹配校验并核验通过后清理；若存储页稍后仍显示云端数据，说明清理尚未确认，请复查后再判断。');await render();}));}catch(e){message(e.message,true);}}));}));return;}const data=await rpc('storage.read');if(data.mode==='local'){content.append(el('p','当前：服务器本地存储 · '+(data.feedbackCount||0)+' 条反馈 · '+(data.backupCount||0)+' 份配置备份'));content.append(el('p','迁移状态：本地数据仍由服务器保存；此页面不会显示或上传明文存储内容。'));}else{content.append(el('p','当前：服务器尚未回报本地存储模式'+(data.mode?'（回报：'+data.mode+'）':'')+'；请确认服务器已完成迁移并保持在线同步。'));}}
- async function feedback(){heading('访客反馈','访客提交经过人机验证；你可以查看详情、标记冲突或完成处理。');if(!local&&!state.capabilities.includes('feedback.read')){content.append(el('p','服务器未授权读取反馈。'));return;}let page=1,loading=false;const summary=el('p','正在读取反馈…'),list=el('div'),more=button('加载更多',()=>load(page+1));more.hidden=true;content.append(summary,list,more);async function load(next=1){if(loading)return;loading=true;more.disabled=true;try{const result=local?await rpc('feedback.read',{offset:(next-1)*30,limit:30}):await api('/feedback?page='+next);if(next===1)list.replaceChildren();page=next;summary.textContent='反馈 '+result.total+' 条 · 第 '+page+' 页';for(const entry of result.items||[]){const row=el('article',undefined,'mg-player');row.append(el('strong',entry.title),el('span',entry.state==='open'?'待处理':entry.state==='conflict'?'有冲突':'已完成','mg-muted'),el('span',entry.author+' · '+new Date(entry.created_at).toLocaleString(),'mg-muted'),button('查看详情',async()=>{const detail=local?await rpc('feedback.read',{id:entry.id}):await api('/feedback/'+entry.id);const view=modal(detail.item.title);const article=el('article',undefined,'mg-markdown');if(local)article.textContent=detail.item.body;else article.innerHTML=detail.item.html;view.body.append(el('p',detail.item.author+' · '+detail.item.state),article);
-const commentBox=el('label',undefined,'mg-field');commentBox.append(el('span','服主评论（公开显示在该反馈下，最多 500 字）'));
-const commentInput=document.createElement('textarea');commentInput.rows=2;commentInput.maxLength=500;commentInput.value=detail.item.comment||'';commentBox.append(commentInput);
-view.body.append(commentBox);
-if(local&&!state.capabilities.includes('feedback.write'))commentInput.disabled=true;
-for(const [nextState,label]of [['resolved','标为完成'],['conflict','标为冲突'],['open','重新打开']])view.body.append(button(label,async()=>{const comment=commentInput.value.trim();if(local)await rpc('feedback.write',{action:'update',id:entry.id,state:nextState,comment});else await api('/feedback/'+entry.id,'PATCH',{state:nextState,comment});view.dialog.close();await render();}));view.body.append(button('删除反馈',async()=>{const check=modal('删除这条反馈？');check.body.append(el('p','将永久删除这条反馈与状态记录，此操作不可撤销。'),button('确认删除',async()=>{check.dialog.close();if(local)await rpc('feedback.write',{action:'delete',id:entry.id});else await api('/feedback/'+entry.id,'DELETE');view.dialog.close();await render();}));}));}));list.append(row);}const hasMore=local?result.next!==null&&result.next!==undefined:page*result.pageSize<result.total;more.hidden=!hasMore;if(!result.items?.length&&next===1)list.append(el('p','暂无访客反馈。'));}finally{loading=false;more.disabled=false;}}await load();}
+ async function feedback(){heading('访客反馈','访客提交经过人机验证；你可以查看详情、标记冲突或完成处理。');if(!local&&!state.capabilities.includes('feedback.read')){content.append(el('p','服务器未授权读取反馈。'));return;}let page=1,loading=false;const summary=el('p','正在读取反馈…'),list=el('div'),more=button('加载更多',()=>load(page+1));more.hidden=true;content.append(summary,list,more);async function load(next=1){if(loading)return;loading=true;more.disabled=true;try{const result=local?await rpc('feedback.read',{offset:(next-1)*30,limit:30}):await api('/feedback?page='+next);if(next===1)list.replaceChildren();page=next;summary.textContent='反馈 '+result.total+' 条 · 第 '+page+' 页';for(const entry of result.items||[]){const row=el('article',undefined,'mg-player');row.append(el('strong',entry.title),el('span',entry.state==='open'?'待处理':entry.state==='conflict'?'有冲突':'已完成','mg-muted'),el('span',entry.author+' · '+new Date(entry.created_at).toLocaleString(),'mg-muted'),button('查看详情',async()=>{const detail=local?await rpc('feedback.read',{id:entry.id}):await api('/feedback/'+entry.id);const view=modal(detail.item.title);const article=el('article',undefined,'mg-markdown');if(local)article.textContent=detail.item.body;else article.innerHTML=detail.item.html;view.body.append(el('p',detail.item.author+' · '+detail.item.state),article);for(const [nextState,label]of [['resolved','标为完成'],['conflict','标为冲突'],['open','重新打开']])view.body.append(button(label,async()=>{if(local)await rpc('feedback.write',{action:'update',id:entry.id,state:nextState});else await api('/feedback/'+entry.id,'PATCH',{state:nextState});view.dialog.close();await render();}));view.body.append(button('删除反馈',async()=>{if(!confirm('确定删除这条反馈？此操作不可撤销。'))return;if(local)await rpc('feedback.write',{action:'delete',id:entry.id});else await api('/feedback/'+entry.id,'DELETE');view.dialog.close();await render();}));}));list.append(row);}const hasMore=local?result.next!==null&&result.next!==undefined:page*result.pageSize<result.total;more.hidden=!hasMore;if(!result.items?.length&&next===1)list.append(el('p','暂无访客反馈。'));}finally{loading=false;more.disabled=false;}}await load();}
  async function aicfg(){
   heading('AI 配置','独立的 ai.yml：密钥池、降级模型、备用 API、黑白名单、记忆库与媒体配置。保存带版本校验，不会覆盖他人修改。');if(unavailable('ai.config.read'))return;
   const data=await rpc('ai.config.read');const values=data.values||{};
@@ -185,26 +172,25 @@ for(const [nextState,label]of [['resolved','标为完成'],['conflict','标为�
   };
   content.append(form);
  }
- function setEnvPage(on){root.classList.toggle('mg-env-page',on);}
+ function setSeaPage(on){root.classList.toggle('mg-sea-page',on);}
  async function memory(){
   heading('记忆库','蜘蛛网式记忆：节点之间可建立命名连接。AI 可通过工具读写；此处为只读视图。');if(unavailable('ai.config.read'))return;
   const bank=(await rpc('ai.config.read').catch(()=>({values:{}}))).values?.['agent.memory-graph.bank']||'default';
   const data=await rpc('memory.graph.read',{bank});
-  const dcy=(b)=>decodeURIComponent(escape(atob(b)));
-  const env=dcy('5rex5bqm5rGC57Si5LmL5rW3');
-  const isEnv=(data.bank||bank)===env||bank===env;
+  const sea='\u6df1\u5ea6\u6c42\u7d22\u4e4b\u6d77';
+  const isSea=(data.bank||bank)===sea||bank===sea;
   const wrap=el('div');
-  if(isEnv){
-   setEnvPage(true);
-   wrap.className='mg-env';
-   // 本地由插件直发背景图；站点侧回退为纯色渐变
-   const img=document.createElement('img');img.src=local?'/management/env-bg.png':'assets/internal/env-bg.png';img.alt='';img.className='mg-env-bg';img.onerror=()=>{img.remove();wrap.classList.add('mg-env-fallback');};
-   const em=document.createElement('div');em.className='mg-em';em.textContent=dcy('8J+Qsw==');
-   wrap.append(img,em);
-   wrap.append(el('p',dcy('5q2j5Zyo5rex5rW35Lit6YGo5ri44oCm4oCm')+'（'+(data.nodes?.length||0)+' '+dcy('5q616K6w5b+G5rKJ55yg5LqO5q2k')+'）'));
+  if(isSea){
+   setSeaPage(true);
+   wrap.className='mg-sea';
+   // 本地 WebUI 由插件直发该图；公共服务站点侧暂以 CSS 鲸鱼动画兜底
+   const img=document.createElement('img');img.src=local?'/management/sea-bg.png':'assets/internal/sea-bg.png';img.alt='';img.className='mg-sea-bg';img.onerror=()=>{img.remove();wrap.classList.add('mg-sea-fallback');};
+   const whale=document.createElement('div');whale.className='mg-whale';whale.textContent='\ud83d\udc33';
+   wrap.append(img,whale);
+   wrap.append(el('p','正在深海中遨游……（'+(data.nodes?.length||0)+' 段记忆沉眠于此）'));
   }
   for(const n of data.nodes||[]){
-   const row=el('article',undefined,'mg-player'+(isEnv?' mg-env-card':''));
+   const row=el('article',undefined,'mg-player'+(isSea?' mg-sea-card':''));
    row.append(el('strong',n.title),el('span',(n.tags||[]).join('、'),'mg-muted'),el('p',n.body));
    if(data.links){const rel=data.links.filter(l=>l.from===n.id||l.to===n.id).map(l=>(l.from===n.id?'→ ':'← ')+l.label);if(rel.length)row.append(el('p',rel.join(' · '),'mg-muted'));}
    wrap.append(row);
@@ -213,7 +199,7 @@ for(const [nextState,label]of [['resolved','标为完成'],['conflict','标为�
   content.append(wrap);
  }
  async function audit(){heading('操作记录','这里只显示操作类型与确认结果，不保存指令和配置密钥。');if(local){content.append(el('p','本地操作请结合服务端日志核对。'));return;}const d=await api('/audit');for(const entry of d.entries||[])content.append(el('p',new Date(entry.created_at).toLocaleString()+' · '+entry.operation+' · '+entry.outcome));}
- async function render(){const version=++state.renderGeneration;setEnvPage(false);content.replaceChildren();const f={overview,config,aicfg,memory,players,logs:()=>textQuery('logs.read','服务器日志'),chat:()=>textQuery('chat.read','聊天记录'),commands,qq,backups,storage,feedback,audit}[state.tab];root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===state.tab?'page':'false'));try{await f();}catch(e){if(version===state.renderGeneration)content.append(el('p',e.message,'mg-error'));}}
+ async function render(){const version=++state.renderGeneration;setSeaPage(false);content.replaceChildren();const f={overview,config,aicfg,memory,players,logs:()=>textQuery('logs.read','服务器日志'),chat:()=>textQuery('chat.read','聊天记录'),commands,qq,backups,storage,feedback,audit}[state.tab];root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===state.tab?'page':'false'));try{await f();}catch(e){if(version===state.renderGeneration)content.append(el('p',e.message,'mg-error'));}}
  for(const[key,label]of Object.entries(names)){const b=button(label,async()=>{state.tab=key;await render();});b.dataset.tab=key;b.dataset.navigation='true';b.disabled=false;root.querySelector('#mg-nav').append(b);}
  async function refresh(){try{const next=await api('/state');Object.assign(state,next);root.querySelector('#mg-name').textContent=next.server?.name||'服务器管理';root.querySelector('#mg-connection').textContent=next.connected?'已连接到服务器':'未连接到服务器'+(next.lastSeen?' · 上次连接 '+new Date(next.lastSeen).toLocaleString():'');root.classList.toggle('mg-offline',!next.connected);message(next.connected?'读取、写入和同步权限由服务器本地配置决定。':'未连接：所有分类仍可打开，但实时操作不可用。');await render();}catch(e){state.connected=false;message(e.status===401?'登录已失效，请返回登录页面。':e.message,true);}}
  root.querySelector('#mg-refresh').onclick=refresh;refresh();

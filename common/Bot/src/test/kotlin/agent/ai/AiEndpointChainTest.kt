@@ -33,16 +33,14 @@ class AiEndpointChainTest {
     @Test
     fun agentConfigChainDeduplicatesAndBackupInheritsWhenBlank() {
         val config = AgentConfig(
-            true, "https://main.example", "primary-key", "m-main",
-            AgentCommandMode.MANUAL, false, "", "",
-            AgentThinkVisibility.LOG, false, "",
-            AgentContextConfig(4000, 20, "", 10),
-            null, 120, 15, 300, "", emptyList(),
-            "", "", "", false, "", emptyMap(),
-            listOf("primary-key", "key2", " "),
-            listOf("m-fallback", "m-main"),
-            "https://backup.example", emptyList(), null, null, "chat",
-            false, "default", 0
+            enabled = true, baseUrl = "https://main.example", apiKey = "primary-key", model = "m-main",
+            commandMode = AgentCommandMode.MANUAL, think = false, thinkLevel = "", thinkParam = "",
+            thinkVisibility = AgentThinkVisibility.LOG, thinkGuide = false, thinkGuidePrompt = "",
+            context = AgentContextConfig(4000, 20, "", 10),
+            extraApiKeys = listOf("primary-key", "key2", " "),
+            fallbackModels = listOf("m-fallback", "m-main"),
+            backupBaseUrl = "https://backup.example",
+            backupApiKeys = emptyList(), backupModel = null
         )
         assertEquals(
             listOf(
