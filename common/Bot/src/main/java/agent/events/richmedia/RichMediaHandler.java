@@ -56,9 +56,9 @@ public class RichMediaHandler {
         }
         if (parts.isEmpty()) return "";
 
-        String desc = String.join(" ", parts);
-        plugin.broadcastMessage("[" + userName + "] " + desc);
-        return desc;
+        // 不在此处 broadcastMessage：游戏转发由 GroupMessageHandler 主流程统一做，
+        // 否则媒体消息会被转发两次（此处一次 + 主流程一次）。
+        return String.join(" ", parts);
     }
 
     /**

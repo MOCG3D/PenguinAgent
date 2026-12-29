@@ -300,6 +300,9 @@ public class ConfigManager {
     public List<String> aiChatWhitelist() { return aiList("chat-ai.whitelist"); }
     public List<String> aiChatBlacklist() { return aiList("chat-ai.blacklist"); }
     public int aiChatMaxContext() { return aiConfig.getInt("chat-ai.max-context", 0); }
+
+    /** ai.yml 通用整型读取器（定时审查间隔/群报小时等新键）。 */
+    public int aiConfigInt(String path, int def) { return aiGetInt(path, def); }
     public String aiChatSystemPrompt() { return aiString("chat-ai.system-prompt"); }
     public String aiAgentSystemPrompt() { return aiString("agent.system-prompt"); }
 

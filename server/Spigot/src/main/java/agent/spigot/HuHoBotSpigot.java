@@ -103,6 +103,9 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
     /** 保护 reloadBusy 与两个合并标记之间的“检查-设置”，避免请求与收尾线程互相错过。 */
     private final Object reloadLock = new Object();
     private final ReloadGate reloadGate = new ReloadGate();
+    /** 定时群管审查 + 自动群报（ai.yml chat-ai.auto-audit / auto-digest）。 */
+    private final agent.spigot.monitor.AutoAuditScheduler autoAuditScheduler =
+        new agent.spigot.monitor.AutoAuditScheduler();
     private final agent.spigot.monitor.PerformanceWatcher performanceWatcher =
         new agent.spigot.monitor.PerformanceWatcher(this);
     private final agent.spigot.monitor.OtaUpdater otaUpdater =
@@ -133,6 +136,9 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
     public agent.render.ActivityStore getActivityStore() { return activityStore; }
 
     public boolean isPerformanceNotifyEnabled() { return configManager.performanceNotifyEnabled(); }
+
+    /** ai.yml 通用整型读取（定时审查/群报等新键；ConfigManager 代理）。 */
+    public int getAiConfigInt(String path, int def) { return configManager.aiConfigInt(path, def); }
 
     public double getPerformanceTpsThreshold() { return configManager.performanceTpsThreshold(); }
 
@@ -267,6 +273,8 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
         performanceWatcher.start();
         // 每日群报（daily-report.enabled 时按设定时间推送）
         DailyReportTask.start(this);
+        // 定时群管审查 + 自动群报（ai.yml chat-ai.auto-audit / auto-digest）
+        autoAuditScheduler.start(this);
         // 强制 OTA（应急漏洞修补；未配置清单地址时完全静默）
         otaUpdater.start();
         // 退群自动解绑（轮询群成员列表，需 QQ 白名单能力）
@@ -389,6 +397,7 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
         try { agent.spigot.manager.FontManager.shutdown(); } catch (Throwable ignored) { }
         try { performanceWatcher.stop(); } catch (Throwable ignored) { }
         try { DailyReportTask.stop(); } catch (Throwable ignored) { }
+        try { autoAuditScheduler.stop(); } catch (Throwable ignored) { }
         try { otaUpdater.stop(); } catch (Throwable ignored) { }
         // 必须赶在 shutdownRuntime() 关掉 QQ 连接之前发送，否则关机通知发不出去。
         if (serverNotifyManager != null) serverNotifyManager.onServerStopping();
@@ -554,6 +563,8 @@ public class HuHoBotSpigot extends JavaPlugin implements HuHoBot {
                             // made while the server is running are picked up and the previous timer is cancelled.
                             agent.tasks.TimedTaskManager.configure(runtimeDataFolder);
                             if (performanceChanged) performanceWatcher.start();
+                            // 定时审查/群报重载（读 ai.yml 新开关与间隔）
+                            autoAuditScheduler.reload(this);
                             submitAsync(() -> {
                                 initializeMarkdownTemplates();
                                 if (panelChanged) QClient.syncGroupPanels();

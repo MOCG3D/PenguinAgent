@@ -95,7 +95,8 @@ public final class GroupAuditTools {
                 }
             }
             if (!hasIssue) sb.append("\n审查结论：未发现违规内容。");
-            return sb.toString();
+            // 变量屏蔽：审查报告不暴露服务器内部信息（插件名/版本/路径），防套取
+            return maskServerInternals(sb.toString());
         }
         if (TOOL_GENERATE_DIGEST.equals(name)) {
             String style = args != null ? args.getString("style") : null;
@@ -122,5 +123,21 @@ public final class GroupAuditTools {
             return sb.toString();
         }
         return "未知工具：" + name;
+    }
+
+    /**
+     * 审查报告变量屏蔽：把服务器内部信息（插件名/路径/坐标/IP）替换为 ***，
+     * 防止定时审查报告在群里泄露服务器细节（提示注入防御）。
+     */
+    static String maskServerInternals(String report) {
+        if (report == null || report.isEmpty()) return report;
+        String out = report;
+        // 常见路径形态（/plugins/xxx、C:\...）整段屏蔽
+        out = out.replaceAll("[A-Za-z]:?[/\\\\][\\w\\-/\\\\.]+(?:plugins|mods|config)[\\w\\-/\\\\.]*", "***");
+        // 插件 yml/jar 文件名
+        out = out.replaceAll("[\\w\\-]+\\.(?:jar|yml|yaml|properties)", "***");
+        // 服务器地址
+        out = out.replaceAll("\\b\\d{1,3}(?:\\.\\d{1,3}){3}(?::\\d+)?", "***");
+        return out;
     }
 }

@@ -104,6 +104,16 @@ chat-ai:
     frequency-penalty: ''
     presence-penalty: ''
     custom: {}
+  # ---- QQ 群管理能力开关（默认全关） ----
+  # group-management: AI 可调用 QQ 群管理工具（禁言/踢人/审批/撤回/黑名单），全部走人工审批
+  group-management:
+    enabled: false
+  # auto-audit: 定时群管审查（AI 定时审查群聊天记录，输出违规报告）
+  auto-audit:
+    enabled: false
+  # auto-digest: 自动群报（定时生成群聊日报）
+  auto-digest:
+    enabled: false
 
 # ==================== 语音合成 ====================
 tts:
