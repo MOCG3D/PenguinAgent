@@ -24,9 +24,5 @@ project(":server-Proxy").projectDir = file("server/Proxy")
 
 rootProject.name = "HuHoBotPenguin"
 
-include(":platform-Nukkit")
-project(":platform-Nukkit").projectDir = file("platform/Nukkit")
-include(":platform-Allay")
-project(":platform-Allay").projectDir = file("platform/Allay")
 include(":server-Bootstrap")
 project(":server-Bootstrap").projectDir = file("server/Bootstrap")

@@ -71,3 +71,31 @@ platform/*/Installer/*.jar
 platform/*/Bootstrap/*.jar
 platform/Proxy-Installer/classes/
 platform/Proxy-Installer/*.jar
+
+### 审查：敏感与本地数据（禁止入库）###
+# QQ/AI 密钥与凭据
+*.env
+*.env.*
+**/application_secret*
+**/bot-secret*
+*credential*
+*token*.txt
+# 本地运行数据与测试服
+servers/
+**/plugins/HuHoBotPenguin/**
+**/logs/
+*.db
+*.db-journal
+*.sqlite
+*.db-wal
+*.shm
+# 用户运行时生成的配置（含密钥）
+**/config/auth*.yml
+**/ai.yml.bak
+keystore*.jks
+*.pem
+*.key
+# 备份与临时
+*.bak
+*.tmp
+.backups/
