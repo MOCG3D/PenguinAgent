@@ -69,6 +69,16 @@ public final class QClient {
     private static VoiceMessageHandler voiceMessageHandler = null;
     private static RichMediaHandler richMediaHandler = null;
 
+    /** 富媒体处理器获取器（供事件层复用同一实例）。 */
+    public static RichMediaHandler richMedia() {
+        return richMediaHandler;
+    }
+
+    /** 频道处理器获取器。 */
+    public static ChannelMessageHandler channelHandler() {
+        return channelMessageHandler;
+    }
+
     /** WebSocket 网关是否已完成鉴权（收到 READY 帧）。 */
     private static volatile boolean connectedReady = false;
     private static volatile boolean groupPanelsSyncPending = false;

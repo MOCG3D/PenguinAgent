@@ -1,35 +1,38 @@
 package agent.events.richmedia;
 
 import agent.HuHoBot;
-import agent.NicknameManager;
-import agent.QClient;
-import agent.ai.ChatAiManager;
-import agent.ai.MemoryGraph;
-import io.github.kloping.qqbot.impl.ListenerHost;
+import agent.events.MediaMessageCache;
+import agent.ai.MediaPipeline;
 import io.github.kloping.qqbot.api.v2.GroupMessageEvent;
-import io.github.kloping.qqbot.entities.ex.msg.MessageChain;
-import agent.events.commands.SensitiveFilter;
+import io.github.kloping.qqbot.entities.qqpd.message.RawMessage;
+import io.github.kloping.qqbot.entities.qqpd.message.MessageAttachment;
 
-import java.util.List;
 import java.util.ArrayList;
+import java.util.List;
 
 /**
- * 富媒体消息处理器。
- * 
- * 支持解析和处理：
- * <ul>
- *   <li>图片消息（含 OCR 可选）</li>
- *   <li>视频消息</li>
- *   <li>文件消息</li>
- *   <li>Markdown 消息</li>
- *   <li>键盘/按钮消息</li>
- *   <li>转发消息</li>
- *   <li>引用/回复消息</li>
- *   <li>表情/表情包</li>
- *   <li>位置/名片/红包等特殊消息</li>
- * </ul>
+ * 富媒体消息处理器（真实现）。
+ *
+ * <p>从 SDK {@link RawMessage#getAttachments()} 解析附件（图片/视频/文件/语音），
+ * 语音走 QQ 自带转写（asr_refer_text）优先、MediaPipeline.transcribe（ASR 配置通路）回退；
+ * 图片走 MediaPipeline.ocr 识别文字；结果写入 {@link MediaMessageCache}（供引用回查与 AI 回看），
+ * 群聊场景同时转发到游戏聊天。</p>
+ *
+ * <p>由 {@code GroupMessageHandler} / {@code C2cMessageHandler} 的附件解析入口调用，
+ * 也可作为独立分发器使用（QClient 已持有实例）。</p>
  */
 public class RichMediaHandler {
+
+    /** 单个附件处理结果：占位描述（[图片] xxx / [语音消息] [转写]）与原始 URL。 */
+    public static final class AttachmentResult {
+        public final String placeholder;
+        public final String url;
+
+        public AttachmentResult(String placeholder, String url) {
+            this.placeholder = placeholder;
+            this.url = url;
+        }
+    }
 
     private final HuHoBot plugin;
 
@@ -37,323 +40,159 @@ public class RichMediaHandler {
         this.plugin = plugin;
     }
 
-    // ==================== 群聊富媒体消息 ====================
+    /**
+     * 群聊富媒体入口：解析全部附件→OCR/ASR→写缓存→转发游戏。
+     *
+     * @return 附件占位描述（无附件返回空串）
+     */
+    public String handleGroupRichMedia(GroupMessageEvent event) {
+        String userName = getSenderName(event);
+        String messageId = getMessageId(event);
+        List<AttachmentResult> results = parseAttachments(rawOf(event), messageId, userName);
 
-    /** 处理群聊富媒体消息 */
-    public void handleGroupRichMedia(GroupMessageEvent event) {
-        String groupId = getGroupId(event);
-        String userId = getUserId(event);
-        String userName = getUserName(event);
-        String channelKey = "group:" + groupId;
+        List<String> parts = new ArrayList<>();
+        for (AttachmentResult r : results) {
+            parts.add(r.placeholder);
+        }
+        if (parts.isEmpty()) return "";
 
-        // 解析富媒体内容
-        RichMediaContent media = parseRichMedia(event);
-        if (media == null) return;
-
-        // 处理各类富媒体内容
-        if (media.hasImages()) {
-            handleImages(groupId, media.getImages(), media.getText());
-        }
-        if (media.hasVideos()) {
-            handleVideos(groupId, media.getVideos());
-        }
-        if (media.hasFiles()) {
-            handleFiles(groupId, media.getFiles());
-        }
-        if (media.hasMarkdown()) {
-            handleMarkdown(groupId, media.getMarkdown());
-        }
-        if (media.hasKeyboard()) {
-            handleKeyboard(groupId, media.getKeyboard());
-        }
-        if (media.hasForward()) {
-            handleForward(groupId, media.getForward());
-        }
-        if (media.hasReply()) {
-            handleReply(groupId, media.getReply());
-        }
-        if (media.hasEmoji()) {
-            handleEmoji(groupId, media.getEmoji());
-        }
-        if (media.hasLocation()) {
-            handleLocation(groupId, media.getLocation());
-        }
-        if (media.hasContact()) {
-            handleContact(groupId, media.getContact());
-        }
+        String desc = String.join(" ", parts);
+        plugin.broadcastMessage("[" + userName + "] " + desc);
+        return desc;
     }
 
-    // ==================== 单聊富媒体消息 ====================
-
-    /** 处理单聊富媒体消息 */
-    public void handleC2cRichMedia(String userId, String userName, String content, String messageId) {
-        String channelKey = "c2c:" + userId;
-        RichMediaContent media = parseC2cRichMedia(userId, userName, content, messageId);
-        if (media == null) return;
-
-        // 单聊富媒体处理逻辑类似群聊，但目标是单聊用户
-        // TODO: 实现单聊富媒体处理
-    }
-
-    // ==================== 频道富媒体消息 ====================
-
-    /** 处理频道富媒体消息 */
-    public void handleGuildRichMedia(/* event */) {
-        // TODO: 实现频道富媒体处理
-    }
-
-    // ==================== 各类富媒体处理方法 ====================
-
-    private void handleImages(String groupId, List<ImageContent> images, String text) {
-        // 图片处理：下载、OCR（可选）、转发到游戏、AI 分析
-        for (ImageContent img : images) {
-            String url = img.getUrl();
-            if (url == null) continue;
-
-            // 可选：OCR 识别图片文字
-            // String ocrText = ocrImage(img.getUrl());
-
-            // 转发到游戏
-            // plugin.qqToGamePlain("[图片] " + img.getUrl());
-
-            // 可选：AI 图片分析
-            // if (plugin.getChatAiEnabled() && text.contains("@机器人")) {
-            //     analyzeImage(img.getUrl());
-            // }
+    /**
+     * 单聊富媒体入口：解析附件→OCR/ASR→写缓存（不转发游戏）。
+     *
+     * @return 附件占位描述（无附件返回空串）
+     */
+    public String handleC2cRichMedia(String userId, String userName, String messageId, RawMessage raw) {
+        List<AttachmentResult> results = parseAttachments(raw, messageId, userName);
+        List<String> parts = new ArrayList<>();
+        for (AttachmentResult r : results) {
+            parts.add(r.placeholder);
         }
+        return String.join(" ", parts);
     }
 
-    private void handleVideos(String groupId, List<VideoContent> videos) {
-        for (VideoContent video : videos) {
-            // 视频处理：获取视频信息、缩略图、时长等
-            // 可转发到游戏或存储
+    /**
+     * 频道富媒体入口：SDK 当前未直接暴露频道事件，预留
+     * （频道消息经 QQ 官方网关以特殊群消息形态投递时由群入口分派）。
+     */
+    public String handleGuildRichMedia(String guildId, String channelId, String userName,
+                                       String messageId, RawMessage raw) {
+        List<AttachmentResult> results = parseAttachments(raw, messageId, userName);
+        List<String> parts = new ArrayList<>();
+        for (AttachmentResult r : results) {
+            parts.add(r.placeholder);
         }
+        if (parts.isEmpty()) return "";
+        String desc = String.join(" ", parts);
+        plugin.log_info("频道富媒体 guild=" + guildId + " channel=" + channelId + ": " + desc);
+        return desc;
     }
 
-    private void handleFiles(String groupId, List<FileContent> files) {
-        for (FileContent file : files) {
-            // 文件处理：下载、存储、转发、病毒扫描等
+    // ==================== 核心解析 ====================
+
+    /** 解析附件列表：每个附件产出占位描述并写 MediaMessageCache。 */
+    private List<AttachmentResult> parseAttachments(RawMessage raw, String messageId, String userName) {
+        List<AttachmentResult> results = new ArrayList<>();
+        MessageAttachment[] attachments = raw != null ? raw.getAttachments() : null;
+        if (attachments == null || attachments.length == 0) return results;
+
+        MediaPipeline.Config cfg = mediaConfig();
+        for (MessageAttachment att : attachments) {
+            if (att == null) continue;
+            String type = att.getContent_type() == null ? "" : att.getContent_type();
+            String url = att.getUrl();
+            String safeUrl = (url != null && url.startsWith("https")) ? url : null;
+
+            String placeholder;
+            if ("voice".equals(type)) {
+                // QQ 自带转写优先；缺失走 media.asr 通路；都没有保留 [语音消息]
+                String asr = att.getAsr_refer_text();
+                asr = asr == null ? "" : asr.trim();
+                if (asr.isEmpty() && safeUrl != null) {
+                    String t = MediaPipeline.transcribe(cfg, safeUrl);
+                    asr = t == null ? "" : t.trim();
+                }
+                placeholder = asr.isEmpty() ? "[语音消息]" : "[语音消息] [" + asr + "]";
+            } else if ("image/gif".equals(type)) {
+                placeholder = "[表情包]";
+            } else if (type.startsWith("video/")) {
+                placeholder = "[视频]";
+            } else if (type.startsWith("image/")) {
+                String ocr = safeUrl != null ? MediaPipeline.ocr(cfg, safeUrl) : null;
+                placeholder = (ocr != null && !ocr.trim().isEmpty()) ? "[图片] " + ocr.trim() : "[图片]";
+            } else {
+                String fn = att.getFilename() != null ? att.getFilename() : "文件";
+                placeholder = "[文件: " + fn + "]";
+            }
+
+            results.add(new AttachmentResult(placeholder, safeUrl));
+            if (messageId != null && !messageId.isEmpty()) {
+                MediaMessageCache.put(messageId, userName == null ? "QQ用户" : userName, "", placeholder);
+            }
         }
+        return results;
     }
 
-    private void handleMarkdown(String groupId, String markdown) {
-        // Markdown 消息处理：解析渲染、转发到游戏
+    private MediaPipeline.Config mediaConfig() {
+        agent.provider.ConfigProvider p = agent.provider.BotShared.getPluginOrNull();
+        return p != null ? MediaPipeline.fromProvider(p) : new MediaPipeline.Config();
     }
 
-    private void handleKeyboard(String groupId, KeyboardContent keyboard) {
-        // 键盘/按钮消息：解析按钮点击事件
-        // 处理用户点击按钮后的回调
-    }
-
-    private void handleForward(String groupId, ForwardContent forward) {
-        // 转发消息：展开转发内容，递归处理
-    }
-
-    private void handleReply(String groupId, ReplyContent reply) {
-        // 引用/回复消息：获取被引用消息内容
-    }
-
-    private void handleEmoji(String groupId, EmojiContent emoji) {
-        // 表情/表情包：解析表情 ID、名称、动画等
-    }
-
-    private void handleLocation(String groupId, LocationContent location) {
-        // 位置消息：经纬度、地址、POI 等
-    }
-
-    private void handleContact(String groupId, ContactContent contact) {
-        // 名片消息：用户/群/频道名片
-    }
-
-    // ==================== 单聊/频道富媒体解析 ====================
-
-    private RichMediaContent parseC2cRichMedia(String userId, String userName, String content, String messageId) {
-        // TODO: 解析单聊富媒体消息
+    private static RawMessage rawOf(GroupMessageEvent event) {
+        try {
+            if (event instanceof io.github.kloping.qqbot.impl.message.v2.BaseGroupMessageEvent) {
+                return ((io.github.kloping.qqbot.impl.message.v2.BaseGroupMessageEvent) event).getRawMessage();
+            }
+        } catch (Throwable ignored) {
+        }
         return null;
     }
 
-    // ==================== 数据模型 ====================
-
-    public static class RichMediaContent {
-        private List<ImageContent> images = new ArrayList<>();
-        private List<VideoContent> videos = new ArrayList<>();
-        private List<FileContent> files = new ArrayList<>();
-        private String markdown;
-        private KeyboardContent keyboard;
-        private ForwardContent forward;
-        private ReplyContent reply;
-        private EmojiContent emoji;
-        private LocationContent location;
-        private ContactContent contact;
-        private String text;
-
-        public boolean hasImages() { return !images.isEmpty(); }
-        public boolean hasVideos() { return !videos.isEmpty(); }
-        public boolean hasFiles() { return !files.isEmpty(); }
-        public boolean hasMarkdown() { return markdown != null && !markdown.isEmpty(); }
-        public boolean hasKeyboard() { return keyboard != null; }
-        public boolean hasForward() { return forward != null; }
-        public boolean hasReply() { return reply != null; }
-        public boolean hasEmoji() { return emoji != null; }
-        public boolean hasLocation() { return location != null; }
-        public boolean hasContact() { return contact != null; }
-
-        public List<ImageContent> getImages() { return images; }
-        public List<VideoContent> getVideos() { return videos; }
-        public List<FileContent> getFiles() { return files; }
-        public String getMarkdown() { return markdown; }
-        public KeyboardContent getKeyboard() { return keyboard; }
-        public ForwardContent getForward() { return forward; }
-        public ReplyContent getReply() { return reply; }
-        public EmojiContent getEmoji() { return emoji; }
-        public LocationContent getLocation() { return location; }
-        public ContactContent getContact() { return contact; }
-        public String getText() { return ""; }
+    private static String getSenderName(GroupMessageEvent event) {
+        try {
+            if (event.getSender() != null && event.getSender().getMeta() != null) {
+                String n = event.getSender().getMeta().getString("username");
+                if (n == null || n.isEmpty()) n = event.getSender().getMeta().getString("nickname");
+                if (n != null && !n.isEmpty()) return n;
+            }
+        } catch (Throwable ignored) {
+        }
+        return "QQ用户";
     }
 
-    // ==================== 子内容模型 ====================
-
-    public static class ImageContent {
-        private String url;
-        private String format;
-        private long size;
-        private int width;
-        private int height;
-
-        public String getUrl() { return url; }
-        public String getFormat() { return format; }
-        public long getSize() { return size; }
-        public int getWidth() { return width; }
-        public int getHeight() { return height; }
+    private static String getMessageId(GroupMessageEvent event) {
+        try {
+            if (event instanceof io.github.kloping.qqbot.impl.message.v2.BaseGroupMessageEvent) {
+                String id = ((io.github.kloping.qqbot.impl.message.v2.BaseGroupMessageEvent) event).getMsgId();
+                if (id != null && !id.isEmpty()) return id;
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
     }
 
-    public static class VideoContent {
-        private String url;
-        private String coverUrl;
-        private long duration;
-        private long size;
-        private int width;
-        private int height;
-
-        public String getUrl() { return url; }
-        public String getCoverUrl() { return coverUrl; }
-        public long getDuration() { return duration; }
-        public long getSize() { return size; }
-        public int getWidth() { return width; }
-        public int getHeight() { return height; }
+    private static String getGroupId(GroupMessageEvent event) {
+        try {
+            String g = event.getGroupId() == null ? "" : event.getGroupId();
+            return g.isEmpty() ? (event.getGroupOpenId() == null ? "" : event.getGroupOpenId()) : g;
+        } catch (Throwable ignored) {
+        }
+        return "";
     }
 
-    public static class FileContent {
-        private String url;
-        private String name;
-        private long size;
-        private String format;
-
-        public String getUrl() { return url; }
-        public String getName() { return name; }
-        public long getSize() { return size; }
-        public String getFormat() { return format; }
+    private static String getSenderOpenId(GroupMessageEvent event) {
+        try {
+            if (event.getSender() != null) {
+                String id = event.getSender().getOpenid();
+                if (id == null || id.isEmpty()) id = event.getSender().getId();
+                return id == null ? "" : id;
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
     }
-
-    public static class KeyboardContent {
-        private String id;
-        private String data;
-        private List<ButtonContent> buttons = new ArrayList<>();
-
-        public String getId() { return id; }
-        public String getData() { return data; }
-        public List<ButtonContent> getButtons() { return buttons; }
-    }
-
-    public static class ButtonContent {
-        private String id;
-        private String label;
-        private String type; // click, link, etc.
-        private String value;
-
-        public String getId() { return id; }
-        public String getLabel() { return label; }
-        public String getType() { return type; }
-        public String getValue() { return value; }
-    }
-
-    public static class ForwardContent {
-        private String id;
-        private List<ForwardNodeContent> nodes = new ArrayList<>();
-
-        public String getId() { return id; }
-        public List<ForwardNodeContent> getNodes() { return nodes; }
-    }
-
-    public static class ForwardNodeContent {
-        private String senderId;
-        private String senderName;
-        private long timestamp;
-        private List<RichMediaContent> contents = new ArrayList<>();
-
-        public String getSenderId() { return senderId; }
-        public String getSenderName() { return senderName; }
-        public long getTimestamp() { return timestamp; }
-        public List<RichMediaContent> getContents() { return contents; }
-    }
-
-    public static class ReplyContent {
-        private String messageId;
-        private String content;
-        private String senderId;
-        private String senderName;
-
-        public String getMessageId() { return messageId; }
-        public String getContent() { return content; }
-        public String getSenderId() { return senderId; }
-        public String getSenderName() { return senderName; }
-    }
-
-    public static class EmojiContent {
-        private String id;
-        private String name;
-        private String url;
-        private boolean animated;
-
-        public String getId() { return id; }
-        public String getName() { return name; }
-        public String getUrl() { return url; }
-        public boolean isAnimated() { return animated; }
-    }
-
-    public static class LocationContent {
-        private double latitude;
-        private double longitude;
-        private String address;
-        private String poiName;
-
-        public double getLatitude() { return latitude; }
-        public double getLongitude() { return longitude; }
-        public String getAddress() { return address; }
-        public String getPoiName() { return poiName; }
-    }
-
-    public static class ContactContent {
-        private String type; // user, group, channel
-        private String id;
-        private String name;
-
-        public String getType() { return type; }
-        public String getId() { return id; }
-        public String getName() { return name; }
-    }
-
-    // ==================== 解析方法 ====================
-
-    private RichMediaContent parseRichMedia(GroupMessageEvent event) {
-        // TODO: 根据 SDK 实际返回的字段解析富媒体内容
-        // 需要根据 io.github.kloping.qqbot 的实际 API 解析
-        return null;
-    }
-
-    // ==================== 工具方法 ====================
-
-    private String getGroupId(GroupMessageEvent event) { return ""; }
-    private String getUserId(GroupMessageEvent event) { return ""; }
-    private String getUserName(GroupMessageEvent event) { return ""; }
 }

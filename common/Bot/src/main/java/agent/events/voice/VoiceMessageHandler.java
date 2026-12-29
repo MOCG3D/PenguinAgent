@@ -138,6 +138,7 @@ public class VoiceMessageHandler {
     private String transcribeVoice(String voiceUrl) {
         if (voiceUrl == null || voiceUrl.trim().isEmpty()) return null;
 
+        // 1) QQ 自带转写（语音 URL 直接触发；SDK 暴露 transcript 字段时零成本）
         try {
             String result = callQqBuiltinTranscribe(voiceUrl);
             if (result != null && !result.trim().isEmpty()) {
@@ -145,6 +146,20 @@ public class VoiceMessageHandler {
             }
         } catch (Throwable t) {
             plugin.log_warning("QQ 自带语音转文本失败: " + t.getMessage());
+        }
+
+        // 2) MediaPipeline ASR 通路（ai.yml media.asr：SenseVoice 等）
+        try {
+            agent.provider.ConfigProvider p = agent.provider.BotShared.getPluginOrNull();
+            if (p != null) {
+                agent.ai.MediaPipeline.Config cfg = agent.ai.MediaPipeline.fromProvider(p);
+                String asr = agent.ai.MediaPipeline.transcribe(cfg, voiceUrl);
+                if (asr != null && !asr.trim().isEmpty()) {
+                    return asr.trim();
+                }
+            }
+        } catch (Throwable t) {
+            plugin.log_warning("ASR 通路转写失败: " + t.getMessage());
         }
 
         // 兜底：返回 null，调用方保留原始语音消息（不丢内容）
@@ -155,12 +170,20 @@ public class VoiceMessageHandler {
     /**
      * 调用 QQ 自带语音转文本。
      *
-     * QQ 开放平台在富媒体语音消息（voice）里可直接携带转写文本，
-     * 也可通过 media API 拉取转写结果；SDK 若已解析出文本则直接透传。
-     * 当前 SDK 未暴露该字段时返回 null 走兜底。
+     * <p>QQ 开放平台富媒体语音消息（voice）的转写文本由事件层携带
+     * （asr_refer_text），在 GroupMessageHandler/C2cMessageHandler 的附件解析中
+     * 已直接读取并优先使用；本方法处理「只有 URL」的场景：尝试从
+     * MediaMessageCache 回查该 URL 关联的转写（附件解析时已缓存）。</p>
      */
     private String callQqBuiltinTranscribe(String voiceUrl) {
-        // TODO: SDK 解析出 voice.transcript / qq 内置 ASR 字段时直接返回
+        String cached = agent.events.MediaMessageCache.describeRecent();
+        if (cached != null && cached.contains("转写:") && cached.contains(voiceUrl)) {
+            int i = cached.indexOf("转写:");
+            int end = cached.indexOf(']', i);
+            if (i >= 0 && end > i) {
+                return cached.substring(i + 3, end);
+            }
+        }
         return null;
     }
 }

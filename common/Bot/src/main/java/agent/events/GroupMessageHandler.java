@@ -2,6 +2,7 @@ package agent.events;
 
 import agent.HuHoBot;
 import agent.NicknameManager;
+import agent.QClient;
 import agent.ai.AgentCommands;
 import agent.events.commands.AdministrationCommands;
 import agent.events.commands.BaseCommand;
@@ -174,7 +175,22 @@ public class GroupMessageHandler extends ListenerHost {
         if (asrText != null && !asrText.trim().isEmpty()) {
             plugin.log_info("语音已转写（仅记录，不触发AI）: " + asrText.trim());
         }
-        mediaDesc = describeAttachments(event);
+        // 富媒体处理器（真实现：OCR/ASR/缓存）优先；describeAttachments 保留兜底
+        if (QClient.richMedia() != null) {
+            try {
+                String richDesc = QClient.richMedia().handleGroupRichMedia(event);
+                if (richDesc != null && !richDesc.isEmpty()) {
+                    mediaDesc = richDesc;
+                } else {
+                    mediaDesc = describeAttachments(event);
+                }
+            } catch (Throwable t) {
+                plugin.log_warning("富媒体处理失败，回退内联解析: " + t.getMessage());
+                mediaDesc = describeAttachments(event);
+            }
+        } else {
+            mediaDesc = describeAttachments(event);
+        }
         // 语音转写补进媒体标记（若 describeAttachments 未带出转写）
         if (asrText != null && !asrText.trim().isEmpty() && !mediaDesc.contains("转写:")) {
             if (mediaDesc.isEmpty()) mediaDesc = "[语音 转写:" + asrText.trim() + "]";
