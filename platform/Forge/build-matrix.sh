@@ -15,7 +15,9 @@ ALL="1.20.1:47.4.29
 1.21.4:54.1.22
 1.21.8:58.1.26"
 LIST=${1:-$ALL}
-COMMON_JAR=../../common/Bot/build/libs/common-Bot-2.2.0.jar
+COMMON_JAR=${COMMON_JAR_OVERRIDE:-../../common/Bot/build/libs/common-Bot-2.2.0.jar}
+SHADOW_JAR=${SHADOW_JAR_OVERRIDE:-../../server/Spigot/build/libs/HuHoBot-Penguin-2.2.0.jar}
+OUT_SUFFIX=${OUT_SUFFIX:-}
 
 mkdir -p build/matrix libs deps
 for ENTRY in $LIST; do
@@ -30,9 +32,21 @@ for ENTRY in $LIST; do
     VV="$MC-$FV"
     [ -f "$D/$A.jar" ] || curl -sL --max-time 60 -o "$D/$A.jar" "$MV/$A/$VV/$A-$VV.jar" || true
   done
-  # eventbus 版本探测（forge 版本 → eventbus 大版本）
-  EB=$(curl -s --max-time 30 "$MV/eventbus/maven-metadata.xml" | grep -oE '<version>[0-9.]+</version>' | sed 's/<[^>]*>//g' | sort -V | tail -1)
-  [ -f "$D/eventbus.jar" ] || curl -sL --max-time 60 -o "$D/eventbus.jar" "$MV/net/minecraftforge/eventbus/$EB/eventbus-$EB.jar" || true
+  # eventbus：Forge 47~54 用 6.2.33（api.SubscribeEvent）；58 用 7.0.7（listener.SubscribeEvent）
+  if [[ "$FV" == 58.* ]]; then EB_V=7.0.7; else EB_V=6.2.33; fi
+  if ! head -c2 "$D/eventbus.jar" 2>/dev/null | grep -q PK; then
+    rm -f "$D/eventbus.jar"
+    curl -sL --max-time 90 -o "$D/eventbus.jar" "$MV/eventbus/$EB_V/eventbus-$EB_V.jar"
+  fi
+  # 编译期依赖：kotlin-stdlib + slf4j（优先从 gradle 缓存复制）
+  if [ ! -f "$D/kotlin-stdlib.jar" ]; then
+    KSL=$(ls /root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/*/*/kotlin-stdlib-*.jar 2>/dev/null | grep -v sources | head -1)
+    [ -n "$KSL" ] && cp "$KSL" "$D/kotlin-stdlib.jar"
+  fi
+  if [ ! -f "$D/slf4j-api.jar" ]; then
+    SLF=$(ls /root/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/*/*/slf4j-api-*.jar 2>/dev/null | grep -v sources | head -1)
+    [ -n "$SLF" ] && cp "$SLF" "$D/slf4j-api.jar"
+  fi
   head -c2 "$D/forge-universal.jar" | grep -q PK || { echo "$MC universal 下载失败"; continue; }
   head -c2 "$D/eventbus.jar" 2>/dev/null | grep -q PK || EB_JAR=""
   head -c2 "$D/javafmllanguage.jar" 2>/dev/null | grep -q PK || JF_JAR=""
@@ -48,7 +62,7 @@ for ENTRY in $LIST; do
   CP="$D/forge-universal.jar:$D/eventbus.jar:$D/fmlcore.jar:$D/javafmllanguage.jar:$D/kotlin-stdlib.jar:$D/slf4j-api.jar:$COMMON_JAR"
   if $JAVA/bin/javac --release 17 -cp "$CP" -d build/matrix-classes $(find $SRC_DIR -name '*.java') 2>build/matrix-err.txt; then
     # 合并运行时
-    python3 - "$COMMON_JAR" "../../server/Spigot/build/libs/HuHoBot-Penguin-2.2.0.jar" "build/matrix/HuHoBot-Penguin-Forge-$MC-1.0.0.jar" "$D" <<'PY'
+    python3 - "$COMMON_JAR" ""$SHADOW_JAR"" "build/matrix/HuHoBot-Penguin-Forge-$MC-1.0.0$OUT_SUFFIX.jar" "$D" <<'PY'
 import sys, zipfile
 common, shadow, out, dep_dir = sys.argv[1:5]
 EXCLUDE = ("org/bukkit", "io/papermc", "agent/spigot", "dev/roune", "net/kyori", "org/bstats",
