@@ -213,7 +213,7 @@ public class PublicCommands extends CommandSupport {
         replyWithImgBytes(plugin, event, "我的绑定", png);
     }
 
-    @Commands(command = "玩家信息", describe = "查看指定玩家的战斗与在线统计卡片，用法：玩家信息 <玩家名>")
+    @Commands(command = "玩家信息", describe = "查看玩家战斗与在线统计")
     public void playerInfo(HuHoBot plugin, GroupMessageEvent event, String params) {
         String name = params.trim();
         if (name.isEmpty() || name.contains(" ")) {
@@ -228,7 +228,7 @@ public class PublicCommands extends CommandSupport {
         replyWithImgBytes(plugin, event, "玩家信息 · " + name, png);
     }
 
-    @Commands(command = "帮助", describe = "查看所有命令帮助（点按钮自动填入命令）")
+    @Commands(command = "帮助", describe = "查看全部命令帮助")
     public void help(HuHoBot plugin, GroupMessageEvent event, String params) {
         int requestedPage = 1;
         try {

@@ -20,14 +20,14 @@ public class ChatLogCommands extends CommandSupport {
 
     public ChatLogCommands() { }
 
-    @Commands(command = "聊天记录", describe = "查看服务器最近公共聊天（图片，可翻页）")
+    @Commands(command = "聊天记录", describe = "查看公共聊天（图片，可翻页）")
     public void recentChat(HuHoBot plugin, GroupMessageEvent event, String params) {
         Integer page = pageOrReply(plugin, event, params, "/聊天记录 [页码]");
         if (page == null) return;
         request(plugin, event, null, page);
     }
 
-    @Commands(command = "玩家聊天", describe = "查看指定玩家最近的公共聊天（图片，可翻页）")
+    @Commands(command = "玩家聊天", describe = "查看指定玩家的公共聊天")
     public void playerChat(HuHoBot plugin, GroupMessageEvent event, String params) {
         String[] pieces = WHITESPACE.split(params.trim(), 2);
         String player = pieces.length > 0 ? pieces[0].trim() : "";
@@ -47,7 +47,7 @@ public class ChatLogCommands extends CommandSupport {
      * 玩家名支持中英文逗号分隔（最多 10 个）；页码用 #2 或 第2页 标注，
      * 因此玩家名本身是数字（如「3」）也不会与页码混淆。
      */
-    @Commands(command = "聊天记录排除", describe = "生成全服公共聊天记录图片，排除指定玩家（可多个，逗号分隔）")
+    @Commands(command = "聊天记录排除", describe = "排除指定玩家查看公共聊天")
     public void recentChatExcluding(HuHoBot plugin, GroupMessageEvent event, String params) {
         String usage = "/聊天记录排除 <玩家名1,玩家名2> [#页码]";
         Parsed parsed = stripPage(params);
@@ -89,7 +89,7 @@ public class ChatLogCommands extends CommandSupport {
      * 支持 /正则/isms 包裹与标志位；变量：{玩家}{数字}{时间}{任意}。
      * 匹配目标为「玩家名: 消息」拼接文本。
      */
-    @Commands(command = "聊天记录高级", describe = "用正则高级筛选聊天记录（支持变量与标志位，可翻页）")
+    @Commands(command = "聊天记录高级", describe = "正则高级筛选公共聊天")
     public void recentChatAdvanced(HuHoBot plugin, GroupMessageEvent event, String params) {
         String usage = "/聊天记录高级 <正则> [#页码]";
         Parsed parsed = stripPage(params);

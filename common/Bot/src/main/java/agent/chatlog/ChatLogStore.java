@@ -59,9 +59,40 @@ public final class ChatLogStore {
         while (ENTRIES.size() > maximum) ENTRIES.removeFirst();
     }
 
+    /** 公共聊天监听器：Addon 可订阅新聊天（回调在记录线程上，禁止阻塞）。 */
+    public interface Listener {
+        void onChat(Entry entry);
+    }
+
+    private static final java.util.List<Listener> LISTENERS =
+        new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** 订阅公共聊天（Addon 生态 API；旧代码零影响）。 */
+    public static void addListener(Listener listener) {
+        if (listener != null && !LISTENERS.contains(listener)) LISTENERS.add(listener);
+    }
+
+    public static void removeListener(Listener listener) {
+        LISTENERS.remove(listener);
+    }
+
+    /** 最近聊天快照（旧→新），供 Addon 只读分析。 */
+    public static synchronized List<Entry> snapshot(int limit) {
+        List<Entry> all = new ArrayList<>(ENTRIES);
+        int from = Math.max(0, all.size() - Math.max(0, limit));
+        return new ArrayList<>(all.subList(from, all.size()));
+    }
+
     public static synchronized void record(Entry entry) {
         ENTRIES.addLast(entry);
         while (ENTRIES.size() > maximum) ENTRIES.removeFirst();
+        for (Listener listener : LISTENERS) {
+            try {
+                listener.onChat(entry);
+            } catch (Throwable ignored) {
+                // Addon 异常隔离：绝不影响聊天主链路
+            }
+        }
     }
 
     public static synchronized void clear() {

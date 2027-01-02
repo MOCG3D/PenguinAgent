@@ -317,7 +317,7 @@ public class BindingCommands extends CommandSupport {
         }
     }
 
-    @Commands(command = "添加免验证", describe = "把玩家加入免验证名单，无需 QQ 绑定即可进入", onlyAdmin = true)
+    @Commands(command = "添加免验证", describe = "加入免验证名单", onlyAdmin = true)
     public void addVerifyExempt(HuHoBot plugin, GroupMessageEvent event, String params) {
         if (!requireAdmin(plugin, event)) return;
 

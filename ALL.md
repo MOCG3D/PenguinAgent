@@ -141,9 +141,15 @@ HuHoBotPenguinAgent 是一个**装在 Minecraft 服务器上的 QQ 群机器人�
 
 （@机器人 前缀；帮助面板自动同步到群）
 
-**公共**：`帮助` `玩家信息 <名>` `我的背包` `我的末影箱` `绑定 <ID>` `解绑` `签到` `查在线` `玩家聊天` `聊天记录`
+**公共**：`帮助` `玩家信息 <名>` `我的背包` `我的末影箱` `绑定 <ID>` `解绑` `签到` `查在线` `玩家聊天` `聊天记录` `聊天记录排除 <玩家1,玩家2> [#页码]` `聊天记录高级 <正则> [#页码]`
 **管理员**：`背包查看 <名>` `末影箱查看 <名>` `背包物品查询 <名> <槽位>` `末影箱物品查询` `执行 <命令>` `管理员执行` `压缩` `压缩token` `压缩保留` `聊天压缩` `添加免验证` `定时任务` `群公告` `审批` `禁言` `解禁` …
 **AI**：`/agent <任务>`（管理员）
+
+**聊天记录筛选（v2.2.0 新增）**：
+- `/聊天记录排除 Steve,Alex #2` —— 从全服公共聊天中排除多名玩家（中/英文逗号均可，最多 10 人，大小写不敏感）
+- `/聊天记录高级 交易|出售 #2` —— 正则筛选，支持 `/正则/ism` 标志位与变量 `{玩家}` `{数字}` `{时间}` `{任意}`，匹配目标为「玩家名: 消息」
+- 页码统一写成 `#2` 或 `第2页` —— 因此玩家名本身是数字（如「3」）也不会被误判为页码
+- 正则上限 200 字符、匹配文本截断 400 字符（防灾难性回溯）
 
 **模糊词**：`command-aliases.map` 支持**前缀**匹配与 `*` 通配（如 `帮*`），模糊词不出现在面板。
 **自定义命令**：支持 `{params}` `{group}` `{user}` `{name}` `{nickname}` 变量，`huhobot run/adminrun` 执行，权限分组。
@@ -203,6 +209,31 @@ HuHoBotPenguinAgent 是一个**装在 Minecraft 服务器上的 QQ 群机器人�
 
 运行时下载版（RD）：几 KB 引导器，首启自动下载完整包并校验 SHA-256。
 
+### 8.1 版本区间实测矩阵（2026-01-02 真机验证）
+
+| 版本区间 | 服务端软件 | Java 要求 | 验证结果 |
+|---|---|---|---|
+| MC 26.4 / 26.4.1 | Paper 26.4.1 build 103 | Java 25 | ✅ 已实测：插件加载 288ms，`/huhobot` 命令正常 |
+| MC 1.21.x | Paper 1.21.11 build 34 | Java 21 | ✅ 已实测：完整启动+QQ wss+面板同步 |
+| MC 1.18.x | Paper 1.18.2 build 388 | Java 17 | ✅ 已实测：插件加载 501ms，`/huhobot info` 正常返回 |
+| MC 1.16~1.17 | Paper 同区间 | Java 16/17 | api-version 声明兼容，未逐一实测 |
+| MC 1.8~1.15 | Spigot 老版本 | Java 8~16 | 需专用 legacy 构建（规划中，主 jar 不兼容） |
+
+> 26.x 起 Minecraft 改年度版本号（26.1=2026 春，26.4=2026-12-08 正式版），
+> 服务端需 Java 25；本插件在 Paper 26.4.1 上完整可用（同一 jar，无需重编译）。
+
+### 8.2 插件兼容性实测（同服共存）
+
+| 插件 | 结果 |
+|---|---|
+| PlaceholderAPI 2.12.3 | ✅ 已接入（启动日志「已接入 PlaceholderAPI」，占位符生效） |
+| LuckPerms 5.5.95 | ✅ 共存无冲突 |
+| ViaVersion 5.13.3 | ✅ 共存无冲突 |
+| CommandAPI 12.1.0 | ✅ 共存无冲突 |
+| fakeplayer 0.3.19 | ✅ 共存无冲突 |
+| HuHoBot-AddonKit 1.0.0 | ✅ 同源扩展正常加载 |
+| WorldEdit | ⚠️ 与本插件无关：7.4.7-beta 需 Java 25；Java 21 服请用 7.4.6 及以下 |
+
 ---
 
 ## 九、开发者扩展开发全流程
@@ -235,6 +266,39 @@ Bird.on("group_message", (e) => {
 保存后 `/huhobot scripts reload` 即生效——无重启、无编译。
 
 **扩展可用的 API 通道**：Bird（脚本）/ ExtensionBridge（Agent Pro）/ 公共服务协议（跨服）/ RCON / WebUI API。
+
+### 9.5 AddonApi 稳定接口（v2.2.0 新增·Java 扩展用）
+
+`agent.addon.AddonApi` 是面向 Java 扩展的**只增不改**门面，旧脚本扩展完全不受影响：
+
+```java
+import agent.addon.AddonApi;
+import agent.chatlog.ChatLogStore;
+
+// 能力探测（版本语义化，未来只增不改）
+AddonApi.version();               // "1.0.0"
+AddonApi.has("chat.listen");      // true
+
+// 读最近公共聊天（只读快照，旧→新）
+for (ChatLogStore.Entry e : AddonApi.recentChat(50)) {
+    System.out.println(e.name + ": " + e.message);
+}
+
+// 订阅新公共聊天（回调在记录线程，禁止阻塞；异常自动隔离不影响主链路）
+AddonApi.onChat(entry -> { /* 你的逻辑 */ });
+
+// 发 QQ 群消息（受白名单/频控约束）
+AddonApi.sendGroupMessage(groupOpenId, "Hello");
+
+// 服务端信息
+AddonApi.platformName();          // "spigot" 等
+AddonApi.serverVersion();         // "1.21.11"
+AddonApi.onlinePlayers();         // List<String>
+AddonApi.log("扩展启动完成");     // 带 [Addon] 前缀写入宿主日志
+```
+
+能力清单：`chat.read` `chat.listen` `group.send` `server.info` `log`。
+
 
 ---
 

@@ -18,7 +18,7 @@ public final class ChatAiCommands extends CommandSupport {
         sendMessage(event, "✅ 聊天 AI 记录已清空。");
     }
 
-    @Commands(command = "聊天压缩", describe = "把本群较早的聊天 AI 记录压缩成摘要", onlyAdmin = true)
+    @Commands(command = "聊天压缩", describe = "压缩本群聊天摘要", onlyAdmin = true)
     public void compressChat(HuHoBot plugin, GroupMessageEvent event, String params) {
         if (!requireAdmin(plugin, event)) return;
         if (!plugin.getChatAiEnabled()) {
