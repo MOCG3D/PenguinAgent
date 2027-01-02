@@ -36,8 +36,21 @@ object ChatLogRenderer {
         playerFilter: String?,
         maxLength: Int
     ): ByteArray {
-        val family = FontManager.chooseFont("")
         val title = if (playerFilter.isNullOrBlank()) "服务器聊天记录" else "$playerFilter 的聊天记录"
+        return renderWithTitle(serverName, entries, page, totalPages, totalEntries, title, maxLength)
+    }
+
+    /** 自定义标题渲染（「/聊天记录排除」「/聊天记录高级」复用同一视觉语言）。 */
+    fun renderWithTitle(
+        serverName: String,
+        entries: List<ChatLogStore.Entry>,
+        page: Int,
+        totalPages: Int,
+        totalEntries: Int,
+        title: String,
+        maxLength: Int
+    ): ByteArray {
+        val family = FontManager.chooseFont("")
         val header = 112
         val perMessageWidth = WIDTH - M * 2 - 40
         val lineCounts = entries.map { messageLines(it.message, perMessageWidth) }

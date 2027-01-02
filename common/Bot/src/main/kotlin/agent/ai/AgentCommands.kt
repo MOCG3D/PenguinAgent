@@ -35,7 +35,7 @@ class AgentCommands : CommandSupport() {
 
     // ------------------------------------------------------------ 上下文压缩
 
-    @Commands(command = "压缩", describe = "把较早的 AI 对话压缩成摘要，保留最近若干条", onlyAdmin = true)
+    @Commands(command = "压缩", describe = "压缩较早对话为摘要", onlyAdmin = true)
     fun compress(plugin: HuHoBot, event: GroupMessageEvent, params: String) {
         val config = plugin.getAgentConfig()
         if (config == null || !config.usable) {
@@ -69,7 +69,7 @@ class AgentCommands : CommandSupport() {
         }
     }
 
-    @Commands(command = "压缩token", describe = "查看或设置上下文压缩的目标 token 数", onlyAdmin = true)
+    @Commands(command = "压缩token", describe = "设置压缩目标 token", onlyAdmin = true)
     fun compressToken(plugin: HuHoBot, event: GroupMessageEvent, params: String) {
         val argument = params.trim()
         if (argument.isEmpty()) {
@@ -89,7 +89,7 @@ class AgentCommands : CommandSupport() {
         plugin.log_info("管理员 ${userId(event)} 设置压缩目标为 $value token")
     }
 
-    @Commands(command = "压缩保留", describe = "查看或设置压缩时保留的最近消息条数", onlyAdmin = true)
+    @Commands(command = "压缩保留", describe = "设置压缩保留条数", onlyAdmin = true)
     fun compressKeep(plugin: HuHoBot, event: GroupMessageEvent, params: String) {
         val argument = params.trim()
         if (argument.isEmpty()) {

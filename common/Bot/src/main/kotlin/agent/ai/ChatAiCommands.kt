@@ -15,7 +15,7 @@ class ChatAiCommands : CommandSupport() {
         sendMessage(event, Messages.t("chat-ai.cleared"))
     }
 
-    @Commands(command = "聊天压缩", describe = "把本群较早的聊天 AI 记录压缩成摘要", onlyAdmin = true)
+    @Commands(command = "聊天压缩", describe = "压缩本群聊天摘要", onlyAdmin = true)
     fun compressChat(plugin: HuHoBot, event: GroupMessageEvent, params: String) {
         if (!requireAdmin(plugin, event)) return
         val config = plugin.getChatAiEnabled()

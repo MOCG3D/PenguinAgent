@@ -174,7 +174,7 @@ class PublicCommands : CommandSupport() {
         if (png == null) { reply(plugin, event, "你还没有绑定角色，先发「绑定 <游戏ID>」完成绑定。"); return }
         replyWithImgBytes(plugin, event, "我的绑定", png)
     }
-    @Commands(command = "帮助", describe = "查看所有命令帮助（点按钮自动填入命令）")
+    @Commands(command = "帮助", describe = "查看全部命令帮助")
     fun help(plugin: HuHoBot, event: GroupMessageEvent, params: String) {
         val requestedPage = params.trim().toIntOrNull()?.coerceAtLeast(1) ?: 1
 
