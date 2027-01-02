@@ -2,6 +2,7 @@ package agent.events.commands;
 
 import agent.HuHoBot;
 import agent.chatlog.ChatLogBridge;
+import agent.chatlog.ChatLogQueryCompiler;
 import agent.chatlog.ChatLogReply;
 import io.github.kloping.qqbot.api.v2.GroupMessageEvent;
 import java.util.ArrayList;
@@ -16,7 +17,6 @@ public class ChatLogCommands extends CommandSupport {
     /** 尾部页码标记：#3 或 第3页 —— 显式标注，避免与「玩家名就是数字」产生歧义。 */
     private static final Pattern PAGE_SUFFIX = Pattern.compile("[\\s，,]*(?:#(\\d{1,3})|第(\\d{1,3})页)\\s*$");
     private static final int MAX_EXCLUDE_NAMES = 10;
-    private static final int MAX_PATTERN_LENGTH = 200;
 
     public ChatLogCommands() { }
 
@@ -91,45 +91,24 @@ public class ChatLogCommands extends CommandSupport {
      */
     @Commands(command = "聊天记录高级", describe = "正则高级筛选公共聊天")
     public void recentChatAdvanced(HuHoBot plugin, GroupMessageEvent event, String params) {
-        String usage = "/聊天记录高级 <正则> [#页码]";
+        String usage = "/聊天记录高级 <表达式> [#页码]";
         Parsed parsed = stripPage(params);
         String raw = parsed.body;
         if (raw.isEmpty()) {
             reply(plugin, event,
                 "用法：" + usage + "\n"
-                + "示例：/聊天记录高级 交易|出售 #2\n"
-                + "支持 /正则/i 包裹与变量 {玩家}{数字}{时间}{任意}，匹配「玩家名: 消息」。");
-            return;
-        }
-        int flags = 0;
-        String expr = raw;
-        String label = raw;
-        if (raw.length() > 2 && raw.startsWith("/")) {
-            int close = raw.lastIndexOf('/');
-            if (close > 0) {
-                expr = raw.substring(1, close);
-                String flagText = raw.substring(close + 1).trim();
-                for (char c : flagText.toCharArray()) {
-                    switch (c) {
-                        case 'i': flags |= Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE; break;
-                        case 's': flags |= Pattern.DOTALL; break;
-                        case 'm': flags |= Pattern.MULTILINE; break;
-                        default: break;
-                    }
-                }
-            }
-        }
-        expr = expandVariables(expr);
-        if (expr.length() > MAX_PATTERN_LENGTH) {
-            reply(plugin, event, "正则过长（上限 " + MAX_PATTERN_LENGTH + " 字符）。");
+                + "① 正则：交易|出售   或   /交易|出售/i\n"
+                + "② 通配符：通配:*交易*（* 任意串，? 单字符）\n"
+                + "③ 运算式：交易 && 钻石   交易 || 出售   交易 && !bot\n"
+                + "变量：{玩家}{数字}{时间}{任意}；忽略大小写前缀 i:；运算式项可写 re:正则");
             return;
         }
         Pattern pattern;
         try {
-            pattern = Pattern.compile(expr, flags);
+            pattern = ChatLogQueryCompiler.compile(raw);
         } catch (PatternSyntaxException error) {
             String desc = error.getDescription() == null ? "语法错误" : error.getDescription();
-            reply(plugin, event, "正则无效：" + desc + "（位置 " + error.getIndex() + "）\n用法：" + usage);
+            reply(plugin, event, "表达式无效：" + desc + "（位置 " + error.getIndex() + "）\n用法：" + usage);
             return;
         }
         if (!ChatLogBridge.available()) {
@@ -137,18 +116,8 @@ public class ChatLogCommands extends CommandSupport {
             return;
         }
         final ChatLogReply cb = replyHandler(plugin, event);
-        boolean handled = ChatLogBridge.handleRegex(groupId(event), pattern, label, parsed.page, cb);
+        boolean handled = ChatLogBridge.handleRegex(groupId(event), pattern, raw, parsed.page, cb);
         if (!handled) reply(plugin, event, "当前版本不支持正则筛选，请升级服务端插件。");
-    }
-
-    /** 变量展开：把中文变量替换为等价正则片段（字面替换，不解释替换串转义）。 */
-    private static String expandVariables(String expr) {
-        String out = expr;
-        out = out.replace("{玩家}", "[A-Za-z0-9_]{1,16}").replace("{player}", "[A-Za-z0-9_]{1,16}");
-        out = out.replace("{数字}", "\\d+").replace("{number}", "\\d+");
-        out = out.replace("{时间}", "\\d{1,2}:\\d{2}(?::\\d{2})?").replace("{time}", "\\d{1,2}:\\d{2}(?::\\d{2})?");
-        out = out.replace("{任意}", ".+").replace("{any}", ".+");
-        return out;
     }
 
     /** 解析尾部页码标记（#N / 第N页），返回剩余正文与页码。 */
