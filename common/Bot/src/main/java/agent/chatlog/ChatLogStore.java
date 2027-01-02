@@ -76,11 +76,31 @@ public final class ChatLogStore {
      * 最新在前。一条长消息占两个视觉槽，保证一页不变成满墙文字、渲染图可读。
      */
     public static synchronized Result page(String playerFilter, int requestedPage, int pageSize, int maxLength) {
+        return pageFiltered(playerFilter == null ? null
+            : e -> e.name.equalsIgnoreCase(playerFilter), requestedPage, pageSize, maxLength);
+    }
+
+    /**
+     * 通用过滤分页：filter 为 null 表示不过滤。
+     * 供「聊天记录排除」（排除多玩家）与「聊天记录高级」（正则筛选）复用。
+     */
+    public static synchronized Result pageFiltered(java.util.function.Predicate<Entry> filter,
+                                                   int requestedPage, int pageSize, int maxLength) {
         List<Entry> filtered = new ArrayList<>();
         for (Entry e : ENTRIES) {
-            if (playerFilter == null || e.name.equalsIgnoreCase(playerFilter)) filtered.add(e);
+            boolean keep;
+            try {
+                keep = filter == null || filter.test(e);
+            } catch (Throwable error) {
+                keep = false; // 单条谓词异常不拖垮整次查询
+            }
+            if (keep) filtered.add(e);
         }
         java.util.Collections.reverse(filtered);
+        return paginate(filtered, requestedPage, pageSize, maxLength);
+    }
+
+    private static Result paginate(List<Entry> filtered, int requestedPage, int pageSize, int maxLength) {
         if (filtered.isEmpty()) return new Result(new ArrayList<>(), 0, 1, 0);
         List<List<Entry>> pages = new ArrayList<>();
         List<Entry> current = new ArrayList<>();

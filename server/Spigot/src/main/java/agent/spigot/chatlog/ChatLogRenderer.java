@@ -32,9 +32,15 @@ public final class ChatLogRenderer {
 
     public static byte[] render(String serverName, List<ChatLogStore.Entry> entries, int page,
                                 int totalPages, int totalEntries, String playerFilter, int maxLength) {
-        String family = FontManager.chooseFont("");
         String title = playerFilter == null || playerFilter.trim().isEmpty()
             ? "服务器聊天记录" : playerFilter + " 的聊天记录";
+        return renderWithTitle(serverName, entries, page, totalPages, totalEntries, title, maxLength);
+    }
+
+    /** 自定义标题渲染（「/聊天记录排除」「/聊天记录高级」复用同一视觉语言）。 */
+    public static byte[] renderWithTitle(String serverName, List<ChatLogStore.Entry> entries, int page,
+                                int totalPages, int totalEntries, String title, int maxLength) {
+        String family = FontManager.chooseFont("");
         int header = 112;
         int perMessageWidth = WIDTH - M * 2 - 40;
         int[] lineCounts = new int[entries.size()];

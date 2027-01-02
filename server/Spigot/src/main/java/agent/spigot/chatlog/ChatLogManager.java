@@ -3,12 +3,16 @@ package agent.spigot.chatlog;
 import agent.chatlog.ChatLogHandler;
 import agent.chatlog.ChatLogReply;
 import agent.chatlog.ChatLogStore;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 /** Owns the render worker and per-group cooldown; image encoding never runs on a server thread（原 KT class）。 */
 public class ChatLogManager implements ChatLogHandler {
@@ -44,6 +48,43 @@ public class ChatLogManager implements ChatLogHandler {
 
     @Override
     public boolean handle(String groupOpenId, String playerFilter, int page, ChatLogReply reply) {
+        final String filter = playerFilter;
+        return submit(groupOpenId, page, reply,
+            result -> filter == null || filter.trim().isEmpty()
+                ? "服务器聊天记录" : filter + " 的聊天记录",
+            () -> ChatLogStore.page(filter, page, config.chatLogPageSize(), config.chatLogMaxLength()));
+    }
+
+    @Override
+    public boolean handleExclude(String groupOpenId, List<String> excluded, int page, ChatLogReply reply) {
+        if (excluded == null || excluded.isEmpty()) return false;
+        final Set<String> lower = new HashSet<>();
+        for (String name : excluded) {
+            if (name != null && !name.trim().isEmpty()) lower.add(name.trim().toLowerCase(java.util.Locale.ROOT));
+        }
+        final String label = "聊天记录（排除 " + String.join("、", excluded) + "）";
+        return submit(groupOpenId, page, reply, result -> label,
+            () -> ChatLogStore.pageFiltered(
+                e -> !lower.contains(e.name.toLowerCase(java.util.Locale.ROOT)),
+                page, config.chatLogPageSize(), config.chatLogMaxLength()));
+    }
+
+    @Override
+    public boolean handleRegex(String groupOpenId, Pattern pattern, String patternLabel, int page, ChatLogReply reply) {
+        if (pattern == null) return false;
+        final String label = "聊天记录（筛选 " + (patternLabel == null ? "" : patternLabel) + "）";
+        return submit(groupOpenId, page, reply, result -> label,
+            () -> ChatLogStore.pageFiltered(e -> {
+                String target = e.name + ": " + e.message;
+                if (target.length() > 400) target = target.substring(0, 400); // 防灾难性回溯的长输入
+                return pattern.matcher(target).find();
+            }, page, config.chatLogPageSize(), config.chatLogMaxLength()));
+    }
+
+    /** 三类查询共用的限速 + 单线程渲染管线。 */
+    private boolean submit(String groupOpenId, int requestedPage, ChatLogReply reply,
+                           Function<ChatLogStore.Result, String> titleOf,
+                           Supplier<ChatLogStore.Result> query) {
         if (!config.chatLogEnabled()) {
             reply.text("聊天记录查询已在配置中关闭（chat-log.enabled=false）。");
             return true;
@@ -60,20 +101,19 @@ public class ChatLogManager implements ChatLogHandler {
             reply.text("聊天记录功能未就绪。");
             return true;
         }
-        int pageSize = config.chatLogPageSize();
-        int maxLength = config.chatLogMaxLength();
-        String serverName = config.serverName();
+        final String serverName = config.serverName();
         try {
             worker.execute(() -> {
                 try {
                     if (stopped) return;
-                    ChatLogStore.Result result = ChatLogStore.page(playerFilter, page, pageSize, maxLength);
-                    if (result.totalPages >= 1 && page > result.totalPages) {
-                        reply.outOfRange(page, result.totalPages);
+                    ChatLogStore.Result result = query.get();
+                    if (result.totalPages >= 1 && requestedPage > result.totalPages) {
+                        reply.outOfRange(requestedPage, result.totalPages);
                         return;
                     }
-                    byte[] png = ChatLogRenderer.render(serverName, result.entries, result.page,
-                        result.totalPages, result.totalEntries, playerFilter, maxLength);
+                    int maxLength = config.chatLogMaxLength();
+                    byte[] png = ChatLogRenderer.renderWithTitle(serverName, result.entries, result.page,
+                        result.totalPages, result.totalEntries, titleOf.apply(result), maxLength);
                     reply.image(png, " ");
                 } catch (Throwable error) {
                     plugin.log_error("聊天记录渲染失败: " + error.getMessage());
