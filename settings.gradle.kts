@@ -26,3 +26,7 @@ rootProject.name = "HuHoBotPenguin"
 
 include(":server-Bootstrap")
 project(":server-Bootstrap").projectDir = file("server/Bootstrap")
+include(":server-Nukkit")
+project(":server-Nukkit").projectDir = file("server/Nukkit")
+include(":server-Allay")
+project(":server-Allay").projectDir = file("server/Allay")
