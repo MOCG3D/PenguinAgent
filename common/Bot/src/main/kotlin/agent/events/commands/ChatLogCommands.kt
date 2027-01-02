@@ -2,6 +2,7 @@ package agent.events.commands
 
 import agent.HuHoBot
 import agent.chatlog.ChatLogBridge
+import agent.chatlog.ChatLogQueryCompiler
 import agent.chatlog.ChatLogReply
 import io.github.kloping.qqbot.api.v2.GroupMessageEvent
 import java.util.regex.Pattern
@@ -81,49 +82,30 @@ class ChatLogCommands : CommandSupport() {
      */
     @Commands(command = "聊天记录高级", describe = "正则高级筛选公共聊天")
     fun recentChatAdvanced(plugin: HuHoBot, event: GroupMessageEvent, params: String) {
-        val usage = "/聊天记录高级 <正则> [#页码]"
+        val usage = "/聊天记录高级 <表达式> [#页码]"
         val parsed = stripPage(params)
-        var raw = parsed.first.trim()
+        val raw = parsed.first
         if (raw.isEmpty()) {
             reply(plugin, event,
                 "用法：$usage\n" +
-                    "示例：/聊天记录高级 交易|出售 #2\n" +
-                    "支持 /正则/i 包裹与变量 {玩家}{数字}{时间}{任意}，匹配「玩家名: 消息」。")
-            return
-        }
-        var flags = 0
-        var expr = raw
-        val label = raw
-        if (raw.length > 2 && raw.startsWith("/")) {
-            val close = raw.lastIndexOf('/')
-            if (close > 0) {
-                expr = raw.substring(1, close)
-                for (c in raw.substring(close + 1).trim()) {
-                    when (c) {
-                        'i' -> flags = flags or Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE
-                        's' -> flags = flags or Pattern.DOTALL
-                        'm' -> flags = flags or Pattern.MULTILINE
-                        else -> {}
-                    }
-                }
-            }
-        }
-        expr = expandVariables(expr)
-        if (expr.length > MAX_PATTERN_LENGTH) {
-            reply(plugin, event, "正则过长（上限 $MAX_PATTERN_LENGTH 字符）。")
+                    "① 正则：交易|出售   或   /交易|出售/i\n" +
+                    "② 通配符：通配:*交易*（* 任意串，? 单字符）\n" +
+                    "③ 运算式：交易 && 钻石   交易 || 出售   交易 && !bot\n" +
+                    "变量：{玩家}{数字}{时间}{任意}；忽略大小写前缀 i:；运算式项可写 re:正则")
             return
         }
         val pattern = try {
-            Pattern.compile(expr, flags)
+            ChatLogQueryCompiler.compile(raw)
         } catch (error: PatternSyntaxException) {
-            reply(plugin, event, "正则无效：${error.description ?: "语法错误"}（位置 ${error.index}）\n用法：$usage")
+            val desc = error.description ?: "语法错误"
+            reply(plugin, event, "表达式无效：$desc（位置 ${error.index}）\n用法：$usage")
             return
         }
         if (!ChatLogBridge.available()) {
             reply(plugin, event, "当前服务端未启用聊天记录图片（platform=spigot 时可用）。")
             return
         }
-        val handled = ChatLogBridge.handleRegex(groupId(event), pattern, label, parsed.second, replyHandler(plugin, event))
+        val handled = ChatLogBridge.handleRegex(groupId(event), pattern, raw, parsed.second, replyHandler(plugin, event))
         if (!handled) reply(plugin, event, "当前版本不支持正则筛选，请升级服务端插件。")
     }
 
@@ -161,13 +143,6 @@ class ChatLogCommands : CommandSupport() {
     companion object {
         private const val MAX_EXCLUDE_NAMES = 10
         private const val MAX_PATTERN_LENGTH = 200
-
-        /** 变量展开：把中文变量替换为等价正则片段（字面替换，不解释替换串转义）。 */
-        fun expandVariables(expr: String): String = expr
-            .replace("{玩家}", "[A-Za-z0-9_]{1,16}").replace("{player}", "[A-Za-z0-9_]{1,16}")
-            .replace("{数字}", "\\d+").replace("{number}", "\\d+")
-            .replace("{时间}", "\\d{1,2}:\\d{2}(?::\\d{2})?").replace("{time}", "\\d{1,2}:\\d{2}(?::\\d{2})?")
-            .replace("{任意}", ".+").replace("{any}", ".+")
 
         /** 解析尾部页码标记（#N / 第N页），返回剩余正文与页码。 */
         fun stripPage(params: String): Pair<String, Int> {
