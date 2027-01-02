@@ -22,6 +22,21 @@
 
 ---
 
+
+---
+
+## 仓库结构（双语言，v2.2.0）
+
+| 路径 | 语言 | 构建 |
+|---|---|---|
+| `common/` `server/` | **Java**（主工程） | `./gradlew build` → `*-java.jar` |
+| `kotlin-edition/` | **Kotlin**（完整独立工程，功能同步） | `./gradlew -p kotlin-edition build` → `*-KT.jar` |
+| `platform/Fabric/` | 适配器（Loom 矩阵 1.19.4~1.21.8） | `platform/Fabric/build-matrix.sh` |
+| `platform/Forge/` | 适配器（Forge 47~58 矩阵） | `platform/Forge/build-matrix.sh` |
+| `deps/qqpd-bot-java/` | QQ 官方 SDK（submodule） | 双端共享 |
+
+两门语言是两个独立 Gradle 工程，同名类互不冲突；新功能双端同步交付。
+
 ## 一、项目是什么
 
 HuHoBotPenguinAgent 是一个**装在 Minecraft 服务器上的 QQ 群机器人插件**：

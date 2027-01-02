@@ -16,6 +16,26 @@
 
 ---
 
+
+## 仓库结构（双语言）
+
+```
+repo/
+├── common/  server/            # ★ Java 版（主工程，默认构建）
+│   └── ./gradlew build
+├── kotlin-edition/             # ★ Kotlin 版（完整独立工程，功能与 Java 版同步）
+│   └── ./gradlew -p kotlin-edition build
+├── platform/                   # Fabric / Forge / 原生适配器（独立矩阵构建）
+│   ├── Fabric/build-matrix.sh  #   MC 1.19.4 ~ 1.21.8 多版本矩阵
+│   └── Forge/build-matrix.sh
+├── deps/qqpd-bot-java/         # QQ 官方 SDK（git submodule，双端共享）
+└── ALL.md                      # 超级文档（功能/配置/FAQ 全量）
+```
+
+两门语言是**两个独立 Gradle 工程**，同名类互不冲突；
+Release 资产区分 `*-java.jar`（Java 版）与 `*-KT.jar`（Kotlin 版）。
+
+
 ## 功能概览
 
 | 功能 | 说明 |

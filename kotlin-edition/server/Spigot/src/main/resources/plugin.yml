@@ -1,0 +1,40 @@
+name: HuHoBotPenguin
+version: '@version@'
+description: QQ 群服互通、富媒体与 TTS、聊天 AI 与 Agent、独立安全多服务器管理
+contributors: [MOCG3D]
+
+main: agent.spigot.HuHoBotSpigot
+api-version: '1.18'
+# Folia 支持：已开启。加载后由运行期检测（ServerMode）决定调度方式，
+# 可用 compatibility.server-mode 强制指定 auto/paper/folia/hybrid。
+folia-supported: true
+foiladebug: false
+softdepend: [PlaceholderAPI, ViaVersion, LuckPerms, Vault, TAB, SkinsRestorer, ChangeSkin]
+
+commands:
+  huhobot:
+    description: HuHoBot control command
+    usage: "/huhobot reload|info|password|webui|scripts"
+    aliases: [hb]
+  at:
+    description: Send an @mention message to QQ group
+    usage: "/at <nickname> <message>"
+    permission: huhobot.command
+  qqbind:
+    description: Verify QQ binding with a code from the QQ group
+    usage: "/qqbind <code>"
+    permission: huhobot.qqbind
+  send:
+    description: Send a message to QQ group
+    usage: "/send <message>"
+    permission: huhobot.send
+permissions:
+  huhobot.command:
+    description: Allows use of HuHoBot control commands
+    default: op
+  huhobot.qqbind:
+    description: Allows use of QQ bind command
+    default: true
+  huhobot.send:
+    description: Allows use of send command to QQ group
+    default: true
